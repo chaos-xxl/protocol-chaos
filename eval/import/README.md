@@ -25,6 +25,12 @@ It calls the model directly, at temperature 0, instead of through an agent's hea
 - **What was left out.** Sam's age, city and job, the taste and the belief, and the two rules for answering and writing: none became a matter.
 - **Not covered by the checks.** The titles and facts of the English notes came out in Chinese, though the rules ask for the language of the notes (this part held both languages). The cello's title has no year, though the notes give March 2026.
 
+## Recorded runs
+
+One file per run in [results/](results/): the command, the environment, every matter, every check, and what the run does not prove. Side by side, two dates show whether a change actually moved the number.
+
+- [2026-11-30, `deepseek-flash`](results/2026-11-30-deepseek-flash.md) — 10 of 10; the call after the parts returned no JSON, so it contributed nothing.
+
 ## Changes
 
 - **2026-11-18, later still: the call after the parts links generously, and thinks.** It now places a plan that bears on an aim under it when the notes discuss the two together, so the check that the icon pack is not put under financial independence went; in its place, the trip and the cello, which bear on no aim, must not be put under it. The call is made with thinking on, as DeepSeek Harness makes it. One run: 10 of 10; 2,123 tokens in, 2,726 out, most of the output the thinking of the last call.
