@@ -124,8 +124,15 @@ try {
     dropped += result.dropped;
   }
   // The call after the parts that puts together what they wrote apart, as in the background.
+  // Thinking first, then without it when the answer holds no JSON: thinking and the answer share
+  // one output budget, and on this input thinking alone sometimes reaches it (server/memories.mjs).
   const linking = linkInput(store, created, today, plan.files);
-  const linked = linking ? (await applyLinks(store, await ask(LINK_INSTRUCTIONS, linking, 'import-check-links', thinking), { runId: 'check', created, files: plan.files })).linked.length : 0;
+  let linkAnswer;
+  if (linking) {
+    linkAnswer = await ask(LINK_INSTRUCTIONS, linking, 'import-check-links', thinking);
+    if (!linkAnswer) linkAnswer = await ask(LINK_INSTRUCTIONS, linking, 'import-check-links-retry', provider);
+  }
+  const linked = linkAnswer ? (await applyLinks(store, linkAnswer, { runId: 'check', created, files: plan.files })).linked.length : 0;
   const events = store.read((repo) => repo.contextPack({}).events).map((entry) => store.read((repo) => repo.getProtocol({ eventId: entry.id, accounts: 'all' })))
     .map(({ event, accounts }) => ({ ...event, accounts }));
   for (const event of events) {

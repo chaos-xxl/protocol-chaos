@@ -348,8 +348,42 @@ test('after the parts, one more call puts what they wrote apart under the larger
   assert.equal(store.read((repo) => repo.getProtocol({ eventId: blog.eventId })).event.state, 'emerging');
 });
 
-test('the call after the parts sees the heading a matter sits under, and a heading can be the reason for a link', async () => {
-  const { data } = freshHome();
+test('when thinking leaves the call after the parts without an answer, it is made again without thinking', async () => {
+  const { home, data, env } = freshHome();
+  writeFileSync(join(data, 'organizer.json'), JSON.stringify({ agent: 'dsh', command: '/bin/true', actor: 'organizer', enabled: true }));
+  rmSync(join(home, '.hermes'), { recursive: true, force: true });
+  const ICONS = 'Pixel icon set: 120 icons in a retro style, free to use.';
+  const GOAL = 'Long-term goal: side projects that pay for a year off by 2030, the pixel icon set first.';
+  const filler = Array.from({ length: 40 }, (_, i) => `Paragraph ${i} ${'x'.repeat(200)}`).join('\n\n');
+  put(join(home, '.claude', 'projects', '-tmp-side', 'memory', 'project-side.md'), `${ICONS}\n\n${filler}\n\n${GOAL}\n`);
+  const store = new Store(data);
+  pendImport(data);
+  await memoriesTool(data, { action: 'start' }, { env, store, spawnWorker: false });
+  const efforts = [];
+  const ask = async (directory, config, rules, input) => {
+    if (rules === LINK_INSTRUCTIONS) {
+      efforts.push(config.effort);
+      if (efforts.length === 1) {
+        // What a run that thinks past the output budget looks like: the cap, and no content at all.
+        return { text: '', usage: { input: 2_100, output: 8_192, cached: 0 }, ms: 60_000 };
+      }
+      const id = (title) => new RegExp(`- (evt_[\\w-]+): ${title}`).exec(input)?.[1];
+      return { text: JSON.stringify({ links: [
+        { child: id('Pixel icon set'), parent: id('A year off by 2030'), because: 'side projects that pay for a year off by 2030, the pixel icon set first' },
+      ] }), usage: { input: 300, output: 20, cached: 0 } };
+    }
+    const matters = [];
+    if (input.includes(ICONS)) matters.push({ ref: 'm1', title: 'Pixel icon set', quotes: [ICONS] });
+    if (input.includes(GOAL)) matters.push({ ref: 'm1', title: 'A year off by 2030', quotes: [GOAL] });
+    return { text: JSON.stringify({ matters }), usage: { input: 10, output: 10, cached: 0 } };
+  };
+  assert.equal(await runImport(data, { env, ask }), 0);
+  assert.deepEqual(efforts, ['high', 'off'], 'the second try thinks not at all');
+  assert.equal(readImport(data).run.linked, 1);
+  assert.match(readFileSync(join(data, 'import', 'log.jsonl'), 'utf8'), /"part":"links","attempt":1,"outcome":"failed"[\s\S]*"retryAs":"off"/);
+});
+
+test('the call after the parts sees the heading a matter sits under, and a heading can be the reason for a link', async () => {  const { data } = freshHome();
   const store = new Store(data);
   const notes = ['# Sam', '', '## Money plan', '', '- Goal: retire early, by 45.', '- An electric car next year, about 200,000 yuan.', '', '## Hobbies', '', '- Learning the cello.'].join('\n');
   const files = [{ via: 'Kiro steering: sam.md', text: notes }];

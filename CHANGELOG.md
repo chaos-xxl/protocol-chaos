@@ -2,6 +2,10 @@
 
 The specification and the `protocol-chaos` package, which holds the reference server and the conformance tests, are listed together. A package version follows the draft it implements: 0.2.x implements draft 0.2.
 
+## Unreleased
+
+- **The call that puts an import's matters together is no longer left without an answer.** Thinking and the answer share one output budget, and on an import's input thinking sometimes reached it alone: the call ended at the cap (8,192 output tokens) with no content at all, in three of five runs on 2026-11-30, so there was nothing to parse — and the second try, made with the same settings, paid for the same failure again. The second try now runs with thinking off (`LINK_RETRY_EFFORT`), and the log records `retryAs: "off"`. Three runs after the change: no empty answers. What the record also shows and does not fix: the call links in one run of three, and the import checks pass either way, because the part calls place the one parent they need.
+
 ## protocol-chaos 0.2.8 (2026-11-19)
 
 From three more real imports of the same memory files, and a check of invented notes extended to ten checks:

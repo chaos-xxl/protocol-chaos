@@ -29,7 +29,7 @@ It calls the model directly, at temperature 0, instead of through an agent's hea
 
 One file per run in [results/](results/): the command, the environment, every matter, every check, and what the run does not prove. Side by side, two dates show whether a change actually moved the number.
 
-- [2026-11-30, `deepseek-flash`](results/2026-11-30-deepseek-flash.md) — 10 of 10; the call after the parts returned no JSON, so it contributed nothing.
+- [2026-11-30, `deepseek-flash`](results/2026-11-30-deepseek-flash.md) — 10 of 10; the call after the parts ended at the output cap with no answer at all, which led to a fix (its second try now runs without thinking). Also records what is still open: that call links in only one of three runs.
 
 ## Changes
 

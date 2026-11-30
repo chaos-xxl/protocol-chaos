@@ -39,9 +39,39 @@ ok   the trip and the cello, not put under financial independence
 ## What this run says, and what it does not
 
 - **The per-part call is solid.** Every matter rests on a whole sentence of the notes; nothing about who Sam is, a taste, a belief or a rule for answering became a matter; the old project stayed one matter instead of its five to-dos.
-- **The call after the parts did not run.** It printed `import-check-links: the answer held no JSON object`, so no parent was added by it. The one parent in the table (the sailing app under financial independence) came from the per-part call. This is the second run in a row where that call produced nothing; on 2026-11-18 it at least answered, with 0 links. The failure is in parsing the model's answer, not in the linking rules — worth its own investigation.
+- **The call after the parts did not run.** It printed `import-check-links: the answer held no JSON object`, so no parent was added by it. The one parent in the table (the sailing app under financial independence) came from the per-part call.
 - **Output tokens are ~3× the 2026-11-18 run** (9,021 vs 2,726). Most of it is the thinking of the linking call that then failed to parse. The plan's estimate (2,412) does not cover it.
 - **Language drift, unchanged.** The English notes produce Chinese titles, though the rules ask for the language of the notes. Recorded on 2026-11-18 too, still open.
 - **Not measured here:** recall against a real user's memory files. This fixture is invented, 8 files across 3 assistants. The changelog's real-import figures are narrative, not a repeated measurement.
+
+## Why that call failed, and the fix
+
+Five more runs at the same commit, with the answer's finish reason and shape printed:
+
+| Run | Finish reason | Output tokens | Thinking chars | Content chars | Parsed |
+|---|---|---|---|---|---|
+| 1 | stop | 4,192 | 16,224 | 109 | yes |
+| 2 | **length** | **8,192** | 32,436 | **0** | **no** |
+| 3 | **length** | **8,192** | 31,840 | **0** | **no** |
+| 4 (earlier) | **length** | 8,192 | ~32,000 | **0** | **no** |
+
+Thinking and the answer share one output budget. On this input thinking sometimes reaches the
+cap by itself, the request ends at 8,192 output tokens, and the content is empty: there was
+never an answer to parse. The old retry made the same call a second time, so it paid twice for
+the same failure. `placeStarted` (`server/memories.mjs`) now makes the second try with
+`reasoningEffort: off`, and the log records `retryAs: "off"`.
+
+Three runs after the fix:
+
+```
+10/10 checks pass; ... 0 put under a larger matter after the parts; 2121 in, 7832 out
+10/10 checks pass; ... 1 put under a larger matter after the parts; 2122 in, 4019 out
+10/10 checks pass; ... 0 put under a larger matter after the parts; 2122 in, 5122 out
+```
+
+No empty answers. What is still open, and now measurable rather than hidden: **the call links in
+only one of three runs.** The checks pass regardless, because the per-part call already placed the
+one parent this fixture needs, so the checks do not measure what the linking call contributes. A
+check for that is the next thing this file should record.
 
 Runs are one file per run, named `<date>-<model>.md`, so two dates can be read side by side.
