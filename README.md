@@ -40,7 +40,7 @@ npx protocol-chaos init
 
 The installer can also import your assistants' existing memory files. It shows what it would read, where the text goes, and the estimated model usage before asking. The original files are only read. [How importing works](server/README.md#importing-other-assistants-memories).
 
-Setup adapters cover **Claude Code, Codex, DeepSeek Harness, Hermes, Kiro, Cursor, OpenCode, OpenClaw, Claude Desktop, GitHub Copilot and Pi**. Real-session validation across these adapters is still in progress; see [setup details](server/README.md#installer).
+Setup adapters cover **Claude Code, Codex, DeepSeek Harness, Hermes, Kiro, Cursor, OpenCode, OpenClaw, Claude Desktop, GitHub Copilot and Pi**. Setup and removal are tested for all eleven; a real session has been recorded for one of them. [What that means, row by row](docs/status.md) · [setup details](server/README.md#installer).
 
 The installer can select a connected assistant to organize newly recorded words in the background. If none is available, your assistant is prompted to update the matter in the conversation. Hermes uses its own plugin. [How organizing works](server/README.md#organizing-in-the-background).
 
@@ -159,11 +159,21 @@ The specification is meant to be enough on its own. To check that, an agent that
 
 ## Status and roadmap
 
-The reference server implements **draft 0.2**. The draft grew out of the author's daily use across assistants; it carries no compatibility promise. The repository includes the specification, conformance tests and the reference implementation. Reliable matching, consistent imports and real-session validation across supported clients remain work in progress.
+The reference server implements **draft 0.2**. The draft grew out of the author's daily use across assistants; it carries no compatibility promise.
+
+At 0.2.8, the repository holds the specification, conformance tests and the reference implementation, and this much is machine-checked on every push:
+
+| | |
+|---|---|
+| **177** automated tests | 57 server, 86 evaluation, 34 Hermes plugin |
+| **72** conformance checks | core 43, entities 20, search 3, sync 3, undo 3 |
+| **11** setup adapters | setup and removal tested for each; a real session recorded for one |
+
+The last row is the honest one: setup is verified everywhere, real use is not. [The status page](docs/status.md) lists each adapter, what its model is shown, and how to verify it in ten minutes.
 
 Next:
 
-- Continued validation of recording, organizing and retrieval in the [Hermes plugin](integrations/hermes/protocol-chaos/README.md) and other clients.
+- Real-session validation of recording, organizing and retrieval, one client at a time, recorded in [the status page](docs/status.md).
 - More agents for `init`, a few at a time: next Antigravity, Devin Desktop and Devin CLI, Cline, Kilo Code and Gemini CLI. Pull requests for others are welcome: each agent is one object in [server/install.mjs](server/install.mjs).
 - Per-client visibility: what each assistant may read (§13).
 - Recognising the same person across applications (§13).

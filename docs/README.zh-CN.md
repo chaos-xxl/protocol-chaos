@@ -35,7 +35,7 @@ npx protocol-chaos init
 
 安装器也可以导入助手已有的记忆文件。它会先列出读什么、文字发到哪里、预计消耗多少模型用量，征得同意再导入；原文件只读。详见[记忆导入](../server/README.md#importing-other-assistants-memories)。
 
-安装器已适配 **Claude Code、Codex、DeepSeek Harness、Hermes、Kiro、Cursor、OpenCode、OpenClaw、Claude Desktop、GitHub Copilot 和 Pi**。各宿主的真实会话验证仍在补充，详见[接入说明](../server/README.md#installer)。
+安装器已适配 **Claude Code、Codex、DeepSeek Harness、Hermes、Kiro、Cursor、OpenCode、OpenClaw、Claude Desktop、GitHub Copilot 和 Pi**。这十一个的安装与卸载都有测试；其中只有一个记录了真实会话。[逐行看清这件事](status.md) · [接入说明](../server/README.md#installer)。
 
 安装器可以选一个已接入的助手，在后台整理新记下的原话；没有可用的后台助手时，会提示当前助手在对话中更新事情。Hermes 使用自己的插件整理。详见[后台整理](../server/README.md#organizing-in-the-background)。
 
@@ -154,11 +154,21 @@ flowchart LR
 
 ## 现状与路线
 
-参考服务端实现的是 **draft 0.2**。这版草案来自作者跨助手的日常使用，不承诺草案间兼容。仓库包含规范、兼容性测试和参考实现。匹配准确性、导入一致性、各宿主的真实会话验证仍在继续改进。
+参考服务端实现的是 **draft 0.2**。这版草案来自作者跨助手的日常使用，不承诺草案间兼容。
+
+0.2.8 时，仓库里有规范、兼容性测试和参考实现，下面这些每次推送都由机器检查：
+
+| | |
+|---|---|
+| **177** 项自动化测试 | 服务端 57、评测 86、Hermes 插件 34 |
+| **72** 项兼容性检查 | core 43、entities 20、search 3、sync 3、undo 3 |
+| **11** 个安装适配器 | 安装与卸载都有测试；记录了真实会话的只有一个 |
+
+最后一行是实话：安装哪儿都验证过，真实使用还没验证。[状态页](status.md)逐行列了每个宿主、它的模型看到什么、以及用十分钟怎么验证它。
 
 接下来：
 
-- 持续验证 [Hermes 插件](../integrations/hermes/protocol-chaos/README.md)及其他客户端的记录、整理与读取。
+- 真实会话验证，一次一个宿主，结果记在[状态页](status.md)。
 - `init` 接更多的 Agent，每次几家：下一批是 Antigravity、Devin Desktop 和 Devin CLI、Cline、Kilo Code、Gemini CLI。欢迎为其他 Agent 提 PR：每个 Agent 就是 [server/install.mjs](../server/install.mjs) 里的一个对象。
 - 按客户端分别授权：每个助手能读到什么（§13）。
 - 跨应用认出同一个人（§13）。
