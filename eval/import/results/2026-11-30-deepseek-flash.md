@@ -74,4 +74,33 @@ only one of three runs.** The checks pass regardless, because the per-part call 
 one parent this fixture needs, so the checks do not measure what the linking call contributes. A
 check for that is the next thing this file should record.
 
+## The check that measures only this step
+
+Added the same day. The notes now carry one more project and one more goal, sized so that the
+import reads them in **two parts**:
+
+- part 1 (5,663 chars): the icon pack, whose words call it *the first step toward the year off*;
+- part 2 (224 chars): the goal itself, *2030 年休一整年，不再上班*, stated nowhere else.
+
+No part call sees both, so no part call can make the link. The check requires the icon pack to sit
+under that goal **and** `linked >= 1` — a count only the call after the parts can raise.
+
+Three runs, all `11/11`, each with `1 put under a larger matter after the parts`:
+
+```
+11/11 checks pass; 2 part(s), 8 matters, 0 left out, 1 put under a larger matter; 4234 in, 7184 out
+11/11 checks pass; 2 part(s), 8 matters, 0 left out, 1 put under a larger matter; 4248 in, 7227 out
+11/11 checks pass; 2 part(s), 8 matters, 0 left out, 1 put under a larger matter; 4234 in, 4938 out
+```
+
+A negative control, with the linking call skipped entirely:
+
+```
+FAIL the icon pack under the year off, which only the call after the parts can link
+10/11 checks pass; 2 part(s), 8 matters, 0 left out, 0 put under a larger matter after the parts
+```
+
+Exactly one check fails, and it is this one. The other ten pass with the step dead, which is what
+the earlier runs were measuring all along.
+
 Runs are one file per run, named `<date>-<model>.md`, so two dates can be read side by side.

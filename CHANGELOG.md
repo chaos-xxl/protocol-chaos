@@ -6,6 +6,8 @@ The specification and the `protocol-chaos` package, which holds the reference se
 
 - **The call that puts an import's matters together is no longer left without an answer.** Thinking and the answer share one output budget, and on an import's input thinking sometimes reached it alone: the call ended at the cap (8,192 output tokens) with no content at all, in three of five runs on 2026-11-30, so there was nothing to parse — and the second try, made with the same settings, paid for the same failure again. The second try now runs with thinking off (`LINK_RETRY_EFFORT`), and the log records `retryAs: "off"`. Three runs after the change: no empty answers. What the record also shows and does not fix: the call links in one run of three, and the import checks pass either way, because the part calls place the one parent they need.
 
+- **The import's checks now measure the call after the parts.** Every earlier import run passed every check with that call dead, because the part calls place the one parent the notes asked for. The notes now run to two parts, with a goal stated only in the second and a project in the first that calls itself the first step toward it, so no part call sees both. An eleventh check requires that link and `linked >= 1`; with the call skipped outright, exactly that check fails and the other ten pass. Runs after the change: 11 of 11, three times, one link each.
+
 ## protocol-chaos 0.2.8 (2026-11-19)
 
 From three more real imports of the same memory files, and a check of invented notes extended to ten checks:

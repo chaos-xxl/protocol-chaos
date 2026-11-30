@@ -168,7 +168,7 @@ At 0.2.8, the repository holds the specification, conformance tests and the refe
 | **177** automated tests | 57 server, 86 evaluation, 34 Hermes plugin |
 | **72** conformance checks | core 43, entities 20, search 3, sync 3, undo 3 |
 | **11** setup adapters | setup and removal tested for each; a real session recorded for one |
-| **10 of 10** import checks | invented notes from three assistants: 7 matters, none resting on a word the notes do not say ([run](eval/import/results/2026-11-30-deepseek-flash.md)) |
+| **11 of 11** import checks | invented notes from three assistants, read in two parts: 8 matters, none resting on a word the notes do not say ([run](eval/import/results/2026-11-30-deepseek-flash.md)) |
 
 The last row is the honest one: setup is verified everywhere, real use is not. [The status page](docs/status.md) lists each adapter, what its model is shown, and how to verify it in ten minutes.
 
