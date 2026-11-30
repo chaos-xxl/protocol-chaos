@@ -103,4 +103,35 @@ FAIL the icon pack under the year off, which only the call after the parts can l
 Exactly one check fails, and it is this one. The other ten pass with the step dead, which is what
 the earlier runs were measuring all along.
 
+## What `LINK_EFFORT = high` costs and buys
+
+Same input, same model, three calls with thinking and three without (`--measure-links`), each
+answer run through the real `applyLinks` validation:
+
+| | thinking (`high`) | thinking off |
+|---|---|---|
+| Output tokens, per call | 3,697–7,072, **mean 5,721** | 99–106, **mean 101** |
+| Of which thinking | 99.2% | 0 |
+| Wall time, per call | 20.9–40.6 s, **mean 33.3 s** | 0.77–1.06 s, **mean 0.87 s** |
+| Links proposed | 1 every time | 2 every time |
+| Links written | **1 every time** | 1, 2, 1 |
+| Reasons given for the extra link | — | two quotes that share nothing: `搬家 / 新房装修`, `budget 两万以内 / Sam puts 3,000 yuan a month into an index fund` |
+
+**Cost: 56× the output tokens and 38× the wall time.** On a background import that is 5,721 tokens
+and 33 seconds instead of 101 and one second.
+
+**Buy: precision.** Thinking made the one correct link and no other, in every call. Without it the
+model also made links that join two matters on a shared word — `搬家` (a move) under `新房装修` (a
+renovation), or a move budget under an index-fund sentence. One of those survived validation in
+three calls; it is a wrong parent, which is durable and hard to notice.
+
+**And a risk that is now cheap:** thinking reached the 8,192 cap and returned nothing in one of six
+calls (17%), which is why the retry exists. With the retry, that failure costs one extra call of
+~100 tokens instead of a lost link.
+
+**Not measured, and it decides the question:** this fixture has 8 matters and one model. Precision
+matters more as candidates grow, and a cheaper model may need thinking more than `deepseek-flash`
+does. The honest reading of this table is *"high buys precision at 56× the cost on a small
+fixture"*, not *"high is worth it"*.
+
 Runs are one file per run, named `<date>-<model>.md`, so two dates can be read side by side.

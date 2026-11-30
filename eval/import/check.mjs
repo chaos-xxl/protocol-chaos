@@ -7,7 +7,7 @@
 //   node --env-file=eval/.env.local eval/import/check.mjs [--model deepseek-flash] [--models eval/models.local.json]
 //
 // Prints what was written, each check, and the tokens. See README.md.
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -16,7 +16,7 @@ import { jsonObject } from '../../server/organize.mjs';
 import { Store } from '../../server/store.mjs';
 import { createProvider } from '../lib/provider.mjs';
 
-const { values } = parseArgs({ options: { model: { type: 'string', default: 'deepseek-flash' }, models: { type: 'string', default: 'eval/models.local.json' }, dry: { type: 'boolean', default: false } } });
+const { values } = parseArgs({ options: { model: { type: 'string', default: 'deepseek-flash' }, models: { type: 'string', default: 'eval/models.local.json' }, dry: { type: 'boolean', default: false }, 'measure-links': { type: 'string' } } });
 const list = JSON.parse(readFileSync(resolve(values.models), 'utf8'));
 const model = (list.models ?? list).find((item) => item.id === values.model);
 if (!model) throw new Error(`No model ${values.model} in ${values.models}`);
@@ -159,6 +159,25 @@ try {
   // Thinking first, then without it when the answer holds no JSON: thinking and the answer share
   // one output budget, and on this input thinking alone sometimes reaches it (server/memories.mjs).
   const linking = linkInput(store, created, today, plan.files);
+  if (values['measure-links'] && linking) {
+    // What LINK_EFFORT=high buys: the same call with thinking and without, same input, three each.
+    const arms = values['measure-links'] === 'off' ? [['off', provider, 3]] : [['thinking', thinking, 3], ['off', provider, 3]];
+    for (const [label, via, runs] of arms) {
+      for (let run = 1; run <= runs; run += 1) {
+        const started = Date.now();
+        const answer = await via.complete([{ role: 'system', content: LINK_INSTRUCTIONS }, { role: 'user', content: linking }], [], { conversationId: `measure-${label}-${run}` });
+        const parsed = jsonObject(answer.message?.content ?? '');
+        // What the importer would actually write: the same validation a real import applies.
+        const scratch = mkdtempSync(join(tmpdir(), 'pc-measure-'));
+        cpSync(data, scratch, { recursive: true });
+        const applied = parsed ? await applyLinks(new Store(scratch), parsed, { runId: 'check', created, files: plan.files }) : { linked: [], skipped: [], unsaid: [] };
+        rmSync(scratch, { recursive: true, force: true });
+        console.log(`MEASURE ${label} run${run}: in=${answer.usage?.input} out=${answer.usage?.output} reasoning=${answer.usage?.reasoning ?? '-'} finish=${answer.finishReason} ms=${Date.now() - started} parsed=${Boolean(parsed)} proposed=${parsed?.links?.length ?? 0} written=${applied.linked.length} skipped=${applied.skipped.length} unsaid=${applied.unsaid.length}`);
+      }
+    }
+    rmSync(home, { recursive: true, force: true });
+    process.exit(0);
+  }
   let linkAnswer;
   if (linking) {
     linkAnswer = await ask(LINK_INSTRUCTIONS, linking, 'import-check-links', thinking);

@@ -25,6 +25,13 @@ It calls the model directly, at temperature 0, instead of through an agent's hea
 - **What was left out.** Sam's age, city and job, the taste and the belief, and the two rules for answering and writing: none became a matter.
 - **Not covered by the checks.** The titles and facts of the English notes came out in Chinese, though the rules ask for the language of the notes (this part held both languages). The cello's title has no year, though the notes give March 2026.
 
+## Looking before paying
+
+Two flags cost nothing or almost nothing:
+
+- `--dry` prints how the notes are cut into parts and stops. What lands in which part decides what each part call can link for itself, which is what makes the eleventh check meaningful.
+- `--measure-links` runs the call after the parts three times with thinking and three without, on the same input, and prints tokens, wall time and how many links each answer actually gets written by `applyLinks`. That is the table in the 2026-11-30 run: thinking costs 56× the output tokens for the same correct link, and buys precision — without it the model links matters that share a word.
+
 ## Recorded runs
 
 One file per run in [results/](results/): the command, the environment, every matter, every check, and what the run does not prove. Side by side, two dates show whether a change actually moved the number.
