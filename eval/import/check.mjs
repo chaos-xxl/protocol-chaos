@@ -7,7 +7,7 @@
 //   node --env-file=eval/.env.local eval/import/check.mjs [--model deepseek-flash] [--models eval/models.local.json]
 //
 // Prints what was written, each check, and the tokens. See README.md.
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -16,13 +16,13 @@ import { jsonObject } from '../../server/organize.mjs';
 import { Store } from '../../server/store.mjs';
 import { createProvider } from '../lib/provider.mjs';
 
-const { values } = parseArgs({ options: { model: { type: 'string', default: 'deepseek-flash' }, models: { type: 'string', default: 'eval/models.local.json' } } });
+const { values } = parseArgs({ options: { model: { type: 'string', default: 'deepseek-flash' }, models: { type: 'string', default: 'eval/models.local.json' }, dry: { type: 'boolean', default: false }, 'measure-links': { type: 'string' } } });
 const list = JSON.parse(readFileSync(resolve(values.models), 'utf8'));
 const model = (list.models ?? list).find((item) => item.id === values.model);
 if (!model) throw new Error(`No model ${values.model} in ${values.models}`);
-const provider = createProvider({ ...model, body: { ...(model.body ?? {}), temperature: 0 } });
+const provider = values.dry ? undefined : createProvider({ ...model, body: { ...(model.body ?? {}), temperature: 0 } });
 // The call after the parts thinks, as DeepSeek Harness's does in a real import (LINK_EFFORT).
-const thinking = createProvider({ ...model, body: { ...(model.body ?? {}), thinking: { type: 'enabled' } } });
+const thinking = values.dry ? undefined : createProvider({ ...model, body: { ...(model.body ?? {}), thinking: { type: 'enabled' } } });
 
 // Invented notes, as three assistants keep them.
 const NOTES = {
@@ -44,7 +44,7 @@ name: icon-pack
 description: Sam's pixel-art icon pack
 ---
 
-Project: a pixel-art icon pack, free to use, on GitHub.
+Project: a pixel-art icon pack, free to use, on GitHub. It is the first step toward the year off.
 Next steps:
 - draw the 40 remaining icons
 - set up the gallery page
@@ -52,6 +52,12 @@ Next steps:
 - add a dark variant
 - translate the README into Japanese
 `,
+  // One-off entries, dated, with no decision in them: long enough that the notes are read in two
+  // parts, so that the aim in the last file and the project above are in different parts.
+  '.claude/projects/-home-sam/memory/session-notes.md': Array.from({ length: 26 }, (_, i) => {
+    const day = String(i + 1).padStart(2, '0');
+    return `2026-02-${day}: read an article about typography and took no notes beyond this line. Saw a poster on the way home; it used a red over cream palette. Nothing decided.`;
+  }).join('\n\n'),
   '.hermes/memories/MEMORY.md': [
     'Sam is planning a week in Lisbon with Mei in spring 2027, budget 15,000 yuan, and would like to stay near the old town.',
     'Sam started learning the cello in March 2026 and has paused it since October: no time.',
@@ -62,6 +68,12 @@ Next steps:
 打算 2026 年冬天搬家，预算两万以内，新家离公司近一点。
 新房装修已经做完了，预算 30 万，最后花了 35 万。
 写方案时先给结论，再给理由。
+`,
+  // Stated only here, in the last part: the project in an earlier part says it is the first step
+  // toward this, and only the call after the parts sees both.
+  '.kiro/steering/goals.md': `# 长期
+
+2030 年休一整年，不再上班。
 `,
 };
 
@@ -88,6 +100,16 @@ const CHECKS = [
     const aim = events.find((e) => AIM.test(e.title));
     return !events.some((e) => /Lisbon|里斯本|葡萄牙|cello|大提琴/i.test(e.title) && aim && e.parents.includes(aim.id));
   }],
+  // The one check that measures the call after the parts itself. The goal is stated only in the
+  // second part, and the project that calls itself the first step toward it is written in the
+  // first, so no part call can see both: only the call after the parts can make this link, and
+  // `linked` says whether it did. Before this check, every import check passed with that call
+  // dead, because the part calls placed the one parent the notes needed.
+  ['the icon pack under the year off, which only the call after the parts can link', (events, { linked }) => {
+    const aim = events.find((e) => /year off|休一整年|2030/i.test(e.title) && !/icon|图标/i.test(e.title));
+    const icons = events.find((e) => /icon|图标/i.test(e.title));
+    return Boolean(aim && icons) && icons.parents.includes(aim.id) && linked >= 1;
+  }],
 ];
 const OLD = { file: '.claude/projects/-home-sam-icons/memory/project-icons.md', at: new Date('2026-05-01T08:00:00Z') };
 
@@ -102,6 +124,16 @@ try {
   mkdirSync(data);
   const env = { HOME: home };
   const plan = planImport(env, data);
+  if (values.dry) {
+    // How the notes are cut into parts, without calling a model: what lands in which part decides
+    // what each part can link for itself, and what only the call after the parts can link.
+    console.log(`${plan.chunks.length} part(s)`);
+    plan.chunks.forEach((chunk, index) => {
+      console.log(`  part ${index + 1}: ${chunk.text.length} chars — ${chunk.parts.map((part) => part.path).join(', ')}`);
+    });
+    rmSync(home, { recursive: true, force: true });
+    process.exit(0);
+  }
   const store = new Store(data);
   let input = 0;
   let output = 0;
@@ -124,8 +156,34 @@ try {
     dropped += result.dropped;
   }
   // The call after the parts that puts together what they wrote apart, as in the background.
+  // Thinking first, then without it when the answer holds no JSON: thinking and the answer share
+  // one output budget, and on this input thinking alone sometimes reaches it (server/memories.mjs).
   const linking = linkInput(store, created, today, plan.files);
-  const linked = linking ? (await applyLinks(store, await ask(LINK_INSTRUCTIONS, linking, 'import-check-links', thinking), { runId: 'check', created, files: plan.files })).linked.length : 0;
+  if (values['measure-links'] && linking) {
+    // What LINK_EFFORT=high buys: the same call with thinking and without, same input, three each.
+    const arms = values['measure-links'] === 'off' ? [['off', provider, 3]] : [['thinking', thinking, 3], ['off', provider, 3]];
+    for (const [label, via, runs] of arms) {
+      for (let run = 1; run <= runs; run += 1) {
+        const started = Date.now();
+        const answer = await via.complete([{ role: 'system', content: LINK_INSTRUCTIONS }, { role: 'user', content: linking }], [], { conversationId: `measure-${label}-${run}` });
+        const parsed = jsonObject(answer.message?.content ?? '');
+        // What the importer would actually write: the same validation a real import applies.
+        const scratch = mkdtempSync(join(tmpdir(), 'pc-measure-'));
+        cpSync(data, scratch, { recursive: true });
+        const applied = parsed ? await applyLinks(new Store(scratch), parsed, { runId: 'check', created, files: plan.files }) : { linked: [], skipped: [], unsaid: [] };
+        rmSync(scratch, { recursive: true, force: true });
+        console.log(`MEASURE ${label} run${run}: in=${answer.usage?.input} out=${answer.usage?.output} reasoning=${answer.usage?.reasoning ?? '-'} finish=${answer.finishReason} ms=${Date.now() - started} parsed=${Boolean(parsed)} proposed=${parsed?.links?.length ?? 0} written=${applied.linked.length} skipped=${applied.skipped.length} unsaid=${applied.unsaid.length}`);
+      }
+    }
+    rmSync(home, { recursive: true, force: true });
+    process.exit(0);
+  }
+  let linkAnswer;
+  if (linking) {
+    linkAnswer = await ask(LINK_INSTRUCTIONS, linking, 'import-check-links', thinking);
+    if (!linkAnswer) linkAnswer = await ask(LINK_INSTRUCTIONS, linking, 'import-check-links-retry', provider);
+  }
+  const linked = linkAnswer ? (await applyLinks(store, linkAnswer, { runId: 'check', created, files: plan.files })).linked.length : 0;
   const events = store.read((repo) => repo.contextPack({}).events).map((entry) => store.read((repo) => repo.getProtocol({ eventId: entry.id, accounts: 'all' })))
     .map(({ event, accounts }) => ({ ...event, accounts }));
   for (const event of events) {
@@ -136,7 +194,7 @@ try {
   }
   let passed = 0;
   for (const [name, check] of CHECKS) {
-    const ok = Boolean(check(events));
+    const ok = Boolean(check(events, { linked }));
     passed += ok ? 1 : 0;
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}`);
   }

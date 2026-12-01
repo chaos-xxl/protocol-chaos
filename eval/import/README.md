@@ -4,7 +4,7 @@
 
 ## One import: `check.mjs`
 
-Invented notes as three assistants keep them: two Claude Code memory files (who Sam is, how Sam likes answers, a taste, a belief and a long-term goal with two parts; and a project not changed for six and a half months, with a list of next steps), a Hermes `MEMORY.md` (a trip with a budget and a wish, an instrument set aside, a rule for answering), and a Kiro steering file in Chinese (a move with a budget, a renovation that is done, a rule for writing). Ten checks: the trip with its budget; the long-term goal as a matter; one of its parts under it; the instrument set aside; the move with its budget; the renovation done; nothing about who Sam is or how to answer; nothing resting on the taste or the belief; the old project as one matter, without its steps; the trip and the cello, which bear on no aim, not under the long-term goal.
+Invented notes as three assistants keep them: two Claude Code memory files (who Sam is, how Sam likes answers, a taste, a belief and a long-term goal with two parts; and a project not changed for six and a half months, with a list of next steps), a Hermes `MEMORY.md` (a trip with a budget and a wish, an instrument set aside, a rule for answering), and a Kiro steering file in Chinese (a move with a budget, a renovation that is done, a rule for writing). A dated log of one-off observations makes the notes long enough to be read in **two parts**; one more Kiro file states a goal that appears nowhere else, and the old project calls itself the first step toward it. Eleven checks: the trip with its budget; the long-term goal as a matter; one of its parts under it; the instrument set aside; the move with its budget; the renovation done; nothing about who Sam is or how to answer; nothing resting on the taste or the belief; the old project as one matter, without its steps; the trip and the cello, which bear on no aim, not under the long-term goal; and — only reachable with the two parts — the project under the goal stated in the other part, which no part call can link because no part call sees both.
 
 ```sh
 node --env-file=eval/.env.local eval/import/check.mjs --model deepseek-flash
@@ -24,6 +24,19 @@ It calls the model directly, at temperature 0, instead of through an agent's hea
 - **What was written.** The Lisbon trip, with the budget and the wish to stay near the old town as its constraint and who goes as its plan. Financial independence by 40, with the monthly amount into an index fund and the sailing app as its plan, and the sailing app under it as a part, set aside until spring. The cello, set aside since October. The move, with its budget and the wish to live near work. The renovation, done, with what it cost as its progress. The icon pack, as one matter, with no step of its list as a matter.
 - **What was left out.** Sam's age, city and job, the taste and the belief, and the two rules for answering and writing: none became a matter.
 - **Not covered by the checks.** The titles and facts of the English notes came out in Chinese, though the rules ask for the language of the notes (this part held both languages). The cello's title has no year, though the notes give March 2026.
+
+## Looking before paying
+
+Two flags cost nothing or almost nothing:
+
+- `--dry` prints how the notes are cut into parts and stops. What lands in which part decides what each part call can link for itself, which is what makes the eleventh check meaningful.
+- `--measure-links` runs the call after the parts three times with thinking and three without, on the same input, and prints tokens, wall time and how many links each answer actually gets written by `applyLinks`. That is the table in the 2026-11-30 run: thinking costs 56× the output tokens for the same correct link, and buys precision — without it the model links matters that share a word.
+
+## Recorded runs
+
+One file per run in [results/](results/): the command, the environment, every matter, every check, and what the run does not prove. Side by side, two dates show whether a change actually moved the number.
+
+- [2026-11-30, `deepseek-flash`](results/2026-11-30-deepseek-flash.md) — 10 of 10; the call after the parts ended at the output cap with no answer at all, which led to a fix (its second try now runs without thinking). Also records what is still open: that call links in only one of three runs.
 
 ## Changes
 

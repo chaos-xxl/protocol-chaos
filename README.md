@@ -40,7 +40,7 @@ npx protocol-chaos init
 
 The installer can also import your assistants' existing memory files. It shows what it would read, where the text goes, and the estimated model usage before asking. The original files are only read. [How importing works](server/README.md#importing-other-assistants-memories).
 
-Setup adapters cover **Claude Code, Codex, DeepSeek Harness, Hermes, Kiro, Cursor, OpenCode, OpenClaw, Claude Desktop, GitHub Copilot and Pi**. Real-session validation across these adapters is still in progress; see [setup details](server/README.md#installer).
+Setup adapters cover **Claude Code, Codex, DeepSeek Harness, Hermes, Kiro, Cursor, OpenCode, OpenClaw, Claude Desktop, GitHub Copilot and Pi**. Setup and removal are tested for all eleven; a real session has been recorded for one of them. [What that means, row by row](docs/status.md) · [setup details](server/README.md#installer).
 
 The installer can select a connected assistant to organize newly recorded words in the background. If none is available, your assistant is prompted to update the matter in the conversation. Hermes uses its own plugin. [How organizing works](server/README.md#organizing-in-the-background).
 
@@ -164,13 +164,25 @@ The specification is meant to be enough on its own. To check that, an agent that
 
 ## Status and roadmap
 
-The reference server implements **draft 0.3**. The draft grew out of the author's daily use across assistants; it carries no compatibility promise. The repository includes the specification, conformance tests and the reference implementation. Reliable matching, consistent imports and real-session validation across supported clients remain work in progress.
+The reference server implements **draft 0.3**. The draft grew out of the author's daily use across assistants; it carries no compatibility promise.
 
 Draft 0.3 adds Grants (what each assistant may read and write, and what needs the user's own words), Uses (a reference-keyed record of what was read, kept without words), Tasks (a single pending action, promoted to an Event when the user's words make it one), parent-link strength, and Links that assert two Entities are the same one, decided only by the user and reversible.
 
+At 0.3.0, the repository holds the specification, conformance tests, the reference implementation and a second implementation written from the specification alone. This much is machine-checked on every push:
+
+| | |
+|---|---|
+| **177** automated tests | 57 server, 86 evaluation, 34 Hermes plugin |
+| **89** conformance checks | core 45, entities 21, authorization 7, trace 4, tasks 3, search 3, sync 3, undo 3 |
+| **2** implementations passing all 89 | the Node reference server, and a Python one written without reading it |
+| **11** setup adapters | setup and removal tested for each; a real session recorded for one |
+| **11 of 11** import checks | invented notes from three assistants, read in two parts: 8 matters, none resting on a word the notes do not say ([run](eval/import/results/2026-11-30-deepseek-flash.md)) |
+
+The last row is the honest one: setup is verified everywhere, real use is not. [The status page](docs/status.md) lists each adapter, what its model is shown, and how to verify it in ten minutes.
+
 Next:
 
-- Continued validation of recording, organizing and retrieval in the [Hermes plugin](integrations/hermes/protocol-chaos/README.md) and other clients.
+- Real-session validation of recording, organizing and retrieval, one client at a time, recorded in [the status page](docs/status.md).
 - More agents for `init`, a few at a time: next Antigravity, Devin Desktop and Devin CLI, Cline, Kilo Code and Gemini CLI. Pull requests for others are welcome: each agent is one object in [server/install.mjs](server/install.mjs).
 - Recognising the same person across applications automatically (§13).
 - Deleting or forgetting content, and how that meets the Use log (§13).

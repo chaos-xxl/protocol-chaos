@@ -51,6 +51,11 @@ const DAY_MS = 24 * 60 * 60_000;
 // How hard DeepSeek Harness thinks on the call after the parts (off, low, high or max), and how
 // long that call may take. On the input of a real import it thought for about 11,000 tokens, in about a minute.
 const LINK_EFFORT = 'high';
+// Thinking and the answer share one output budget, and on this input thinking alone sometimes
+// reaches it: the run then ends at the cap with no content at all (three of five runs on
+// 2026-11-30, 8,192 output tokens and an empty answer). The second try therefore thinks not at
+// all, which costs one call instead of two when the first one is given room it cannot use.
+const LINK_RETRY_EFFORT = 'off';
 const LINK_TIMEOUT_MS = 10 * 60_000;
 // A memory file not changed for this long: its projects are imported, not its to-dos.
 const STALE_MS = 90 * DAY_MS;
@@ -1148,15 +1153,19 @@ async function placeStarted(directory, state, config, store, ask, now, files) {
   const input = linkInput(store, state.run.created, now(), files);
   if (!input) return;
   // The call decides the shape of the tree, so DeepSeek Harness thinks on it; thinking takes a
-  // minute or more, so it is given longer than an organizer's call.
+  // minute or more, so it is given longer than an organizer's call. The second try drops thinking
+  // (LINK_RETRY_EFFORT), because thinking is what leaves this call without an answer.
   const linking = config.agent === 'dsh' ? { ...config, effort: LINK_EFFORT, timeoutMs: LINK_TIMEOUT_MS } : config;
+  const withoutThinking = { ...linking, effort: LINK_RETRY_EFFORT };
   for (let attempt = 1; attempt <= 2; attempt += 1) {
-    const reply = await ask(directory, linking, LINK_INSTRUCTIONS, input);
+    const reply = await ask(directory, attempt === 1 ? linking : withoutThinking, LINK_INSTRUCTIONS, input);
     for (const key of ['input', 'output', 'cached']) state.run.usage[key] += reply.usage?.[key] ?? 0;
     const parse = {};
     const answer = reply.error ? undefined : jsonObject(reply.text, parse);
     if (!answer) {
-      log(directory, { run: state.run.id, part: 'links', attempt, outcome: 'failed', ms: reply.ms, usage: reply.usage, error: reply.error ?? 'the answer held no JSON object' });
+      log(directory, { run: state.run.id, part: 'links', attempt, outcome: 'failed', ms: reply.ms, usage: reply.usage,
+        error: reply.error ?? 'the answer held no JSON object',
+        ...(attempt === 1 ? { retryAs: LINK_RETRY_EFFORT } : {}) });
       continue;
     }
     const result = await applyLinks(store, answer, { runId: state.run.id, created: state.run.created, files });
