@@ -190,7 +190,7 @@ Draft 0.2 stored parents as ids. An import of a draft 0.2 export turns each id i
 | `event.created` | `{}`. Fields set in the same call follow as their own Revisions. |
 | `account.added` | `{accountId}` |
 | `field.changed` | `{field, before, after}`. `field` is `title`, `state`, `progress`, `facts.goal`, `facts.constraint`, `facts.plan`, `refs` or `metadata`; `before` and `after` are whole values, `null` when absent. |
-| `parent.added`, `parent.removed` | `{parentEventId}`, with `strength` and `note` when given. |
+| `parent.added`, `parent.removed` | `{parentEventId}`, with `strength` and `note` when given. `parent.removed` carries only `parentEventId`, even when the link had a strength: a server that must restore it on undo keeps it itself, and a moved repository restores `normal`. |
 | `parent.changed` | `{parentEventId, before: {strength, note?}, after: {strength, note?}}`. |
 | `revision.reverted` | `{revisionId}`: only with the Undo level (§8.4). |
 
@@ -212,7 +212,7 @@ Each operation is atomic: everything it changes is committed, or nothing is. A r
 - `event_note` overwrites nothing, because it sets a title only where there is none and a parent only on a new Event, and so takes no version.
 - `progress` is one register. The protocol does not choose between two values written at the same time and a server MUST NOT merge them: the later writer reads again and writes a complete value, or gives up. This is how concurrent writers settle a matter's progress.
 - A repository also has a **repository version**: an opaque string that changes whenever anything in the repository changes, so that a client can tell whether what it cached is still current (§8.1). It is not accepted as `expectedVersion`.
-- A repository also has a **commit**: a non-negative integer that increases by one with every committed write. Unlike the repository version it survives restarts and moves, so a Use can name the state it was read at (§8.8).
+- A repository also has a **commit**: a non-negative integer that increases by one with every committed content write, once per call rather than once per Revision. Unlike the repository version it survives restarts and moves, so a Use can name the state it was read at (§8.8). Writing a Use does not move it.
 - Ids are issued by the server (§4.1). A client never creates an Event offline; there is no client-supplied id to reconcile.
 
 ### 5.3 Replacing and removing fields
@@ -526,7 +526,7 @@ The scopes:
 - **Reading.** A client may read an Event only if the result of evaluation includes `read`. Lists (`context_pack`, `event_search`, `event_words_since`, `entity_search`) MUST leave out what it may not read before applying limits, rankings, cursors and counts; a by-id read of an Event it may not read fails with `NOT_FOUND`. A title is content: it must not leak.
 - **Writing.** A write needs `write`; changing `facts`, `state`, `parents` or Entities also needs the matching `confirmBefore` class when it is listed.
 - **Export.** `repository_export` needs `export`.
-- **Owner.** A connection the server treats as the owner, such as a local owner tool rather than an agent's credential, is not limited by Grants. A server at this level MUST offer such a path for the owner to administer Grants.
+- **Owner.** A connection the server treats as the owner, such as a local owner tool rather than an agent's credential, is not limited by Grants. How a server tells the two apart is its own choice; the reference servers make a stdio connection without a client name the owner, and a remote connection always a named client. A server at this level MUST offer such a path for the owner to administer Grants.
 - **Implicit Grants.** A server that upgrades from draft 0.2 MUST create one `implicit: true` standing Grant for every client identity it already recognises, including its own organizer, importer and any named local client, with the scopes and tools that identity already had. The owner MUST be able to see and revoke every implicit Grant; a server MUST NOT hide one.
 - **Revocation** takes effect at once. What was read before is in the Use log (§8.8); revocation does not erase it.
 - **Removing a client's credential** denies it even while a Grant for it is still active.
@@ -632,7 +632,7 @@ A **Task** is one pending action with a time. It is not an Event: it carries no 
 | `createdAt`, `updatedAt`, `actor`, `sourceAccountIds` | As for an Event; `sourceAccountIds` names the Accounts the Task rests on, when it has any. |
 
 - A server MUST NOT create, promote, complete or drop a Task on its own. Only a writer does, on the user's words (§7).
-- A promoted Task cannot be changed at all: `task_update` and `task_complete` fail with `VALIDATION_ERROR`, because the Event carries its history now. A `done` or `dropped` Task is not reopened either; a writer creates a new Task instead.
+- A promoted Task cannot be changed at all: `task_update` and `task_complete` fail with `VALIDATION_ERROR`, because the Event carries its history now. A `done` or `dropped` Task is not reopened either; a writer creates a new Task instead. Asking for the state a Task already has changes nothing.
 
 #### `task_note`
 

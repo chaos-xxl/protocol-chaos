@@ -136,6 +136,7 @@ flowchart LR
 | [PROTOCOL.md](PROTOCOL.md) | The specification. Normative. |
 | [conformance/](conformance/README.md) | Conformance tests that check any server over MCP. |
 | [server/](server/README.md) | The reference server, at every level from Core to Remote: over stdio on one computer, or over HTTP for several. |
+| [implementations/python/](implementations/python/README.md) | A second implementation, in Python, written from the specification alone by a writer who had not read the reference server — and its list of the places the text was ambiguous. |
 | [docs/agent-guide.md](docs/agent-guide.md) | How an assistant can use a repository well: answer first, record after, organise later. Not normative. |
 | [docs/cases-draft-0.3.md](docs/cases-draft-0.3.md) | Sixty cases for draft 0.3 — Grants, Uses, Tasks, strength, Links and the edges — with what the protocol expects. Not normative. |
 | [integrations/hermes/](integrations/hermes/protocol-chaos/README.md) | A plugin for [Hermes Agent](https://github.com/NousResearch/hermes-agent): a session overview, background recording and organizing, and optional per-turn context selection. |
