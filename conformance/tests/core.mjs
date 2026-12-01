@@ -585,6 +585,10 @@ export default [
       t.equal(revision.payload.after, { strength: 'weak', note }, 'after');
       const plain = await add({}, weak.version);
       t.equal(plain.parents[0].strength, 'weak', 'omitting strength keeps it');
+      t.equal(plain.parents[0].note, note, 'omitting the note keeps it');
+      const cleared = await add({ note: null }, plain.version);
+      t.equal(cleared.parents[0].note, undefined, 'note: null removes the note');
+      t.equal(cleared.parents[0].strength, 'weak', 'and keeps the strength');
       await t.fails('VALIDATION_ERROR', () => add({ strength: 'certain' }, plain.version), 'an unknown strength');
     },
   },

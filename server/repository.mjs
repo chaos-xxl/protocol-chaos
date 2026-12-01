@@ -571,7 +571,7 @@ export class Repository {
     });
     const expectedVersion = has(input, 'expectedVersion') ? parseExpectedVersion(input.expectedVersion) : undefined;
     const strength = has(input, 'strength') ? parseStrength(input.strength, 'strength') : undefined;
-    const note = has(input, 'note') ? requireString(input.note, 'note') : undefined;
+    const note = has(input, 'note') ? (input.note === null ? null : requireString(input.note, 'note')) : undefined;
     if (op === 'event_remove_parent' && (strength !== undefined || note !== undefined)) {
       invalid('event_remove_parent removes the whole link; strength and note are changed by calling event_add_parent on an existing link.');
     }
@@ -626,7 +626,8 @@ export class Repository {
     } else {
       const before = parentMeta(existing);
       const nextEntry = parentEntry(parentId, strength ?? existing.strength);
-      const nextNote = note !== undefined ? note : existing.note;
+      // An omitted note is kept; null removes it (§4.7).
+      const nextNote = note === undefined ? existing.note : (note === null ? undefined : note);
       if (nextNote !== undefined) nextEntry.note = nextNote;
       const after = parentMeta(nextEntry);
       if (!sameValue(before, after)) {

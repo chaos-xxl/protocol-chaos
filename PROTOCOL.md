@@ -170,7 +170,7 @@ An Event MAY have several parents, so Events form overlapping trees: the parent 
 - Servers MUST reject a link from an Event to itself, or one that would close a cycle, with `PART_OF_CYCLE`.
 - Adding a link that does not exist creates it with the given strength and note. Adding a link that exists with the same strength and note changes nothing; with a different strength or note it changes them and records a `parent.changed` Revision. Removing a link that does not exist fails with `NOT_FOUND`.
 - A link belongs to the child: it changes the child's version and Revisions, not the parent's.
-- A server MUST keep the strength and note as written and return them unchanged. Strength is the writer's judgement, not a number the server computes; it is not a Statement's confidence, which does not exist (§6.2).
+- A server MUST keep the strength and note as written and return them unchanged. An omitted `strength` or `note` leaves the stored one as it is, so changing only the strength keeps the note; `note: null` removes the note. Strength is the writer's judgement, not a number the server computes, and the protocol does not decide between `strong` and `normal` for a given case: what the user says about the link, and the writer's reading of it, do. It is not a Statement's confidence, which does not exist (§6.2).
 
 Two Events are connected when one is the parent of the other, when they share a parent, or when their refs name the same Entity or Entities that a Link joins (§6.5).
 
@@ -503,7 +503,7 @@ Every client acts under a **Grant**, a record of what the owner allows it to do.
 | `eventId` | string, only with `binding: event` | |
 | `scope` | array | Some of `read`, `write`, `deliver`, `export`, `admin`. See below. |
 | `eventIds` | array, optional | With `binding: standing`, limits the Grant to these Events. Absent means every Event. |
-| `thresholds` | object, optional | `maxSensitivity` (`normal`, `private` or `sensitive`) and `maxEvents` (positive integer): the most sensitive Statement and the largest result set the Grant permits. |
+| `thresholds` | object, optional | `maxSensitivity` (`normal`, `private` or `sensitive`) and `maxEvents` (positive integer): the most sensitive Statement and the largest result set the Grant permits. A list is cut to `maxEvents` entries and carries no `next`; a Statement more sensitive than `maxSensitivity` is not sent, and counts as absent. |
 | `confirmBefore` | array, optional | Actions that need the user's own words in the call; see below. |
 | `validity` | object, optional | `until`, an RFC 3339 date-time, and `afterEvent`, an Event id: the Grant is active only while now is before `until` and that Event is not `done` or `cancelled`; neither member means it does not limit. A physical condition is not machine-checkable and is not accepted here (§13). |
 | `state` | enum | `active` or `revoked`. |
@@ -632,7 +632,7 @@ A **Task** is one pending action with a time. It is not an Event: it carries no 
 | `createdAt`, `updatedAt`, `actor`, `sourceAccountIds` | As for an Event; `sourceAccountIds` names the Accounts the Task rests on, when it has any. |
 
 - A server MUST NOT create, promote, complete or drop a Task on its own. Only a writer does, on the user's words (§7).
-- A promoted Task is not reopened. A `done` or `dropped` Task is not reopened by an update; a writer creates a new Task instead.
+- A promoted Task cannot be changed at all: `task_update` and `task_complete` fail with `VALIDATION_ERROR`, because the Event carries its history now. A `done` or `dropped` Task is not reopened either; a writer creates a new Task instead.
 
 #### `task_note`
 
@@ -642,7 +642,7 @@ A **Task** is one pending action with a time. It is not an Event: it carries no 
 #### `task_update`
 
 - Input: `taskId`, `actor`, `expectedVersion`, and at least one of `text`, `due`, `state` (`open`, `done` or `dropped`) and `eventId`.
-- Returns `{task}`. It cannot set `promoted`; use `task_promote`.
+- Returns `{task}`. It cannot set `promoted`; use `task_promote`. A promoted Task is not changed at all (§8.9).
 
 #### `task_complete`
 

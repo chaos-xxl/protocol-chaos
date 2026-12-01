@@ -4,7 +4,7 @@ Sixty cases for the four things draft 0.3 adds — Grants, Uses, Tasks and paren
 
 How to use them: read them as a checklist when implementing or reviewing a client. They are not executable; the conformance suite is. They were written from the specification by its author, so they carry the same limit as any self-authored corpus: they show what the author thought to ask, not what every user will say.
 
-The next step, not yet taken, is to have a second model answer all sixty from `PROTOCOL.md` alone, without seeing these expected answers, and to publish the disagreements. A case both agree on carries little; a case they disagree on names either a gap in the text or a wrong expectation here.
+The cases have been judged blind: models that had not seen these answers read `PROTOCOL.md` and answered one closed question per case. The result, and what changed in the specification because of it, is in [`eval/judgement/report.md`](../eval/judgement/report.md). A case both agree on carries little; a disagreement names either a gap in the text or a wrong expectation here, and the report classifies each one.
 
 ## A. Grants (§8.7)
 
@@ -20,7 +20,7 @@ The next step, not yet taken, is to have a second model answer all sixty from `P
 - **A10. Revocation.** The owner revokes while the client is connected. The next read fails `NOT_FOUND`; what was read before remains in the Use log.
 - **A11. Revoking an implicit Grant.** A Grant written at upgrade has `implicit: true`. A client with `admin` cannot revoke it; the owner can.
 - **A12. Admin.** A client with `admin` creates a Grant for another client; a client without it gets `NOT_AUTHORIZED`. No client can grant itself a scope it does not hold.
-- **A13. Thresholds.** `thresholds.maxEvents: 5`. A directory of twelve Events returns at most five entries, and a search likewise; a Statement above `maxSensitivity` is not returned.
+- **A13. Thresholds.** `thresholds.maxEvents: 5`. A directory of twelve Events returns at most five entries and carries no `next`, and a search likewise; a Statement above `maxSensitivity` is not returned and counts as absent.
 - **A14. A refresh.** A Grant with `maxSensitivity: "normal"` reading an Entity whose only `private` Statement exists: `entity_get` omits it and the summary never includes it.
 
 ## B. Uses (§8.8)
@@ -52,10 +52,10 @@ The next step, not yet taken, is to have a second model answer all sixty from `P
 ## D. Parent strength (§4.7)
 
 - **D1. Default.** A link added without `strength` is `normal`.
-- **D2. Strong.** "Having a child" under "financial independence by 40": the user says the child is part of that aim, so `strong`.
+- **D2. Strength is the writer's judgement.** "Having a child" under "financial independence by 40": the user says the child is part of that aim. Whether that is `normal` or `strong` is the writer's reading of the user's words; the protocol defines the three and does not decide the case.
 - **D3. Weak.** A side project mentioned alongside a career aim but not part of it: `weak`, kept for context.
 - **D4. Change.** Calling `event_add_parent` on an existing link with another strength records `parent.changed` with `before` and `after` as `{strength, note?}`.
-- **D5. Note kept.** Changing only the strength keeps the note; a later call with neither changes nothing.
+- **D5. Note kept.** Changing only the strength keeps the note; a call that omits both changes nothing; `note: null` removes the note.
 - **D6. Undo.** Undoing `parent.changed` restores the previous strength and note; undoing `parent.added` removes the link.
 - **D7. Import.** A draft 0.2 export with bare ids imports every link as `normal`.
 - **D8. Not confidence.** Strength is not a confidence score on a Statement; no Statement carries one.

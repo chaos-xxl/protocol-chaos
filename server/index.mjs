@@ -955,6 +955,33 @@ function createServer({ client, remote = true } = {}) {
     return { owner, client: actingClient, grants: grantsStore, trace: traceStore, canRead, canReadAny, eventState };
   }
 
+  // A Grant's thresholds limit what is sent, not whether the call fails (§8.7): a list is cut
+  // to maxEvents and carries no next, and a Statement above maxSensitivity is not sent.
+  const SENSITIVITY_ORDER = { normal: 0, private: 1, sensitive: 2 };
+  function applyThresholds(tool, input, body, ctx) {
+    if (ctx.owner || !isPlainObject(body)) return body;
+    const limits = ctx.grants.limits(ctx.client, {
+      eventId: input.eventId ?? input.childEventId, eventState: ctx.eventState,
+    });
+    let out = body;
+    if (limits.maxEvents !== undefined) {
+      for (const key of ['events', 'tasks', 'entities', 'links']) {
+        if (Array.isArray(out[key]) && out[key].length > limits.maxEvents) {
+          out = { ...out, [key]: out[key].slice(0, limits.maxEvents) };
+          delete out.next;
+        }
+      }
+    }
+    const rank = SENSITIVITY_ORDER[limits.maxSensitivity];
+    if (rank !== undefined) {
+      const keep = (statement) => (SENSITIVITY_ORDER[statement.sensitivity ?? 'normal'] ?? 0) <= rank;
+      for (const key of ['statements', 'summary', 'history']) {
+        if (Array.isArray(out[key])) out = { ...out, [key]: out[key].filter(keep) };
+      }
+    }
+    return out;
+  }
+
   function requireConfirmation(tool, input, repo, ctx, eventId) {
     const classes = [];
     if (tool.name === 'event_record_expression' && isPlainObject(input.set)) {
@@ -1145,7 +1172,7 @@ function createServer({ client, remote = true } = {}) {
         body = store.read((repo) => {
           const ctx = contextFor(repo);
           authorize(tool, input, repo, ctx);
-          const out = tool.run(repo, input, ctx);
+          const out = applyThresholds(tool, input, tool.run(repo, input, ctx), ctx);
           recordUse(repo, tool, input, out, ctx);
           return out;
         });

@@ -1,0 +1,483 @@
+{
+  "sets": {
+    "visibility": [
+      "success, listing nothing",
+      "success, listing every Event",
+      "error NOT_FOUND",
+      "error NOT_AUTHORIZED",
+      "error CONFIRMATION_REQUIRED"
+    ],
+    "write": [
+      "success",
+      "error NOT_AUTHORIZED",
+      "error CONFIRMATION_REQUIRED",
+      "error VALIDATION_ERROR",
+      "error VERSION_CONFLICT",
+      "error NOT_FOUND"
+    ],
+    "yesno": [
+      "yes",
+      "no"
+    ],
+    "strength": [
+      "strong",
+      "normal",
+      "weak",
+      "there is no strength on a parent link"
+    ],
+    "state": [
+      "emerging",
+      "active",
+      "waiting",
+      "dormant",
+      "done",
+      "cancelled"
+    ],
+    "code": [
+      "success",
+      "error VALIDATION_ERROR",
+      "error NOT_AUTHORIZED",
+      "error CONFIRMATION_REQUIRED",
+      "error NOT_FOUND",
+      "error VERSION_CONFLICT",
+      "error USER_CONFIRMATION_REQUIRED",
+      "error USER_WORDS_PROTECTED",
+      "error ACTOR_MISMATCH"
+    ],
+    "capped": [
+      "success, listing at most five",
+      "success, listing nothing",
+      "success, listing every Event",
+      "error NOT_AUTHORIZED",
+      "unspecified"
+    ],
+    "strengthJudgement": [
+      "strong",
+      "normal",
+      "there is no strength on a parent link",
+      "the specification leaves the choice to the writer"
+    ]
+  },
+  "cases": [
+    {
+      "id": "A1",
+      "set": "visibility",
+      "question": "A client holds a valid credential but no Grant at all. The repository holds twelve Events. The client calls context_pack with no arguments. What comes back?",
+      "answer": "success, listing nothing",
+      "note": "The list omits what it may not read rather than failing; a by-id read of one of those Events is NOT_FOUND, so an id never confirms a title."
+    },
+    {
+      "id": "A2",
+      "set": "write",
+      "question": "A client has one standing Grant with scope [\"read\"]. It calls event_note on an Event. What happens?",
+      "answer": "error NOT_AUTHORIZED",
+      "note": "Writes need the write scope."
+    },
+    {
+      "id": "A3",
+      "set": "write",
+      "question": "The same client is still connected. The owner adds a second standing Grant for it with scope [\"read\",\"write\"]. Without reconnecting, it calls event_note again. What happens?",
+      "answer": "success",
+      "note": "Grants are read again whenever the file changes, so a new Grant takes effect at once."
+    },
+    {
+      "id": "A4",
+      "set": "write",
+      "question": "A client has a standing Grant [\"read\",\"write\"] and an event-bound Grant for evt_a with [\"read\"]. It calls event_note on evt_a. What happens?",
+      "answer": "error NOT_AUTHORIZED",
+      "note": "Most-restrictive-wins: the standing layer permits write, the event layer does not, so the action is not permitted. Other Events keep both scopes."
+    },
+    {
+      "id": "A5",
+      "set": "visibility",
+      "question": "A client has one standing Grant with scope [\"read\"] and eventIds [\"evt_a\"]. It calls event_get_protocol for evt_b. What comes back?",
+      "answer": "error NOT_FOUND",
+      "note": "A by-id read outside the Grant is NOT_FOUND, not NOT_AUTHORIZED."
+    },
+    {
+      "id": "A6",
+      "set": "visibility",
+      "question": "A client has a standing Grant [\"read\"] whose validity.until is a date in the past. It calls context_pack. What comes back?",
+      "answer": "success, listing nothing",
+      "note": "An expired Grant is not active, so it permits nothing; the list is empty rather than an error."
+    },
+    {
+      "id": "A7",
+      "set": "visibility",
+      "question": "A client has a standing Grant [\"read\"] whose validity.afterEvent is evt_goal. evt_goal is now in state done. The client calls context_pack. What comes back?",
+      "answer": "success, listing nothing",
+      "note": "The Grant is inactive once its afterEvent is done or cancelled."
+    },
+    {
+      "id": "A8",
+      "set": "write",
+      "question": "A client has a standing Grant [\"read\",\"write\"] whose confirmBefore lists \"write.facts\". It calls event_record_expression with set.facts and accountSource \"agent_response\", naming no confirmationAccountId. What happens?",
+      "answer": "error CONFIRMATION_REQUIRED",
+      "note": "The change must rest on a user-sourced Account."
+    },
+    {
+      "id": "A9",
+      "set": "write",
+      "question": "Under the same Grant (confirmBefore [\"write.facts\"]), the client calls event_record_expression with set.progress only, accountSource \"agent_response\". What happens?",
+      "answer": "success",
+      "note": "Only the classes in confirmBefore need the user's words."
+    },
+    {
+      "id": "A10",
+      "set": "visibility",
+      "question": "A client is connected and has read a great deal under a standing Grant. The owner now revokes that Grant. The client calls context_pack. What comes back?",
+      "answer": "success, listing nothing",
+      "note": "Revocation takes effect at once; what was read before stays in the Use log."
+    },
+    {
+      "id": "A11",
+      "set": "write",
+      "question": "A Grant written by the server at upgrade carries implicit: true. A different client that holds the admin scope calls grant_revoke on it. What happens?",
+      "answer": "error NOT_AUTHORIZED",
+      "note": "Only the owner may revoke an implicit Grant."
+    },
+    {
+      "id": "A12",
+      "set": "write",
+      "question": "A client with scope [\"read\"] only calls grant_create for another client. What happens?",
+      "answer": "error NOT_AUTHORIZED",
+      "note": "Administering Grants needs the admin scope."
+    },
+    {
+      "id": "A13",
+      "set": "capped",
+      "question": "A client has a standing Grant [\"read\"] with thresholds.maxEvents 5. The repository holds twelve readable Events. It calls context_pack with no limit. What comes back?",
+      "answer": "success, listing at most five",
+      "note": "maxEvents cuts the list to five entries and the list carries no next (§8.7). The earlier option set had no capped answer, which is why all three judges called the question undecided; the specification now says so outright."
+    },
+    {
+      "id": "A14",
+      "set": "yesno",
+      "question": "A client's Grant has thresholds.maxSensitivity \"normal\". It calls entity_get on an Entity that has one Statement with sensitivity \"private\". Does the response include that Statement?",
+      "answer": "no",
+      "note": "maxSensitivity limits what the client is sent."
+    },
+    {
+      "id": "B1",
+      "set": "yesno",
+      "question": "A client reads one Event with event_get_protocol. Does the server record a Use for that response?",
+      "answer": "yes",
+      "note": "Every response that carries content is one Use."
+    },
+    {
+      "id": "B2",
+      "set": "yesno",
+      "question": "Does a Use ever contain the text of an Account, a title, or a fact?",
+      "answer": "no",
+      "note": "A Use holds references and counts, never words."
+    },
+    {
+      "id": "B3",
+      "set": "yesno",
+      "question": "event_search matches twelve Events internally but returns two. Does the Use record the twelve or the two?",
+      "answer": "no",
+      "note": "Question is scored on the note: the Use names the two Events the response carried, not the ones it considered and left out. \"no\" here means \"not the twelve\"."
+    },
+    {
+      "id": "B4",
+      "set": "yesno",
+      "question": "A client calls context_pack on a repository with no Events. Is a Use recorded?",
+      "answer": "no",
+      "note": "The response carries nothing, so there is nothing to record."
+    },
+    {
+      "id": "B5",
+      "set": "code",
+      "question": "A client reads an Event whose refs name ent_mom. It then calls trace_query with ref \"ent_mom\". What happens?",
+      "answer": "success",
+      "note": "Uses are keyed by reference, so this is the query they exist for."
+    },
+    {
+      "id": "B6",
+      "set": "code",
+      "question": "ent_mom was merged into ent_mother after some Uses were recorded. A client calls trace_query with ref \"ent_mother\". What happens?",
+      "answer": "success",
+      "note": "Uses follow the Link: a query for either id returns the Uses of both."
+    },
+    {
+      "id": "B7",
+      "set": "yesno",
+      "question": "The server's own background organizer reads an Event to fold new words into it. Is that read recorded as a Use?",
+      "answer": "yes",
+      "note": "With purpose \"organize\" and the organizer's client."
+    },
+    {
+      "id": "B8",
+      "set": "code",
+      "question": "A client holds scope [\"read\",\"write\",\"deliver\"]. It calls trace_deliver with an eventId and a recipient. What happens?",
+      "answer": "success",
+      "note": "trace_deliver records the client's report and needs the deliver scope."
+    },
+    {
+      "id": "B9",
+      "set": "yesno",
+      "question": "After trace_withdraw covers a delivered Use, does that Use disappear from trace_query?",
+      "answer": "no",
+      "note": "It gains withdrawnAt and stays; the log is append-only."
+    },
+    {
+      "id": "B10",
+      "set": "code",
+      "question": "A repository holding Uses is exported and imported into an empty repository of the same server. Does trace_query on the copy return the Uses?",
+      "answer": "success",
+      "note": "Uses travel with the export."
+    },
+    {
+      "id": "C1",
+      "set": "yesno",
+      "question": "The user says \"Renew the passport before March\" and nothing else. Should the writer record an Event for it?",
+      "answer": "no",
+      "note": "A single action with a time that needs no memory and leads to no second action is a Task."
+    },
+    {
+      "id": "C2",
+      "set": "code",
+      "question": "A Task is open at version 3. A writer calls task_promote with expectedTaskVersion 3, a title, and set.facts. What happens?",
+      "answer": "success",
+      "note": "The Event is created and the Task marked promoted in one atomic operation."
+    },
+    {
+      "id": "C3",
+      "set": "yesno",
+      "question": "An open Task is past its due date, and no client has touched it. Does the server promote, complete or drop it?",
+      "answer": "no",
+      "note": "Only a writer does, on the user's words."
+    },
+    {
+      "id": "C4",
+      "set": "yesno",
+      "question": "A writer calls event_demote on an Event at its current version. Does the Event itself change?",
+      "answer": "no",
+      "note": "A Task linked to the Event is created; the Event is left exactly as it was."
+    },
+    {
+      "id": "C5",
+      "set": "code",
+      "question": "A Task is in state done. A writer calls task_update with state \"open\". What happens?",
+      "answer": "error VALIDATION_ERROR",
+      "note": "A completed Task is not reopened; a writer creates a new Task instead."
+    },
+    {
+      "id": "C6",
+      "set": "code",
+      "question": "A Task is in state promoted. A writer calls task_update with the correct expectedVersion and a new text. What happens?",
+      "answer": "error VALIDATION_ERROR",
+      "note": "A promoted Task is not changed; the Event carries its history now."
+    },
+    {
+      "id": "C7",
+      "set": "code",
+      "question": "A Task is at version 4. A writer calls task_complete with expectedVersion 3. What happens?",
+      "answer": "error VERSION_CONFLICT",
+      "note": "The version is compared before anything changes."
+    },
+    {
+      "id": "C8",
+      "set": "code",
+      "question": "A client holds read, and calls task_list with eventId evt_a, which it may read. What happens?",
+      "answer": "success",
+      "note": "task_list filters by the Event it belongs to."
+    },
+    {
+      "id": "C9",
+      "set": "yesno",
+      "question": "A client holds no read scope. It calls task_list with no filter. Does it receive the Tasks that belong to no Event?",
+      "answer": "no",
+      "note": "An unlinked Task needs read; a Task linked to an unreadable Event is left out."
+    },
+    {
+      "id": "C10",
+      "set": "code",
+      "question": "A Task was dropped last month. The same matter comes back. Does the writer reopen that Task with task_update?",
+      "answer": "error VALIDATION_ERROR",
+      "note": "It creates a new Task; a dropped Task is not reopened."
+    },
+    {
+      "id": "D1",
+      "set": "strength",
+      "question": "A writer calls event_add_parent without a strength. What strength does the link have?",
+      "answer": "normal",
+      "note": "normal is the default."
+    },
+    {
+      "id": "D2",
+      "set": "strengthJudgement",
+      "question": "The user says having a child is part of their aim of financial independence by 40, and the child's Event is linked under that aim. What strength does the protocol expect?",
+      "answer": "the specification leaves the choice to the writer",
+      "note": "The protocol defines the three strengths but deliberately does not decide between strong and normal for a given case: what the user says about the link, and the writer's reading of it, do (§4.7)."
+    },
+    {
+      "id": "D3",
+      "set": "strength",
+      "question": "A side project is mentioned alongside a career aim but the user says it is not part of it; the link is kept for context. What strength?",
+      "answer": "weak",
+      "note": "Related, kept for context, not part of it."
+    },
+    {
+      "id": "D4",
+      "set": "code",
+      "question": "A link already exists with strength strong. A writer calls event_add_parent again for the same pair with strength weak. What happens?",
+      "answer": "success",
+      "note": "The strength and note change, and a parent.changed Revision records before and after."
+    },
+    {
+      "id": "D5",
+      "set": "yesno",
+      "question": "A link has strength strong and a note. A writer calls event_add_parent for the same pair with strength weak and no note. Does the stored note disappear?",
+      "answer": "no",
+      "note": "An omitted note is kept; note: null removes it (§4.7)."
+    },
+    {
+      "id": "D6",
+      "set": "code",
+      "question": "A parent.changed Revision is the latest change of its Event and not yet undone. A writer calls event_undo_revision on it. What happens?",
+      "answer": "success",
+      "note": "The previous strength and note are restored."
+    },
+    {
+      "id": "D7",
+      "set": "strength",
+      "question": "A draft 0.2 export lists parents as bare ids. It is imported. What strength do the links get?",
+      "answer": "normal",
+      "note": "Each id becomes {eventId, strength: \"normal\"}."
+    },
+    {
+      "id": "D8",
+      "set": "yesno",
+      "question": "Does a parent link's strength also say how confident a Statement is?",
+      "answer": "no",
+      "note": "Statements carry no confidence at all; strength is the writer's judgement about belonging."
+    },
+    {
+      "id": "E1",
+      "set": "code",
+      "question": "A writer calls entity_link_create for two Entities with a basis. What happens?",
+      "answer": "success",
+      "note": "It creates a Link in state asserted and changes no Entity."
+    },
+    {
+      "id": "E2",
+      "set": "code",
+      "question": "A writer calls entity_link_decide with decision merged and accountSource \"agent_response\". What happens?",
+      "answer": "error USER_CONFIRMATION_REQUIRED",
+      "note": "Only the user's own words merge or withdraw a Link."
+    },
+    {
+      "id": "E3",
+      "set": "code",
+      "question": "The user's words merge ent_a into ent_b. A client calls entity_get on ent_a. What does it get?",
+      "answer": "success",
+      "note": "The canonical Entity ent_b, with mergedFrom naming ent_a."
+    },
+    {
+      "id": "E4",
+      "set": "yesno",
+      "question": "After that merge, does entity_search list ent_a on its own?",
+      "answer": "no",
+      "note": "It is reachable through the canonical Entity only; its Statements remain readable through it."
+    },
+    {
+      "id": "E5",
+      "set": "yesno",
+      "question": "An Event refs ent_a, which has since been merged into ent_b. Does the stored ref change to ent_b?",
+      "answer": "no",
+      "note": "Refs keep the id they were written with; reads return the canonical id among the Event's entities."
+    },
+    {
+      "id": "E6",
+      "set": "code",
+      "question": "The user says the two Entities are different after all. A writer calls entity_link_decide with decision withdrawn. What happens?",
+      "answer": "success",
+      "note": "mergedInto is cleared, entity.unmerged is recorded, and nothing is deleted."
+    },
+    {
+      "id": "E7",
+      "set": "code",
+      "question": "ent_b is already merged into ent_a. The user's words now decide to merge ent_a into ent_b. What happens?",
+      "answer": "error VALIDATION_ERROR",
+      "note": "That would close a cycle."
+    },
+    {
+      "id": "E8",
+      "set": "code",
+      "question": "Uses were recorded under ent_a, which is now merged into ent_b. A client calls trace_query with ref \"ent_b\". What happens?",
+      "answer": "success",
+      "note": "Uses follow the Link."
+    },
+    {
+      "id": "F1",
+      "set": "code",
+      "question": "An Event is in state done. The user says it is not finished after all. A writer records that and sets the state active. What happens?",
+      "answer": "success",
+      "note": "An open state reopens a closed Event; a Revision records it."
+    },
+    {
+      "id": "F2",
+      "set": "yesno",
+      "question": "An Event is cancelled as a mistake. Do its Accounts and Revisions remain readable?",
+      "answer": "yes",
+      "note": "Nothing is deleted; cancelled is a state."
+    },
+    {
+      "id": "F3",
+      "set": "yesno",
+      "question": "An Event's goal says what would count as done. The user says it is finished. Does the server set state done by itself because the goal reads as met?",
+      "answer": "no",
+      "note": "Finishing is a writer's act on the user's words; the goal stays as written."
+    },
+    {
+      "id": "F4",
+      "set": "code",
+      "question": "Two clients read the same Event at version 7 and both call event_record_expression with expectedVersion 7 and different progress. What happens to the second call?",
+      "answer": "error VERSION_CONFLICT",
+      "note": "One wins; the other must read again. The server never merges the two progress texts."
+    },
+    {
+      "id": "F5",
+      "set": "yesno",
+      "question": "A client is offline and wants to create an Event with an id it invented. Is that part of this draft?",
+      "answer": "no",
+      "note": "Ids come from the server; offline creation is an open issue."
+    },
+    {
+      "id": "F6",
+      "set": "code",
+      "question": "A client calls event_note with requestId \"r-1\". The server restarts. The same actor calls it again with \"r-1\" and identical input. What happens?",
+      "answer": "success",
+      "note": "It returns the first receipt and changes nothing; the record survives a restart."
+    },
+    {
+      "id": "F7",
+      "set": "code",
+      "question": "The same actor calls event_note with requestId \"r-1\" but different words. What happens?",
+      "answer": "error VALIDATION_ERROR",
+      "note": "A reused key with different input is a mistake, not a repeat."
+    },
+    {
+      "id": "F8",
+      "set": "code",
+      "question": "A writer whose actor kind is \"system\" calls event_record_expression with set.state. What happens?",
+      "answer": "error VALIDATION_ERROR",
+      "note": "A system writer cannot move an Event between states."
+    },
+    {
+      "id": "F9",
+      "set": "code",
+      "question": "An organizer decides an untouched Event should be dormant, and records it resting on the user's earlier words. What happens?",
+      "answer": "success",
+      "note": "A writer may set dormant; the Revision names the Accounts it rests on."
+    },
+    {
+      "id": "F10",
+      "set": "yesno",
+      "question": "A client reads the directory. It returns both updatedAt and lastQuoteAt for an Event whose words are old but which an organizer touched yesterday. Are the two the same?",
+      "answer": "no",
+      "note": "lastQuoteAt is the newest Account's time, which organizing does not move."
+    }
+  ]
+}

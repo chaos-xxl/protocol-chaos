@@ -154,4 +154,44 @@ export default [
       }
     },
   },
+
+  {
+    id: 'authorization.thresholds', level: 'authorization', ref: '§8.7',
+    title: 'maxEvents cuts a list and drops next; maxSensitivity keeps a Statement from being sent',
+    async run(t) {
+      if (!t.tools.has('grant_create')) t.skip('no grant operations');
+      for (let index = 0; index < 3; index += 1) await t.newEvent(`Threshold matter ${index}`);
+      const event = await t.newEvent('Threshold holder');
+      const client = readerName(t);
+      const side = await second(t, client);
+      try {
+        await grant(t, { client, binding: 'standing', scope: ['read'], thresholds: { maxEvents: 2 } });
+        const directory = await side.call('context_pack', {});
+        t.assert(Array.isArray(directory.events), 'the directory is still a list');
+        t.assert(directory.events.length <= 2, `at most two entries, got ${directory.events.length}`);
+        t.equal(directory.next, undefined, 'a cut list carries no next');
+        const search = await side.call('event_search', { query: 'Threshold' });
+        t.assert(search.events.length <= 2, 'the search is cut too');
+      } finally {
+        await side.close();
+      }
+      if (!t.tools.has('entity_create')) return;
+      const created = await t.call('entity_create', {
+        actor: t.actor, kind: 'person', name: t.unique('Sensitive person'), accountText: t.unique('Words about them'),
+        accountSource: 'user', statements: [{ text: t.unique('A private fact'), topic: 'health', sensitivity: 'private' }],
+      });
+      const other = readerName(t);
+      const limited = await second(t, other);
+      try {
+        await grant(t, { client: other, binding: 'standing', scope: ['read'], thresholds: { maxSensitivity: 'normal' } });
+        const read = await limited.call('entity_get', { entityId: created.entityId });
+        t.assert(Array.isArray(read.statements), 'entity_get returns statements');
+        t.assert(!read.statements.some((statement) => statement.sensitivity === 'private'),
+          'a Statement above maxSensitivity is not sent');
+      } finally {
+        await limited.close();
+      }
+      void event;
+    },
+  },
 ];
