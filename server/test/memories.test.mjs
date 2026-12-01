@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { Grants } from '../grants.mjs';
 import { instructions } from '../instructions.mjs';
 import {
   applyExtraction, applyLinks, findSources, importOffer, LINK_INSTRUCTIONS, linkInput, makeChunks, memoriesTool, partInput, pendImport, planImport, readImport, redact, renderTree, runImport, undoImport,
@@ -290,7 +291,7 @@ test('a later part puts a matter the import started under a larger one; a matter
   ] }, { runId: 'imp_link' });
   const [portfolio] = two.created;
   assert.deepEqual(two.linked, [icons]);
-  assert.deepEqual(store.read((repo) => repo.getProtocol({ eventId: icons })).event.parents, [portfolio], 'the matter this import started earlier is put under the larger one');
+  assert.deepEqual(store.read((repo) => repo.getProtocol({ eventId: icons })).event.parents, [{ eventId: portfolio, strength: 'normal' }], 'the matter this import started earlier is put under the larger one');
   assert.deepEqual(store.read((repo) => repo.getProtocol({ eventId: old.eventId })).event.parents, [], 'one the repository held before is not moved');
   assert.deepEqual(two.noted.sort(), [old.eventId, icons].sort(), 'both get the words');
 });
@@ -334,7 +335,7 @@ test('after the parts, one more call puts what they wrote apart under the larger
   assert.match(last.input, /sit under no larger matter[\s\S]*Pixel icon set[\s\S]*A year off by 2030[\s\S]*other open matters[\s\S]*Photo blog/);
   const state = readImport(data);
   const [icons, goal] = state.run.created;
-  assert.deepEqual(store.read((repo) => repo.getProtocol({ eventId: icons })).event.parents, [goal]);
+  assert.deepEqual(store.read((repo) => repo.getProtocol({ eventId: icons })).event.parents, [{ eventId: goal, strength: 'normal' }]);
   assert.deepEqual(store.read((repo) => repo.getProtocol({ eventId: goal })).event.parents, [], 'a link to a matter that is not there, or for a reason the words do not give, is left out');
   assert.deepEqual(store.read((repo) => repo.getProtocol({ eventId: blog.eventId })).event.parents, [], 'a matter the repository held before is not moved');
   assert.equal(state.run.linked, 1);
@@ -408,6 +409,7 @@ test('the instructions name the import while there is one, and stay within what 
 
 /** Talks MCP over stdio to a server started as an agent's launcher would start it. */
 function session(data, home, client, calls) {
+  new Grants(data).addImplicit(client, ['read', 'write']);
   const messages = [
     { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '0' } } },
     { jsonrpc: '2.0', method: 'notifications/initialized' },

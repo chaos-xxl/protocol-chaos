@@ -1,5 +1,5 @@
 // Optional levels: Search (§8.2), Sync (§8.3) and Undo (§8.4).
-const ENTRY_FIELDS = new Set(['id', 'title', 'state', 'parents', 'progress', 'updatedAt']);
+const ENTRY_FIELDS = new Set(['id', 'title', 'state', 'parents', 'progress', 'updatedAt', 'lastQuoteAt']);
 const SYNC_FIELDS = new Set(['id', 'version', 'title', 'state', 'facts', 'refs', 'progress', 'parents', 'words']);
 const ACCOUNT_FIELDS = new Set(['id', 'eventId', 'text', 'source', 'via', 'actor', 'createdAt']);
 const CHANGES = new Set(['field.changed', 'parent.added', 'parent.removed']);
@@ -153,7 +153,14 @@ export default [
       const tied = '2026-03-14T09:30:00.000Z';
       snapshot.events = snapshot.events.filter((item) => item?.event && [a.id, b.id].includes(item.event.id));
       snapshot.entities = [];
-      for (const item of snapshot.events) for (const account of item.accounts) account.createdAt = tied;
+      snapshot.entityLinks = [];
+      snapshot.tasks = [];
+      snapshot.uses = [];
+      snapshot.idempotency = [];
+      for (const item of snapshot.events) {
+        delete item.event.refs;
+        for (const account of item.accounts) account.createdAt = tied;
+      }
       const fresh = await t.fresh();
       try {
         await fresh.call('repository_import', { snapshot });
@@ -225,7 +232,7 @@ export default [
       const b = await t.newEvent('Undo link B');
       await link(t, a, b, a.version);
       const added = (await t.revisions(a.id)).at(-1);
-      t.equal([added.type, added.payload], ['parent.added', { parentEventId: b.id }], 'the link');
+      t.equal([added.type, added.payload], ['parent.added', { parentEventId: b.id, strength: 'normal' }], 'the link');
       await undo(t, added.id);
       let document = (await t.read(a.id)).event;
       t.equal(document.parents, [], 'undoing parent.added removes the link');

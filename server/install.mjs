@@ -47,6 +47,7 @@ import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import jsonc from 'jsonc-parser';
 import { Clients } from './clients.mjs';
+import { Grants } from './grants.mjs';
 import { IMPORT_STATIC, instructions } from './instructions.mjs';
 import { declineImport, describePlan, pendImport, planImport, readImport, startImport } from './memories.mjs';
 import { ORGANIZER_ACTOR, ORGANIZER_FILE } from './organize.mjs';
@@ -1494,6 +1495,8 @@ async function init(ctx, options) {
         ctx.say(`  ${agent.name}: ${step.say}`);
       }
       state.agents[agent.id] = { name: agent.name, at: new Date().toISOString(), changes };
+      // The agent keeps the permission its tool group implies, visibly and revocably (§8.7).
+      new Grants(ctx.data).addImplicit(agent.id, ['read', 'write']);
     } catch (error) {
       failed += 1;
       // Take back what this agent's earlier steps changed, so no agent is left half connected.
@@ -1631,6 +1634,17 @@ function uninstall(ctx, options) {
     if (state.runtime?.dir && existsSync(state.runtime.dir)) rmSync(state.runtime.dir, { recursive: true, force: true });
     const runtimes = join(ctx.data, 'runtime');
     if (existsSync(runtimes) && !readdirSync(runtimes).length) rmSync(runtimes, { recursive: true });
+    // Implicit Grants are the scaffolding of init; once no agent is connected and no
+    // repository exists, they have nothing to protect. An explicit Grant is never removed.
+    const grantsFile = join(ctx.data, 'grants.json');
+    if (!existsSync(join(ctx.data, 'repository.json')) && existsSync(grantsFile)) {
+      try {
+        const data = JSON.parse(readFileSync(grantsFile, 'utf8'));
+        if ((data.grants ?? []).every((grant) => grant.implicit)) rmSync(grantsFile, { force: true });
+      } catch {
+        // left as it is
+      }
+    }
     rmSync(ctx.stateFile, { force: true });
     ctx.say(`No agent is connected now. The repository is kept at ${ctx.data}; delete that folder to remove it too.`);
   } else {
@@ -1718,7 +1732,7 @@ async function probe(ctx) {
   const client = new Client({ name: 'protocol-chaos-doctor', version });
   const timer = new Promise((_, reject) => setTimeout(() => reject(new Error('no answer within 20 seconds')), 20_000).unref());
   try {
-    await Promise.race([client.connect(new StdioClientTransport({ command: ctx.launcher, args: ['--client', 'doctor', '--tools', 'read'], env: ctx.env, stderr: 'ignore' })), timer]);
+    await Promise.race([client.connect(new StdioClientTransport({ command: ctx.launcher, args: ['--tools', 'read'], env: ctx.env, stderr: 'ignore' })), timer]);
     const result = await Promise.race([client.callTool({ name: 'context_pack', arguments: {} }), timer]);
     const body = JSON.parse(result.content?.[0]?.text ?? '{}');
     if (result.isError) return { ok: false, text: `the server answered with an error: ${body.code} ${body.message}` };

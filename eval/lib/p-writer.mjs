@@ -88,11 +88,12 @@ export function writeRepository(matters, directory) {
 export function readRepository(directory) {
   const snapshot = JSON.parse(readFileSync(join(directory, 'repository.json'), 'utf8'));
   const repo = new Repository();
-  repo.importRepository({ snapshot });
+  repo.importRepository({ snapshot }, { onUses: () => {} });
   const titleOf = new Map([...repo.events.values()].map((rec) => [rec.doc.id, rec.doc.title]));
   return [...repo.events.values()].map((rec) => {
     const { doc } = rec;
     if (doc.parents.length > 1) throw new Error(`${doc.id} has ${doc.parents.length} parents`);
+    const parentIds = doc.parents.map((parent) => (typeof parent === 'string' ? parent : parent.eventId));
     const organizing = rec.revisions.filter((r) => r.type === 'field.changed' && r.payload.field !== 'title').at(-1);
     const facts = {};
     for (const key of ['goal', 'constraint', 'plan']) if (doc.facts?.[key] !== undefined) facts[key] = doc.facts[key];
@@ -100,7 +101,7 @@ export function readRepository(directory) {
       key: doc.title,
       title: doc.title,
       state: doc.state,
-      parent: doc.parents.length ? titleOf.get(doc.parents[0]) : null,
+      parent: parentIds.length ? titleOf.get(parentIds[0]) : null,
       facts,
       progress: doc.progress ? { text: doc.progress.text, date: beijingDate(doc.progress.timestamp) } : null,
       accounts: rec.accounts.map((a) => ({

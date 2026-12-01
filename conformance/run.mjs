@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Protocol Chaos conformance tests, draft 0.2. Runs against any server over MCP.
+ * Protocol Chaos conformance tests, draft 0.3. Runs against any server over MCP.
  *
  *   node conformance/run.mjs --stdio "node my-server.js --data {tmp}"
  *   PC_TOKEN=… node conformance/run.mjs --url https://host.example/mcp --token-env PC_TOKEN --actor laptop
@@ -11,8 +11,9 @@
  *                     that holds its bearer token
  *   --actor NAME      the writer's name; over HTTP, the client name the token was issued for
  *                     (default: conformance)
- *   --levels LIST     comma-separated: core, entities, search, sync, undo, remote. Default: core,
- *                     every optional level whose operations the server lists, and remote with --url
+ *   --levels LIST     comma-separated: core, entities, authorization, trace, tasks, search, sync,
+ *                     undo, remote. Default: core, every optional level whose operations the
+ *                     server lists, and remote with --url
  *   --only PREFIX     run only the tests whose id starts with PREFIX
  *   --assume-empty    do not check that the repository is empty first
  *   --json            print the results as JSON
@@ -26,11 +27,17 @@ import { join } from 'node:path';
 import { connect, makeContext, Failure, Skip, ToolError } from './lib.mjs';
 import core from './tests/core.mjs';
 import entities from './tests/entities.mjs';
+import authorization from './tests/authorization.mjs';
+import trace from './tests/trace.mjs';
+import tasks from './tests/tasks.mjs';
 import optional from './tests/optional.mjs';
 import remote from './tests/remote.mjs';
 
-const LEVELS = ['core', 'entities', 'search', 'sync', 'undo', 'remote'];
-const LEVEL_TOOLS = { entities: 'entity_create', search: 'event_search', sync: 'event_words_since', undo: 'event_undo_revision' };
+const LEVELS = ['core', 'entities', 'authorization', 'trace', 'tasks', 'search', 'sync', 'undo', 'remote'];
+const LEVEL_TOOLS = {
+  entities: 'entity_create', authorization: 'grant_list', trace: 'trace_query', tasks: 'task_note',
+  search: 'event_search', sync: 'event_words_since', undo: 'event_undo_revision',
+};
 
 const args = process.argv.slice(2);
 const option = (name) => {
@@ -55,6 +62,7 @@ const only = option('--only');
 const runId = Date.now().toString(36);
 
 const temporary = [];
+let lastDirectory;
 /** A fresh server: with {tmp} in the command, each one gets its own empty directory. */
 async function start() {
   if (!stdio) return connect({ url, token });
@@ -62,6 +70,7 @@ async function start() {
   if (stdio.includes('{tmp}')) {
     const directory = mkdtempSync(join(tmpdir(), 'protocol-chaos-conformance-'));
     temporary.push(directory);
+    lastDirectory = directory;
     command = stdio.replaceAll('{tmp}', directory);
   }
   return connect({ stdio: command });
@@ -69,6 +78,7 @@ async function start() {
 const canStartFresh = Boolean(stdio && stdio.includes('{tmp}'));
 
 const connection = await start();
+const mainDirectory = lastDirectory;
 const listed = new Set(connection.tools.map((tool) => tool.name));
 const requested = option('--levels')?.split(',').map((level) => level.trim()).filter(Boolean);
 const unknown = (requested ?? []).filter((level) => !LEVELS.includes(level));
@@ -96,7 +106,7 @@ if (!flag('--assume-empty') && !canStartFresh) {
   }
 }
 
-const tests = [...core, ...entities, ...optional, ...remote].filter(
+const tests = [...core, ...entities, ...authorization, ...trace, ...tasks, ...optional, ...remote].filter(
   (test) => levels.includes(test.level) && (!only || test.id.startsWith(only)),
 );
 const results = [];
@@ -108,6 +118,17 @@ context.fresh = async () => {
   if (!canStartFresh) throw new Skip('needs a fresh repository: run with --stdio and {tmp} in the command');
   const other = await start();
   const otherContext = makeContext(other, { actorId, runId });
+  otherContext.close = () => other.close();
+  return otherContext;
+};
+// A second client on the same repository, for the Authorization level: the server must
+// accept a client name on its command (--client), as the reference server does.
+context.second = async (name) => {
+  if (!stdio || !mainDirectory) throw new Skip('needs a stdio server with {tmp}: another client shares its repository');
+  if (stdio.includes('--client')) throw new Skip('the server command already names a client');
+  const command = `${stdio.replaceAll('{tmp}', mainDirectory)} --client ${name}`;
+  const other = await connect({ stdio: command });
+  const otherContext = makeContext(other, { actorId: name, runId });
   otherContext.close = () => other.close();
   return otherContext;
 };
@@ -146,9 +167,9 @@ const summary = Object.fromEntries(levels.map((level) => {
 }));
 const server = `${connection.serverInfo.name ?? 'unknown server'} ${connection.serverInfo.version ?? ''}`.trim();
 if (flag('--json')) {
-  console.log(JSON.stringify({ draft: '0.2', server, levels, summary, results }, null, 2));
+  console.log(JSON.stringify({ draft: '0.3', server, levels, summary, results }, null, 2));
 } else {
-  console.log(`\nProtocol Chaos draft 0.2 · ${server}`);
+  console.log(`\nProtocol Chaos draft 0.3 · ${server}`);
   for (const [level, counts] of Object.entries(summary)) {
     console.log(`  ${level.padEnd(9)} ${counts.passed} passed, ${counts.failed} failed${counts.skipped ? `, ${counts.skipped} skipped` : ''}`);
   }

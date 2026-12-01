@@ -1,6 +1,6 @@
 # Agent guide
 
-> **Not normative.** How a client can give a good experience on top of the protocol. None of this is required to interoperate; the rules are in [PROTOCOL.md](../PROTOCOL.md). Written for draft 0.2.
+> **Not normative.** How a client can give a good experience on top of the protocol. None of this is required to interoperate; the rules are in [PROTOCOL.md](../PROTOCOL.md). Written for draft 0.3.
 
 ## Answer first
 
@@ -20,6 +20,8 @@ A server may offer more, such as an operation that takes a message and finds the
 - Record with one `event_note`: the user's words, verbatim, and the id of the most specific Event they are about. For a new Event, give a title that identifies it on its own, and `parentEventId` when it belongs under a larger one.
 - Do not search, read or restructure an Event just to record words. Fields and links can be filled in later (below).
 - When the user explicitly asks for a change now ("mark it done", "the plan is now…"), make it right away with `event_record_expression`.
+- **A single action with a time is a Task, not an Event.** "Renew the passport before March", "book the venue on Friday" need no memory and lead to no second action: record it with `task_note`, with its `due`. When the user comes back to it and it turns out to be a matter, promote it (`task_promote`) rather than starting a second record; when a matter shrinks to one action, `event_demote` gives it a Task and leaves the Event as it is.
+- **If the server asks for the user's words, give them.** A write refused with `CONFIRMATION_REQUIRED` means the user's Grant requires their own sentence for that change: ask, and pass it as `confirmationAccountId` (or as the words of the call). Never write your inference as if it were theirs.
 - A rejected write means the words were not saved. Read the error, fix the call and try again; if it still fails after two attempts, tell the user plainly.
 
 ## Organize later
@@ -40,6 +42,7 @@ Going over the same words twice changes nothing, so a lost checkpoint costs time
 - The repository exists to organise what the user has said, so that every agent can serve them better. It does not exist to make Events complete. Vague and fragmentary Events are normal.
 - Do not ask the user to fill in details, to confirm a link, or to approve how you organised something. Ask only before an action that cannot be undone or that reaches outside the repository (booking, paying, sending), or when the answer changes what you are about to do for them now.
 - Mark what you infer, with its basis, and rewrite it when the user says otherwise. Never act on an unconfirmed inference in a way that cannot be undone.
+- **What leaves the repository is reported.** When you send the content of an Event or an Entity to something outside the repository, call `trace_deliver` with what went and where; the server records your report, it does not send anything itself. The owner can then see what was used and withdraw it.
 - When the answer depends on who the user is, read the owner's summary once per conversation (`entity_get` with `current_user` and `view: "summary"`).
 
 ## Server instructions

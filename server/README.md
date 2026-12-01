@@ -1,15 +1,15 @@
 # Reference server
 
-A small server that implements [draft 0.2](../PROTOCOL.md) at every level: Core, Entities, Search, Sync, Undo and Remote. It is here to try the protocol with your own assistants and to check other implementations against; it passes every [conformance test](../conformance/README.md).
+A small server that implements [draft 0.3](../PROTOCOL.md) at every level: Core, Entities, Authorization, Trace, Tasks, Search, Sync, Undo and Remote. It is here to try the protocol with your own assistants and to check other implementations against; it passes every [conformance test](../conformance/README.md).
 
 It was written from the specification alone, by an agent that had never seen another implementation, as a test that the document is enough.
 
 ```sh
-npx -y protocol-chaos@0.2 [--data <directory>] [--tools <groups>] [--owner-tools]    # MCP over stdio, one computer
-npx -y protocol-chaos@0.2 --http 127.0.0.1:8721 [--data <directory>] [--tools <groups>]  # MCP over HTTP, several computers
-npx -y protocol-chaos@0.2 clients add <name> [--tools <groups>] | tools <name> <groups> | list | remove <name>  # the tokens for HTTP
-npx -y protocol-chaos@0.2 init | uninstall | doctor                                   # connect the agents on this computer
-npx -y protocol-chaos@0.2 import [--yes] | --status | --undo                          # import other assistants' memories
+npx -y protocol-chaos@0.3 [--data <directory>] [--tools <groups>] [--owner-tools]    # MCP over stdio, one computer
+npx -y protocol-chaos@0.3 --http 127.0.0.1:8721 [--data <directory>] [--tools <groups>]  # MCP over HTTP, several computers
+npx -y protocol-chaos@0.3 clients add <name> [--tools <groups>] | tools <name> <groups> | list | remove <name>  # the tokens for HTTP
+npx -y protocol-chaos@0.3 init | uninstall | doctor                                   # connect the agents on this computer
+npx -y protocol-chaos@0.3 import [--yes] | --status | --undo                          # import other assistants' memories
 node server/index.mjs …                                                              # the same, from a clone
 ```
 
@@ -25,7 +25,7 @@ node server/index.mjs …                                                       
 
 ## Tool groups
 
-Every connection sends the definitions of the tools it is offered to its model, with every request. An assistant that only records the user's words, while an organizer folds them into fields later, needs four tools, not fourteen. `--tools` takes a comma-separated list of groups and profiles:
+Every connection sends the definitions of the tools it is offered to its model, with every request. An assistant that only records the user's words, while an organizer folds them into fields later, needs four tools, not thirty. `--tools` takes a comma-separated list of groups and profiles:
 
 | Group | Tools |
 |---|---|
@@ -35,7 +35,10 @@ Every connection sends the definitions of the tools it is offered to its model, 
 | `links` | `event_add_parent`, `event_remove_parent` |
 | `history` | `event_get_revisions`, `event_undo_revision` |
 | `sync` | `event_words_since` |
-| `entities` | `entity_search`, `entity_get`, `entity_create`, `entity_record` |
+| `entities` | `entity_search`, `entity_get`, `entity_create`, `entity_record`, `entity_link_create`, `entity_link_list`, `entity_link_decide` |
+| `tasks` | `task_note`, `task_update`, `task_complete`, `task_promote`, `event_demote`, `task_list` |
+| `trace` | `trace_query`, `trace_export`, `trace_deliver`, `trace_withdraw` |
+| `grants` | `grant_list`, `grant_create`, `grant_revoke` |
 | `owner` | `repository_export`, `repository_import`, offered only with `--owner-tools` as well |
 
 | Profile | Groups | For |
@@ -44,7 +47,7 @@ Every connection sends the definitions of the tools it is offered to its model, 
 | `writer` | `read`, `record`, `fields` | an assistant that brings an Event's fields up to date itself |
 | `all` | every group | an organizer, the conformance tests; the default |
 
-Add `entities` to either, as in `writer,entities`, for an assistant that keeps facts about people and places: those four tools are as long as all the others together. Over HTTP each client can have its own list, set when it is added (`clients add phone --tools assistant`) or later (`clients tools phone writer`, or `default` for the server's); it takes effect without a restart. A tool a connection is not offered cannot be called on it. The levels the server implements (PROTOCOL.md §12) are those of everything it offers with `all`.
+Add `entities`, `tasks`, `trace` or `grants` to either, as in `writer,entities`, for an assistant that keeps facts about people and places, pending actions, or its own use record. A Grant is what lets a client read and write at all: `clients add` gives a new token the scopes its tool groups imply, and `clients add <name> --scopes read,write,export,admin` sets them explicitly (for the owner's own remote connection, say). Over HTTP each client can have its own list, set when it is added (`clients add phone --tools assistant`) or later (`clients tools phone writer`, or `default` for the server's); it takes effect without a restart. A tool a connection is not offered cannot be called on it. The levels the server implements (PROTOCOL.md §12) are those of everything it offers with `all`.
 
 ## Installer
 
@@ -93,7 +96,7 @@ By hand, the entry for DeepSeek Harness, in `~/.dsh/cordis.patch.yml`, is:
         serverName: protocol_chaos
         transport: stdio
         command: npx
-        args: ['-y', 'protocol-chaos@0.2', '--client', 'dsh']
+        args: ['-y', 'protocol-chaos@0.3', '--client', 'dsh']
 ```
 
 ## Organizing in the background
@@ -143,13 +146,13 @@ Assistants on several computers, and cloud assistants, can share one repository 
 1. **Give each assistant its own token.** It is shown once. The server keeps only its hash, in `clients.json` next to the repository, readable only by you.
 
    ```sh
-   npx -y protocol-chaos@0.2 clients add laptop
+   npx -y protocol-chaos@0.3 clients add laptop
    ```
 
 2. **Start the server.** Plain HTTP is served only on a loopback address: a server other machines can reach must use TLS (§9.2). Either put a reverse proxy that terminates TLS, such as Caddy or nginx, in front of `--http 127.0.0.1:8721`, or give the server a certificate:
 
    ```sh
-   npx -y protocol-chaos@0.2 --http 0.0.0.0:8721 --tls-cert cert.pem --tls-key key.pem
+   npx -y protocol-chaos@0.3 --http 0.0.0.0:8721 --tls-cert cert.pem --tls-key key.pem
    ```
 
 3. **Point the assistant at the server**, `https://<your host>/mcp`, with the header `Authorization: Bearer <token>`:

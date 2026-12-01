@@ -11,6 +11,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { Repository } from './repository.mjs';
+import { Trace } from './trace.mjs';
 import { ProtocolError } from './validate.mjs';
 
 const FILE = 'repository.json';
@@ -32,7 +33,9 @@ export class Store {
     this.file = join(directory, FILE);
     this.lockFile = `${this.file}.lock`;
     mkdirSync(directory, { recursive: true, mode: 0o700 });
+    this.trace = new Trace(directory);
     this.repo = new Repository();
+    this.repo.exportUses = () => this.trace.uses();
     this.loaded = undefined; // identity of the file as last read or written
     this.writes = Promise.resolve(); // writes of this process, one after another
     try {
@@ -81,6 +84,7 @@ export class Store {
       if (error.code !== 'ENOENT') throw this.unreadable(error);
       if (this.loaded !== 'none') {
         this.repo = new Repository();
+        this.repo.exportUses = () => this.trace.uses();
         this.loaded = 'none';
       }
       return;
@@ -97,8 +101,11 @@ export class Store {
         offset += read;
       }
       const repo = new Repository();
+      repo.exportUses = () => this.trace.uses();
       try {
-        repo.importRepository({ snapshot: JSON.parse(buffer.subarray(0, offset).toString('utf8')) });
+        // Uses live in trace.jsonl, which is authoritative; the copy inside the
+        // repository file is for backups and is not restored here.
+        repo.importRepository({ snapshot: JSON.parse(buffer.subarray(0, offset).toString('utf8')) }, { onUses: () => {} });
       } catch (error) {
         throw this.unreadable(error);
       }

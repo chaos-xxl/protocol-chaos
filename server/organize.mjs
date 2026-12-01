@@ -192,9 +192,11 @@ export function foldInput(result, account, entries = []) {
   const involves = (event.refs ?? []).map((ref) => ref.criteria || names.get(ref.ref) || '').filter(Boolean);
   lines.push(`involves: ${involves.join('; ') || '(none)'}`);
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
-  const larger = (event.parents ?? []).map((parent) => byId.get(parent)?.title).filter(Boolean);
+  const larger = (event.parents ?? [])
+    .map((parent) => byId.get(typeof parent === 'string' ? parent : parent.eventId)?.title)
+    .filter(Boolean);
   if (larger.length) lines.push(`part of: ${larger.map((title) => clip(title, 80)).join('; ')} (this matter is one part of it: what the new words say about this part belongs here)`);
-  const parts = entries.filter((entry) => (entry.parents ?? []).includes(event.id) && OPEN_STATES.includes(entry.state));
+  const parts = entries.filter((entry) => (entry.parents ?? []).some((parent) => (typeof parent === 'string' ? parent : parent.eventId) === event.id) && OPEN_STATES.includes(entry.state));
   if (parts.length) lines.push(`parts: ${parts.slice(0, PARTS_SHOWN).map((entry) => clip(entry.title || '(untitled)', 60)).join('; ')} (what holds only for one of them belongs on that part, not here)`);
   const legacy = event.metadata?.['dev.protocol-chaos/legacy-0.1'];
   if (legacy) lines.push(`older details: ${clip(JSON.stringify(legacy), 1200)}`);

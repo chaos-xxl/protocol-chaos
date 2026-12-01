@@ -6,7 +6,7 @@ export const STATES = ['emerging', 'active', 'waiting', 'dormant', 'done', 'canc
 const CORE_TOOLS = ['event_note', 'event_record_expression', 'event_add_parent', 'event_remove_parent', 'event_get_protocol', 'context_pack', 'event_get_revisions'];
 const READ_TOOLS = ['event_get_protocol', 'context_pack', 'event_get_revisions', 'event_search', 'event_words_since', 'entity_search', 'entity_get', 'repository_export'];
 const DOCUMENT_FIELDS = new Set(['id', 'version', 'createdAt', 'updatedAt', 'title', 'state', 'progress', 'facts', 'refs', 'parents', 'metadata']);
-const ENTRY_FIELDS = new Set(['id', 'title', 'state', 'parents', 'progress', 'updatedAt']);
+const ENTRY_FIELDS = new Set(['id', 'title', 'state', 'parents', 'progress', 'updatedAt', 'lastQuoteAt']);
 const ACCOUNT_FIELDS = new Set(['id', 'eventId', 'text', 'source', 'via', 'actor', 'createdAt']);
 
 export function checkReceipt(t, receipt, label) {
@@ -30,6 +30,10 @@ export function checkDocument(t, result, label) {
   t.assert(typeof event.createdAt === 'string' && typeof event.updatedAt === 'string', `${label}: createdAt and updatedAt (§4.2)`);
   t.assert(STATES.includes(event.state), `${label}: document.state is one of the six states (§4.3)`);
   t.assert(Array.isArray(event.parents), `${label}: document.parents is a list, empty when none (§4.2)`);
+  for (const parent of event.parents) {
+    t.assert(parent && typeof parent.eventId === 'string' && ['strong', 'normal', 'weak'].includes(parent.strength),
+      `${label}: each parent is {eventId, strength} (§4.7)`);
+  }
   for (const account of result.accounts) {
     for (const key of Object.keys(account)) t.assert(ACCOUNT_FIELDS.has(key), `${label}: unexpected member "${key}" in an Account (§4.4)`);
   }
@@ -37,6 +41,7 @@ export function checkDocument(t, result, label) {
 }
 
 const sameSet = (a, b) => a.length === b.length && [...a].sort().join('\n') === [...b].sort().join('\n');
+const parentIds = (parents) => parents.map((parent) => parent.eventId);
 
 /** Compares two strings by Unicode code points: negative, zero or positive. */
 function compareText(a, b) {
@@ -210,7 +215,7 @@ export default [
       const parent = await t.newEvent('Parent');
       const child = await t.note(t.unique('Child'), { title: t.unique('Child'), parentEventId: parent.id });
       t.assert(child.changed.includes('parent'), `changed reports the parent, got ${JSON.stringify(child.changed)}`);
-      t.equal((await t.read(child.eventId)).event.parents, [parent.id], 'the new Event is under the parent');
+      t.equal(parentIds((await t.read(child.eventId)).event.parents), [parent.id], 'the new Event is under the parent');
       t.equal((await t.read(parent.id)).event.version, parent.version, "the parent's version is unchanged (§4.7)");
       t.equal((await t.revisions(child.eventId)).map((revision) => revision.type), ['event.created', 'account.added', 'parent.added', 'field.changed'],
         'the Revisions of one call, in commit order (§4.8)');
@@ -506,15 +511,15 @@ export default [
       const linked = await t.call('event_add_parent', { childEventId: child.id, parentEventId: parent.id, actor: t.actor, sourceAccountIds: [child.accountId], expectedVersion: child.version });
       t.equal(linked.eventId, child.id, 'the result names the child');
       t.equal(linked.version, child.version + 1, "the child's version goes up by one");
-      t.equal(linked.parents, [parent.id], 'the parents');
+      t.equal(parentIds(linked.parents), [parent.id], 'the parents');
       t.equal((await t.read(parent.id)).event.version, parent.version, "the parent's version is unchanged");
       const again = await t.call('event_add_parent', { childEventId: child.id, parentEventId: parent.id, actor: t.actor, sourceAccountIds: [child.accountId], expectedVersion: linked.version });
       t.equal(again.version, linked.version, 'adding an existing link changes nothing');
       const both = await t.call('event_add_parent', { childEventId: child.id, parentEventId: second.id, actor: t.actor, sourceAccountIds: [second.accountId], expectedVersion: again.version });
-      t.assert(sameSet(both.parents, [parent.id, second.id]), `two parents, got ${JSON.stringify(both.parents)}`);
-      t.assert(sameSet((await t.read(child.id)).event.parents, [parent.id, second.id]), 'the document lists both parents');
+      t.assert(sameSet(parentIds(both.parents), [parent.id, second.id]), `two parents, got ${JSON.stringify(both.parents)}`);
+      t.assert(sameSet(parentIds((await t.read(child.id)).event.parents), [parent.id, second.id]), 'the document lists both parents');
       const added = (await t.revisions(child.id)).filter((revision) => revision.type === 'parent.added').map((revision) => revision.payload);
-      t.equal(added, [{ parentEventId: parent.id }, { parentEventId: second.id }], 'parent.added payloads');
+      t.equal(added, [{ parentEventId: parent.id, strength: 'normal' }, { parentEventId: second.id, strength: 'normal' }], 'parent.added payloads');
     },
   },
   {
@@ -554,8 +559,33 @@ export default [
       await t.fails('VALIDATION_ERROR', () => link([], child.version), 'no Account');
       await t.fails('VALIDATION_ERROR', () => link([stranger.accountId], child.version), 'an Account of another Event');
       const linked = await link([parent.accountId], child.version);
-      t.equal(linked.parents, [parent.id], "an Account of the parent grounds the link");
+      t.equal(parentIds(linked.parents), [parent.id], "an Account of the parent grounds the link");
       t.equal((await t.revisions(child.id)).at(-1).sourceAccountIds, [parent.accountId], 'the Revision names that Account');
+    },
+  },
+  {
+    id: 'core.parents.strength', level: 'core', ref: '§4.7', title: 'A parent link carries a strength and a note; changing them records parent.changed',
+    async run(t) {
+      const child = await t.newEvent('Strength child');
+      const parent = await t.newEvent('Strength parent');
+      const note = t.unique('the trip this booking serves');
+      const add = (more, expectedVersion) => t.call('event_add_parent', {
+        childEventId: child.id, parentEventId: parent.id, actor: t.actor, sourceAccountIds: [child.accountId], expectedVersion, ...more,
+      });
+      const strong = await add({ strength: 'strong', note }, child.version);
+      t.equal(strong.parents, [{ eventId: parent.id, strength: 'strong', note }], 'the entry is {eventId, strength, note}');
+      const again = await add({ strength: 'strong', note }, strong.version);
+      t.equal(again.version, strong.version, 'the same strength and note change nothing');
+      const weak = await add({ strength: 'weak' }, strong.version);
+      t.equal(weak.parents[0].strength, 'weak', 'the strength changes');
+      t.equal(weak.parents[0].note, note, 'an omitted note is kept');
+      const revision = (await t.revisions(child.id)).at(-1);
+      t.equal(revision.type, 'parent.changed', 'the change is a parent.changed Revision');
+      t.equal(revision.payload.before, { strength: 'strong', note }, 'before');
+      t.equal(revision.payload.after, { strength: 'weak', note }, 'after');
+      const plain = await add({}, weak.version);
+      t.equal(plain.parents[0].strength, 'weak', 'omitting strength keeps it');
+      await t.fails('VALIDATION_ERROR', () => add({ strength: 'certain' }, plain.version), 'an unknown strength');
     },
   },
   {
@@ -594,12 +624,12 @@ export default [
       const event = await t.newEvent('Directory entry');
       await t.record(event.id, event.version, t.unique('directory words'), { title: 'Directory entry', progress: { text: 'Started', timestamp: '2026-03-14T09:30:00.000Z' } });
       const result = await directory(t);
-      t.equal(result.protocolVersion, 'draft-0.2', 'protocolVersion (§11)');
+      t.equal(result.protocolVersion, 'draft-0.3', 'protocolVersion (§11)');
       t.assert(typeof result.version === 'string' && result.version.length > 0, 'the repository version');
       const entries = await fullDirectory(t);
       for (const entry of entries) {
         for (const key of Object.keys(entry)) t.assert(ENTRY_FIELDS.has(key), `unexpected member "${key}" in a directory entry`);
-        t.assert(typeof entry.id === 'string' && STATES.includes(entry.state) && Array.isArray(entry.parents) && typeof entry.updatedAt === 'string', `entry ${entry.id}: id, state, parents, updatedAt`);
+        t.assert(typeof entry.id === 'string' && STATES.includes(entry.state) && Array.isArray(entry.parents) && typeof entry.updatedAt === 'string' && typeof entry.lastQuoteAt === 'string', `entry ${entry.id}: id, state, parents, updatedAt and lastQuoteAt`);
       }
       for (let index = 1; index < entries.length; index += 1) {
         const [newer, older] = [entries[index - 1], entries[index]];
@@ -699,8 +729,8 @@ export default [
       if (!t.tools.has('repository_export')) t.skip('the server offers no repository_export operation; check the export by hand');
       const event = await t.newEvent('Exported');
       const snapshot = await exportRepository(t);
-      t.equal(snapshot.schemaVersion, '0.3.0', 'schemaVersion');
-      t.equal(snapshot.protocolVersion, 'draft-0.2', 'protocolVersion');
+      t.equal(snapshot.schemaVersion, '0.4.0', 'schemaVersion');
+      t.equal(snapshot.protocolVersion, 'draft-0.3', 'protocolVersion');
       t.assert(typeof snapshot.exportedAt === 'string' && Array.isArray(snapshot.events), 'exportedAt and events');
       const entries = (await fullDirectory(t)).map((entry) => entry.id);
       t.assert(sameSet(snapshot.events.map((item) => item.event?.id), entries), 'the export holds every Event in the directory');
@@ -741,8 +771,8 @@ export default [
       const item = (copy, id) => copy.events.find((candidate) => candidate.event.id === id);
       const broken = [
         ['parents that form a cycle', (copy) => {
-          item(copy, a.id).event.parents = [b.id];
-          item(copy, b.id).event.parents = [a.id];
+          item(copy, a.id).event.parents = [{ eventId: b.id, strength: 'normal' }];
+          item(copy, b.id).event.parents = [{ eventId: a.id, strength: 'normal' }];
         }],
         ['a repeated Event', (copy) => copy.events.push(structuredClone(copy.events[0]))],
         ['an Account listed under another Event', (copy) => {
@@ -752,7 +782,7 @@ export default [
           item(copy, a.id).event.version += 1;
         }],
         ['a parent missing from the export', (copy) => {
-          item(copy, a.id).event.parents = ['evt_missing_from_export_0000'];
+          item(copy, a.id).event.parents = [{ eventId: 'evt_missing_from_export_0000', strength: 'normal' }];
         }],
         ['an Account that shares the id of an Event', (copy) => {
           item(copy, a.id).accounts[0].id = b.id;
@@ -771,6 +801,39 @@ export default [
           await t.fails('VALIDATION_ERROR', () => fresh.call('repository_import', { snapshot: copy }), `an export with ${label}`);
         }
         t.equal((await fullDirectory(fresh)).length, 0, 'nothing was imported');
+      } finally {
+        await fresh.close();
+      }
+    },
+  },
+
+  {
+    id: 'core.import.legacy', level: 'core', ref: '§11', title: 'A draft 0.2 export imports, with parent ids turned into normal links',
+    async run(t) {
+      if (!t.tools.has('repository_export') || !t.tools.has('repository_import')) t.skip('needs repository_export and repository_import');
+      const parent = await t.newEvent('Legacy parent');
+      const child = await t.newEvent('Legacy child');
+      await t.call('event_add_parent', {
+        childEventId: child.id, parentEventId: parent.id, actor: t.actor, sourceAccountIds: [child.accountId], expectedVersion: child.version, strength: 'strong',
+      });
+      const snapshot = await exportRepository(t);
+      snapshot.schemaVersion = '0.3.0';
+      snapshot.protocolVersion = 'draft-0.2';
+      delete snapshot.commit;
+      delete snapshot.entityLinks;
+      delete snapshot.tasks;
+      delete snapshot.uses;
+      delete snapshot.idempotency;
+      snapshot.entities = [];
+      for (const item of snapshot.events) {
+        item.event.parents = item.event.parents.map((p) => p.eventId);
+        delete item.event.refs;
+      }
+      const fresh = await t.fresh();
+      try {
+        await fresh.call('repository_import', { snapshot });
+        const read = await fresh.read(child.id);
+        t.equal(read.event.parents, [{ eventId: parent.id, strength: 'normal' }], 'a bare id becomes a normal link');
       } finally {
         await fresh.close();
       }

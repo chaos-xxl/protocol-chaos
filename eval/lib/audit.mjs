@@ -93,7 +93,7 @@ function readStore(arm, directory) {
   if (arm === 'P') {
     const snapshot = JSON.parse(readFileSync(join(directory, 'repository.json'), 'utf8'));
     const repo = new Repository();
-    repo.importRepository({ snapshot });
+    repo.importRepository({ snapshot }, { onUses: () => {} });
     return [...repo.events.values()].map(({ doc, accounts }) => {
       const state = [doc.title, doc.facts?.goal, doc.facts?.constraint, doc.facts?.plan, doc.progress?.text].filter(Boolean).join('\n');
       const records = accounts.map((a) => ({

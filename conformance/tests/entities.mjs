@@ -3,12 +3,12 @@
 // The first test needs a repository without an owner, so the order of this list matters.
 import { exportRepository } from './core.mjs';
 
-const ENTITY_FIELDS = new Set(['id', 'kind', 'name', 'aliases', 'owner', 'version', 'createdAt', 'updatedAt']);
+const ENTITY_FIELDS = new Set(['id', 'kind', 'name', 'aliases', 'owner', 'mergedInto', 'version', 'createdAt', 'updatedAt']);
 const STATEMENT_FIELDS = new Set([
   'id', 'entityId', 'text', 'topic', 'evidence', 'basis', 'saidAt', 'validFrom', 'validTo', 'status', 'reason',
   'supersedes', 'conflictsWith', 'sensitivity', 'inSummary', 'actor', 'createdAt', 'updatedAt',
 ]);
-const CARD_FIELDS = new Set(['id', 'kind', 'name', 'aliases', 'owner', 'version', 'statements']);
+const CARD_FIELDS = new Set(['id', 'kind', 'name', 'aliases', 'owner', 'mergedFrom', 'version', 'statements']);
 const REFERENCE_FIELDS = new Set(['id', 'title', 'state']);
 
 const sameSet = (a, b) => a.length === b.length && [...a].sort().join('\n') === [...b].sort().join('\n');
@@ -533,6 +533,37 @@ export default [
       } finally {
         await fresh.close();
       }
+    },
+  },
+
+  {
+    id: 'entities.link.merge', level: 'entities', ref: '§6.5', title: 'A Link is asserted, decided with the user\'s words, merged reversibly, and read as one Entity',
+    async run(t) {
+      if (!t.tools.has('entity_link_create')) t.skip('no Link operations');
+      const nameA = t.unique('Sam older');
+      const a = await create(t, { name: nameA });
+      const b = await create(t);
+      const made = await t.call('entity_link_create', { actor: t.actor, from: a.entityId, to: b.entityId, basis: 'Both are the same person' });
+      t.equal(made.link.state, 'asserted', 'a writer may only assert');
+      const listed = await t.call('entity_link_list', { entityId: a.entityId });
+      t.assert(listed.links.some((link) => link.id === made.link.id), 'entity_link_list names it');
+      await t.fails('USER_CONFIRMATION_REQUIRED', () => t.call('entity_link_decide', {
+        linkId: made.link.id, actor: t.actor, decision: 'merged', accountText: t.unique('an inference'), accountSource: 'agent_response',
+      }), 'an agent cannot decide a Link');
+      const decided = await t.call('entity_link_decide', {
+        linkId: made.link.id, actor: t.actor, decision: 'merged', accountText: t.unique('They are the same person'), accountSource: 'user',
+      });
+      t.equal(decided.link.state, 'merged', 'the user\'s words merge it');
+      const merged = await get(t, a.entityId);
+      t.equal(merged.entity.id, b.entityId, 'the merged Entity reads as the canonical one');
+      t.assert((merged.mergedFrom ?? []).includes(a.entityId), 'and names what was merged into it');
+      const found = await search(t, { query: nameA });
+      t.assert(found.some((card) => card.id === b.entityId), 'the old name finds the canonical Entity');
+      t.assert(!found.some((card) => card.id === a.entityId), 'the merged Entity is not listed on its own');
+      await t.call('entity_link_decide', {
+        linkId: made.link.id, actor: t.actor, decision: 'withdrawn', accountText: t.unique('No, they are different'), accountSource: 'user',
+      });
+      t.equal((await get(t, a.entityId)).entity.id, a.entityId, 'withdrawing the merge makes them separate again');
     },
   },
 ];

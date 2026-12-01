@@ -554,7 +554,7 @@ export function partInput(chunk, index, of, entries, now = new Date()) {
   const open = entries.filter((entry) => OPEN.includes(entry.state)).slice(0, DIRECTORY_SHOWN);
   const lines = [`Today is ${today(now)}.`, '', "The repository's open matters (id: title, state; the larger matter it is part of):"];
   if (!open.length) lines.push('(none yet)');
-  for (const entry of open) lines.push(`- ${entry.id}: ${clip(entry.title ?? '(untitled)', 70)} (${entry.state}${entry.parents?.length ? `; part of ${entry.parents.join(', ')}` : ''})`);
+  for (const entry of open) lines.push(`- ${entry.id}: ${clip(entry.title ?? '(untitled)', 70)} (${entry.state}${entry.parents?.length ? `; part of ${entry.parents.map((parent) => (typeof parent === 'string' ? parent : parent.eventId)).join(', ')}` : ''})`);
   const old = [...new Set(chunk.parts.filter((part) => now - Date.parse(part.mtime) >= STALE_MS).map((part) => `${part.via} (last changed ${part.mtime.slice(0, 10)}, ${Math.floor((now - Date.parse(part.mtime)) / DAY_MS)} days ago)`))];
   if (old.length) lines.push('', `Not changed for 90 days or more, so the steps and to-dos in them may be done or dropped since: ${old.join('; ')}.`);
   lines.push('', `The notes, part ${index + 1} of ${of}:`, '', chunk.text);
@@ -790,7 +790,7 @@ export function linkInput(store, created, now = new Date(), files = []) {
   const others = store.read((repo) => repo.contextPack({}).events)
     .filter((entry) => OPEN.includes(entry.state) && !looseIds.has(entry.id))
     .slice(0, DIRECTORY_SHOWN)
-    .map((entry) => `- ${entry.id}: ${clip(entry.title ?? '(untitled)', 70)} (${entry.state}${entry.parents?.length ? `; part of ${entry.parents.join(', ')}` : ''})`);
+    .map((entry) => `- ${entry.id}: ${clip(entry.title ?? '(untitled)', 70)} (${entry.state}${entry.parents?.length ? `; part of ${entry.parents.map((parent) => (typeof parent === 'string' ? parent : parent.eventId)).join(', ')}` : ''})`);
   if (!loose.length || loose.length + others.length < 2) return undefined;
   return [
     `Today is ${today(now)}.`, '',
@@ -891,7 +891,7 @@ export function renderTree(entries, marked = new Set(), limit = 80) {
   const parts = new Map();
   const roots = [];
   for (const entry of open) {
-    const parents = (entry.parents ?? []).filter((id) => ids.has(id));
+    const parents = (entry.parents ?? []).map((parent) => (typeof parent === 'string' ? parent : parent.eventId)).filter((id) => ids.has(id));
     if (!parents.length) roots.push(entry);
     for (const id of parents) parts.set(id, [...(parts.get(id) ?? []), entry]);
   }

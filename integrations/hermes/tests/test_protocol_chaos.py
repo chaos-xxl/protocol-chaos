@@ -351,7 +351,7 @@ class PluginTest(unittest.TestCase):
         receipt = plugin.capture(message)
         doc = self.protocol(receipt["eventId"])
         self.assertEqual(doc["event"]["title"], "2027 年夏天日本烟花大会")
-        self.assertEqual(doc["event"]["parents"], [self.travel])
+        self.assertEqual([p["eventId"] for p in doc["event"]["parents"]], [self.travel])
         self.assertEqual(doc["accounts"][0]["text"], message)
 
     def test_unlisted_refs_and_no_record(self):

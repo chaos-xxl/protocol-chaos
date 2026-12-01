@@ -9,6 +9,7 @@ import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { Grants } from '../grants.mjs';
 
 const SERVER = fileURLToPath(new URL('../index.mjs', import.meta.url));
 const directories = [];
@@ -46,7 +47,7 @@ test('the repository survives a restart', async () => {
     const { event, accounts } = await second.call('event_get_protocol', { eventId: receipt.eventId });
     assert.equal(event.title, 'Learn the cello, winter 2026');
     assert.deepEqual(accounts.map((account) => account.text), ['I want to learn the cello this winter']);
-    assert.equal(JSON.parse(readFileSync(join(data, 'repository.json'), 'utf8')).schemaVersion, '0.3.0', 'the file is an export (§8.6)');
+    assert.equal(JSON.parse(readFileSync(join(data, 'repository.json'), 'utf8')).schemaVersion, '0.4.0', 'the file is an export (§8.6)');
   } finally {
     await second.close();
   }
@@ -120,6 +121,8 @@ test('export and import are offered only with --owner-tools', async () => {
 
 test('--client names the assistant over stdio and refuses writes as anyone else', async () => {
   const data = freshDirectory();
+  // init writes this Grant; a hand-started client is given the same permission here.
+  new Grants(data).addImplicit('codex', ['read', 'write']);
   const server = await start(data, '--client', 'codex');
   try {
     const instructions = server.client.getInstructions() ?? '';

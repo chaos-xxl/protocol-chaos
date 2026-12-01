@@ -1,6 +1,19 @@
 # Changelog
 
-The specification and the `protocol-chaos` package, which holds the reference server and the conformance tests, are listed together. A package version follows the draft it implements: 0.2.x implements draft 0.2.
+The specification and the `protocol-chaos` package, which holds the reference server and the conformance tests, are listed together. A package version follows the draft it implements: 0.2.x implements draft 0.2 and 0.3.x implements draft 0.3.
+
+## protocol-chaos 0.3.0 (2026-11-30)
+
+Draft 0.3 completes the protocol's four modules in one version: who may read and write, what was used, which pending action is not yet a matter, and how strongly a part belongs.
+
+- **Grants (§8.7).** Every client acts under a Grant: a standing one or one bound to a single Event, with scopes (`read`, `write`, `deliver`, `export`, `admin`), optional Event ids, thresholds, confirmation classes and validity (until a time, or until an Event closes). A layer permits a scope when a Grant there permits it; the standing and event layers must both permit it, and absence permits nothing. `grant_list`, `grant_create` and `grant_revoke` administer them. A server upgrading from draft 0.2 writes one visible, revocable implicit Grant for every client it already knew. `clients add --scopes` sets a new client's Grant explicitly. Errors `NOT_AUTHORIZED` and `CONFIRMATION_REQUIRED`; a read that is not permitted is `NOT_FOUND` for an id and an omission from a list.
+- **Uses (§8.8).** Every response that carries content appends a Use to `trace.jsonl`: client, operation, purpose, Entity and Event ids, commit and counts, never words. `trace_query` answers by reference, `trace_export` gives the audit, `trace_deliver` records content sent outside the repository and `trace_withdraw` marks delivered Uses as withdrawn. Recording a read does not move the repository version or take the write lock.
+- **Tasks (§8.9).** A single pending action with a time, kept apart from Events: `task_note`, `task_update`, `task_complete`, `task_list`, `task_promote` (creates the Event and marks the Task in one transaction) and `event_demote` (creates a linked Task; the Event is unchanged). A server never promotes or demotes.
+- **Parent strength (§4.7).** `parents` entries become `{eventId, strength?, note?}` with `strong`, `normal` or `weak`; `parent.changed` records a change, and undo restores it. Importing a draft 0.2 export gives every link `normal`.
+- **Links (§6.5).** Two Entities can be asserted to be the same one, and only the user's words merge or withdraw them. A merge sets `mergedInto`, is reversible, and Uses follow it. `entity_link_create`, `entity_link_list`, `entity_link_decide`.
+- **Hardenings.** `event_note` takes `requestId` and keeps it across restarts (closing the idempotency gap); a `system` actor cannot move an Event between states; the directory carries `lastQuoteAt`; the repository carries a durable `commit`; concurrent `progress` writes are settled by versions, never merged.
+- **Exports** move to `schemaVersion` 0.4.0 and `protocolVersion` draft-0.3, and carry Tasks, Links, Uses and idempotency records; Grants stay out of an export because they are one installation's permissions, not the user's data. Draft 0.2 exports (`0.3.0`) still import.
+- **Conformance** grows from 75 to 88 tests, with new levels Authorization, Trace and Tasks and a second client connection for the Authorization tests.
 
 ## protocol-chaos 0.2.8 (2026-11-19)
 

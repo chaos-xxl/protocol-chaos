@@ -22,6 +22,12 @@ export const ACTOR_KINDS = ['user', 'agent', 'authorized_external', 'system'];
 export const ACCOUNT_SOURCES = ['user', 'agent_response', 'authorized_external'];
 export const FACT_KEYS = ['goal', 'constraint', 'plan'];
 export const SET_FIELDS = ['title', 'state', 'progress', 'facts', 'refs', 'metadata'];
+export const STRENGTHS = ['strong', 'normal', 'weak'];
+export const TASK_STATES = ['open', 'done', 'dropped', 'promoted'];
+export const LINK_STATES = ['asserted', 'merged', 'withdrawn'];
+export const USE_PURPOSES = ['read', 'search', 'summarize', 'deliver', 'export', 'organize'];
+export const SCOPES = ['read', 'write', 'deliver', 'export', 'admin'];
+export const CONFIRM_CLASSES = ['write.facts', 'write.state', 'write.parents', 'write.entities', 'deliver', 'export', 'grant.revoke'];
 export const REVISION_FIELDS = [
   'title', 'state', 'progress', 'facts.goal', 'facts.constraint', 'facts.plan', 'refs', 'metadata',
 ];
@@ -149,6 +155,19 @@ export function parseStateFilter(value, where = 'state') {
   if (!STATES.includes(value) && value !== 'open' && value !== 'closed') {
     invalid(`${where} must be one of ${STATES.join(', ')}, or "open" or "closed".`);
   }
+  return value;
+}
+
+// How strongly a child belongs to its parent (§4.7).
+export function parseStrength(value, where = 'strength') {
+  if (!STRENGTHS.includes(value)) {
+    invalid(`${where} must be one of ${STRENGTHS.join(', ')}: strong when the parent would not be what it is without the child or the child is a major step toward it, weak when it is related but not part, normal when in doubt.`);
+  }
+  return value;
+}
+
+export function parseNote(value, where = 'note') {
+  if (typeof value !== 'string' || isBlank(value)) invalid(`${where}, when given, must be a non-blank sentence on why the link is there; omit it otherwise.`);
   return value;
 }
 

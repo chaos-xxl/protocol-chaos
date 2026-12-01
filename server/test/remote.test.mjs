@@ -126,11 +126,11 @@ test('tool groups: the server\'s default, a client\'s own, and a tool not offere
   await assistant.close();
 
   const writer = await toolsFor(url, laptop);
-  assert.deepEqual(writer.names, ['context_pack', 'entity_create', 'entity_get', 'entity_record', 'entity_search', 'event_get_protocol', 'event_note', 'event_record_expression', 'event_search']);
+  assert.deepEqual(writer.names, ['context_pack', 'entity_create', 'entity_get', 'entity_link_create', 'entity_link_decide', 'entity_link_list', 'entity_record', 'entity_search', 'event_get_protocol', 'event_note', 'event_record_expression', 'event_search']);
   await writer.close();
 
   const all = await toolsFor(url, organizer);
-  assert.equal(all.names.length, 14, 'every operation but the owner\'s, which need --owner-tools');
+  assert.equal(all.names.length, 30, 'every operation but the owner\'s, which need --owner-tools');
   await all.close();
 
   clients(directory, 'tools', 'laptop', 'default');
@@ -158,7 +158,7 @@ test('plain HTTP is refused on an address other machines can reach', () => {
 
 test('the conformance suite passes over HTTP, the Remote level included', { timeout: 240_000 }, async () => {
   const directory = freshDirectory();
-  const token = addClient(directory, 'conformance');
+  const token = addClient(directory, 'conformance', '--scopes', 'read,write,deliver,export,admin');
   const url = await startHttp(directory, '--owner-tools');
   const runner = spawn(process.execPath, [RUNNER, '--url', url, '--token-env', 'PC_TOKEN', '--actor', 'conformance', '--json'], {
     env: { ...process.env, PC_TOKEN: token }, stdio: ['ignore', 'pipe', 'pipe'],

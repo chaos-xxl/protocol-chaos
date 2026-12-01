@@ -112,8 +112,11 @@ Start with the directory returned by <code>context_pack</code>, read selected ma
 | **Accounts** | The user's words an Event rests on, kept verbatim and never edited. |
 | **Entities** | The people, animals, things and places the user refers to, the user included, each described by one-fact Statements. |
 | **Revisions** | Every change, naming who made it and the words it rests on. |
+| **Grants** | What each assistant may read, write, deliver, export or administer, for how long, and which actions need the user's own words. |
+| **Uses** | Every response that carried content: which assistant, which Events and references, at which commit. Never the words themselves. |
+| **Tasks** | One pending action with a time, kept apart from Events until the user's words make it a matter. |
 | **Writer rules** | What to record and what not to, so that every assistant writing to the same repository behaves the same way. |
-| **Levels** | Core, and the optional levels Entities, Search, Sync, Undo and Remote. |
+| **Levels** | Core, and the optional levels Entities, Authorization, Trace, Tasks, Search, Sync, Undo and Remote. |
 
 How a client finds the Events a conversation is about, how it ranks them and when it tidies up are left to the client. The full rules are in **[PROTOCOL.md](PROTOCOL.md)**.
 
@@ -134,6 +137,7 @@ flowchart LR
 | [conformance/](conformance/README.md) | Conformance tests that check any server over MCP. |
 | [server/](server/README.md) | The reference server, at every level from Core to Remote: over stdio on one computer, or over HTTP for several. |
 | [docs/agent-guide.md](docs/agent-guide.md) | How an assistant can use a repository well: answer first, record after, organise later. Not normative. |
+| [docs/cases-draft-0.3.md](docs/cases-draft-0.3.md) | Sixty cases for draft 0.3 — Grants, Uses, Tasks, strength, Links and the edges — with what the protocol expects. Not normative. |
 | [integrations/hermes/](integrations/hermes/protocol-chaos/README.md) | A plugin for [Hermes Agent](https://github.com/NousResearch/hermes-agent): a session overview, background recording and organizing, and optional per-turn context selection. |
 
 ## Implementing the protocol
@@ -154,20 +158,22 @@ The specification is meant to be enough on its own. To check that, an agent that
 
 - By default, the reference server stores your repository at <code>~/.protocol-chaos/repository.json</code>. It belongs to you and can be exported and moved to another conforming server (§8.6).
 - The reference server keeps it in one file on the computer it runs on. Protocol Chaos has no server of its own, and the reference server sends nothing to one. Two things leave the computer, both to the model of an agent you connected, through that agent's provider: when `init` set up an organizer, the matter being organized and its recent words; and when you agree to an import, the text of the memory files it reads (keys, tokens and long numbers hidden). Over HTTP the server answers only assistants that hold a token you issued.
-- Every connected assistant can currently read the whole repository; per-client visibility is not designed yet (§13). Connect only assistants you would trust with all of it. What an assistant reads enters its model context and is processed by its provider.
+- An assistant reads only what its Grant permits, and the owner can revoke a Grant at once (§8.7). Every response that carries content is recorded as a Use naming the assistant, the Events and references, and the commit (§8.8), so the owner can ask what was done with a person or a matter. A server without the Authorization and Trace levels reads everything and records nothing; connect only assistants you would trust with all of it. What an assistant reads enters its model context and is processed by its provider.
 - Assistants are told never to record passwords, tokens or identity-document numbers (§7).
 
 ## Status and roadmap
 
-The reference server implements **draft 0.2**. The draft grew out of the author's daily use across assistants; it carries no compatibility promise. The repository includes the specification, conformance tests and the reference implementation. Reliable matching, consistent imports and real-session validation across supported clients remain work in progress.
+The reference server implements **draft 0.3**. The draft grew out of the author's daily use across assistants; it carries no compatibility promise. The repository includes the specification, conformance tests and the reference implementation. Reliable matching, consistent imports and real-session validation across supported clients remain work in progress.
+
+Draft 0.3 adds Grants (what each assistant may read and write, and what needs the user's own words), Uses (a reference-keyed record of what was read, kept without words), Tasks (a single pending action, promoted to an Event when the user's words make it one), parent-link strength, and Links that assert two Entities are the same one, decided only by the user and reversible.
 
 Next:
 
 - Continued validation of recording, organizing and retrieval in the [Hermes plugin](integrations/hermes/protocol-chaos/README.md) and other clients.
 - More agents for `init`, a few at a time: next Antigravity, Devin Desktop and Devin CLI, Cline, Kilo Code and Gemini CLI. Pull requests for others are welcome: each agent is one object in [server/install.mjs](server/install.mjs).
-- Per-client visibility: what each assistant may read (§13).
-- Recognising the same person across applications (§13).
-- Draft 0.3, from the cases people report.
+- Recognising the same person across applications automatically (§13).
+- Deleting or forgetting content, and how that meets the Use log (§13).
+- Events held by several people (§13).
 
 The [changelog](CHANGELOG.md) lists every release.
 

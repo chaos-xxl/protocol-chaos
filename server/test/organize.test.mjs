@@ -10,6 +10,7 @@ import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { Grants } from '../grants.mjs';
 import { askModel, foldInput, foldPatch, jsonObject, runSweep } from '../organize.mjs';
 
 const SERVER = fileURLToPath(new URL('../index.mjs', import.meta.url));
@@ -54,6 +55,8 @@ function setup(answer) {
 const enable = ({ data, config }) => writeFileSync(join(data, 'organizer.json'), JSON.stringify(config));
 
 async function connect(data, client) {
+  // init writes this Grant for each connected agent; a hand-started client gets the same.
+  new Grants(data).addImplicit(client, ['read', 'write']);
   const mcp = new Client({ name: 'organize-test', version: '0' });
   await mcp.connect(new StdioClientTransport({ command: process.execPath, args: [SERVER, '--data', data, '--client', client], stderr: 'ignore' }));
   const call = async (name, args) => {

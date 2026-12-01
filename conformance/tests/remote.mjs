@@ -57,7 +57,7 @@ export default [
         }), 'entity_record');
       }
       const after = await t.read(child.id, { accounts: 'all' });
-      t.equal([after.accounts.length, after.event.version, after.event.parents], [1, linked.version, [parent.id]], 'only the write with a version changed it');
+      t.equal([after.accounts.length, after.event.version, after.event.parents.map((parent) => parent.eventId)], [1, linked.version, [parent.id]], 'only the write with a version changed it');
     },
   },
 ];

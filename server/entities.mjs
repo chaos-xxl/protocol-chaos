@@ -10,7 +10,7 @@
 //   repo.ownerId         the owner Entity's id, or undefined
 
 import {
-  OWNER_ID, SENSITIVITIES, STATUSES, TOPICS,
+  LINK_STATES, OWNER_ID, SENSITIVITIES, STATUSES, TOPICS,
   checkMembers, ci, compareCodePoints, compareTime, fail, fold, has, invalid, isPlainObject,
   parseActor, parseAliases, parseBoolean, parseCount, parseEnum, parseExpectedVersion, parseIdList, parseKind, parseName,
   parseNewStatement, parsePartialTime, parseSource, parseStatementText, parseText, parseTimestamp, parseTopic, parseUpdate,
@@ -22,7 +22,7 @@ const clone = (v) => structuredClone(v);
 
 const STATEMENT_ORDER = ['id', 'entityId', 'text', 'topic', 'evidence', 'basis', 'saidAt', 'validFrom', 'validTo', 'status',
   'reason', 'supersedes', 'conflictsWith', 'sensitivity', 'inSummary', 'actor', 'createdAt', 'updatedAt'];
-const ENTITY_ORDER = ['id', 'kind', 'name', 'aliases', 'owner', 'version', 'createdAt', 'updatedAt'];
+const ENTITY_ORDER = ['id', 'kind', 'name', 'aliases', 'owner', 'mergedInto', 'version', 'createdAt', 'updatedAt'];
 const ACCOUNT_ORDER = ['id', 'entityId', 'text', 'source', 'via', 'actor', 'createdAt'];
 
 const ordered = (obj, order) => {
@@ -64,13 +64,38 @@ function statementsOf(repo, rec) {
   return rec.statementIds.map((id) => repo.statements.get(id));
 }
 
-function card(repo, rec, nowMs) {
-  const { doc } = rec;
+// The Entity a Link chain ends at (§6.5).
+export function canonicalEntity(repo, rec) {
+  let current = rec;
+  const seen = new Set();
+  while (current.doc.mergedInto !== undefined) {
+    if (seen.has(current.doc.id)) invalid(`The Links form a cycle through Entity ${current.doc.id}.`);
+    seen.add(current.doc.id);
+    const next = repo.entities.get(current.doc.mergedInto);
+    if (!next) fail('NOT_FOUND', `Entity ${current.doc.id} is merged into ${JSON.stringify(current.doc.mergedInto)}, which does not exist.`);
+    current = next;
+  }
+  return current;
+}
+
+// The canonical Entity and every Entity merged into it, canonical first.
+export function entityGroup(repo, rec) {
+  const canonical = canonicalEntity(repo, rec);
+  const group = [canonical];
+  for (const other of repo.entities.values()) {
+    if (other !== canonical && canonicalEntity(repo, other) === canonical) group.push(other);
+  }
+  return group;
+}
+
+function card(repo, group, nowMs) {
+  const { doc } = group[0];
   const out = { id: doc.id, kind: doc.kind, name: doc.name };
   if (doc.aliases.length > 0) out.aliases = [...doc.aliases];
   if (doc.owner) out.owner = true;
+  if (group.length > 1) out.mergedFrom = group.slice(1).map((rec) => rec.doc.id);
   out.version = doc.version;
-  out.statements = statementsOf(repo, rec).filter((s) => readStatus(s, nowMs) !== 'outdated').length;
+  out.statements = group.flatMap((rec) => statementsOf(repo, rec)).filter((s) => readStatus(s, nowMs) !== 'outdated').length;
   return out;
 }
 
@@ -115,34 +140,37 @@ export function entitySearch(repo, input) {
   const kind = has(input, 'kind') ? parseKind(input.kind) : undefined;
   const limit = has(input, 'limit') ? parseCount(input.limit, 'limit', 1) : undefined;
   const nowMs = currentTimeMs();
-  const candidates = [...repo.entities.values()].filter((rec) => kind === undefined || rec.doc.kind === kind);
+  // A merged Entity is listed through its canonical one, never on its own (§6.5).
+  const candidates = [...repo.entities.values()]
+    .filter((rec) => rec.doc.mergedInto === undefined && (kind === undefined || rec.doc.kind === kind))
+    .map((rec) => ({ rec, group: entityGroup(repo, rec) }));
   let hits;
   if (query === undefined) {
-    hits = candidates.sort(recency);
+    hits = candidates.sort((a, b) => recency(a.rec, b.rec));
   } else {
     const trimmed = query.trim();
     const words = trimmed.split(/\s+/u);
     const scored = [];
-    for (const rec of candidates) {
-      const tier = searchTier(repo, rec, query, trimmed, words);
-      if (tier !== undefined) scored.push({ rec, tier });
+    for (const candidate of candidates) {
+      const tier = searchTier(repo, candidate.group, query, trimmed, words);
+      if (tier !== undefined) scored.push({ ...candidate, tier });
     }
     scored.sort((a, b) => a.tier - b.tier || recency(a.rec, b.rec));
-    hits = scored.map(({ rec }) => rec);
+    hits = scored;
   }
   if (limit !== undefined) hits = hits.slice(0, limit);
-  return { entities: hits.map((rec) => card(repo, rec, nowMs)) };
+  return { entities: hits.map(({ group }) => card(repo, group, nowMs)) };
 }
 
-function searchTier(repo, rec, query, trimmed, words) {
-  const { name, aliases } = rec.doc;
+function searchTier(repo, group, query, trimmed, words) {
+  const names = group.flatMap((rec) => [rec.doc.name, ...rec.doc.aliases]);
   const eq = (s) => ci.equals(s, query) || ci.equals(s.trim(), trimmed);
-  if (eq(name)) return 0;
-  if (aliases.some(eq)) return 1;
-  const names = [name, ...aliases];
+  if (eq(group[0].doc.name)) return 0;
+  if (group.some((rec) => rec.doc.aliases.some(eq))) return 1;
   if (names.some((s) => ci.startsWith(s.trim(), trimmed))) return 2;
   if (names.some((s) => ci.includes(s, trimmed))) return 3;
-  const texts = statementsOf(repo, rec).filter((s) => s.sensitivity !== 'sensitive').map((s) => s.text);
+  const texts = group.flatMap((rec) => statementsOf(repo, rec))
+    .filter((s) => s.sensitivity !== 'sensitive').map((s) => s.text);
   if (texts.some((t) => ci.includes(t, trimmed))) return 4;
   const all = [...names, ...texts];
   if (words.length > 1 && words.every((w) => all.some((t) => ci.includes(t, w)))) return 5;
@@ -166,10 +194,13 @@ export function entityGet(repo, input) {
   const includeHistory = has(input, 'includeHistory') ? parseBoolean(input.includeHistory, 'includeHistory') : false;
   const includeEvents = has(input, 'includeEvents') ? parseBoolean(input.includeEvents, 'includeEvents') : false;
   const rec = resolveEntity(repo, input.entityId);
+  const group = entityGroup(repo, rec);
+  const canonical = group[0];
   const nowMs = currentTimeMs();
-  let list = sortStatements(statementsOf(repo, rec));
+  let list = sortStatements(group.flatMap((member) => statementsOf(repo, member)));
   if (topics !== undefined) list = list.filter((s) => topics.includes(s.topic));
-  const out = { entity: renderEntity(rec.doc) };
+  const out = { entity: renderEntity(canonical.doc) };
+  if (group.length > 1) out.mergedFrom = group.slice(1).map((member) => member.doc.id);
   if (view === 'summary') {
     out.summary = list
       .filter((s) => s.inSummary && readStatus(s, nowMs) === 'current' && s.sensitivity !== 'sensitive')
@@ -179,7 +210,7 @@ export function entityGet(repo, input) {
   }
   // §8.5: includeHistory and includeEvents apply to the full view only.
   if (view !== 'summary' && includeHistory) out.history = list.filter((s) => readStatus(s, nowMs) === 'outdated').map((s) => renderStatement(s, nowMs));
-  if (view !== 'summary' && includeEvents) out.referencedBy = repo.referencingEvents(rec.doc.id);
+  if (view !== 'summary' && includeEvents) out.referencedBy = repo.referencingEvents(group.map((member) => member.doc.id));
   return out;
 }
 
@@ -291,7 +322,10 @@ export function entityRecord(repo, input) {
     if (both.length > 0) invalid(`add[${i}] both supersedes and conflicts with ${both.join(', ')}; a Statement either replaces another or contradicts it.`);
   }
 
-  const rec = resolveEntity(repo, input.entityId);
+  const target = resolveEntity(repo, input.entityId);
+  const rec = canonicalEntity(repo, target);
+  const group = entityGroup(repo, rec);
+  const groupIds = new Set(group.map((member) => member.doc.id));
   const entityId = rec.doc.id;
   const finalName = name ?? rec.doc.name;
   let aliases;
@@ -299,8 +333,8 @@ export function entityRecord(repo, input) {
   else if (name !== undefined) parseAliases(rec.doc.aliases, finalName, 'aliases (the stored ones, against the new name)');
   const own = (sid, where) => {
     const s = repo.statements.get(sid);
-    if (!s || s.entityId !== entityId) {
-      invalid(`${where} ${JSON.stringify(sid)} is not a Statement of Entity ${entityId}. Read the Entity (entity_get) for its Statement ids.`);
+    if (!s || !groupIds.has(s.entityId)) {
+      invalid(`${where} ${JSON.stringify(sid)} is not a Statement of Entity ${entityId} or of an Entity merged into it. Read the Entity (entity_get) for its Statement ids.`);
     }
   };
   add.forEach((item, i) => {
@@ -348,7 +382,7 @@ export function entityRecord(repo, input) {
     if (links === 0) {
       const key = sameThingKey(item.text, item.topic);
       const same = (s) => s.topic === item.topic && readStatus(s, nowMs) !== 'outdated' && sameThingKey(s.text, s.topic) === key;
-      const existing = rec.statementIds.find((sid) => same(peek(sid)));
+      const existing = group.flatMap((member) => member.statementIds).find((sid) => same(peek(sid)));
       if (existing !== undefined) {
         const s = get(existing);
         if (!s.evidence.includes(account.id)) { s.evidence.push(account.id); touch(s); }
@@ -434,6 +468,97 @@ export function entityRecord(repo, input) {
   return out;
 }
 
+// ---- Links (§6.5) ----
+
+export function entityLinkCreate(repo, input) {
+  checkMembers(input, ['actor', 'from', 'to', 'basis'], 'entity_link_create input');
+  const actor = parseActor(input.actor);
+  const fromRec = resolveEntity(repo, input.from, 'from');
+  const toRec = resolveEntity(repo, input.to, 'to');
+  if (fromRec.doc.id === toRec.doc.id) invalid('from and to must name two different Entities.');
+  if (fromRec.doc.mergedInto !== undefined || toRec.doc.mergedInto !== undefined) {
+    invalid('An Entity that is already merged into another cannot be linked; read the canonical Entity with entity_get and link that one.');
+  }
+  const basis = requireString(input.basis, 'basis');
+  const time = repo.now();
+  const link = {
+    id: repo.newId('lnk'), from: fromRec.doc.id, to: toRec.doc.id, claimedBy: clone(actor), basis,
+    state: 'asserted', createdAt: time, updatedAt: time, version: 1,
+  };
+  repo.entityLinks.set(link.id, link);
+  repo.counter += 1;
+  return { link: clone(link) };
+}
+
+export function entityLinkList(repo, input) {
+  checkMembers(input, ['entityId', 'state'], 'entity_link_list input');
+  const state = has(input, 'state') ? parseEnum(input.state, LINK_STATES, 'state') : undefined;
+  let ids;
+  if (has(input, 'entityId')) {
+    const rec = resolveEntity(repo, input.entityId);
+    ids = new Set(entityGroup(repo, rec).map((member) => member.doc.id));
+  }
+  let list = [...repo.entityLinks.values()];
+  if (ids !== undefined) list = list.filter((link) => ids.has(link.from) || ids.has(link.to));
+  if (state !== undefined) list = list.filter((link) => link.state === state);
+  list.sort((a, b) => compareTime(b.createdAt, a.createdAt) || compareCodePoints(b.id, a.id));
+  return { links: clone(list) };
+}
+
+export function entityLinkDecide(repo, input) {
+  checkMembers(input, ['linkId', 'actor', 'decision', 'accountText', 'accountSource', 'via'], 'entity_link_decide input');
+  const linkId = requireString(input.linkId, 'linkId');
+  const link = repo.entityLinks.get(linkId);
+  if (!link) fail('NOT_FOUND', `linkId ${JSON.stringify(linkId)} names no Link. Read them with entity_link_list.`);
+  const actor = parseActor(input.actor);
+  const decision = parseEnum(input.decision, ['merged', 'withdrawn'], 'decision');
+  const source = has(input, 'accountSource') ? parseSource(input.accountSource) : 'user';
+  if (source !== 'user') {
+    fail('USER_CONFIRMATION_REQUIRED', 'Only the user\'s own words decide a Link. Pass accountText with accountSource "user", or leave the Link asserted.');
+  }
+  const text = parseText(input.accountText, 'accountText');
+  const via = has(input, 'via') ? parseVia(input.via) : undefined;
+  const fromRec = repo.entities.get(link.from);
+  const toRec = repo.entities.get(link.to);
+  if (!fromRec || !toRec) fail('NOT_FOUND', `Link ${linkId} names an Entity that no longer exists.`);
+  if (link.state === decision) return { link: clone(link), entity: renderEntity((decision === 'merged' ? toRec : fromRec).doc) };
+  if (decision === 'merged') {
+    const canonicalTo = canonicalEntity(repo, toRec);
+    if (canonicalTo.doc.id === fromRec.doc.id) {
+      invalid(`Merging ${fromRec.doc.id} into ${toRec.doc.id} would close a cycle: ${toRec.doc.id} is already merged into it.`);
+    }
+    if (fromRec.doc.mergedInto !== undefined) {
+      invalid(`Entity ${fromRec.doc.id} is already merged into ${fromRec.doc.mergedInto}; withdraw that Link before merging it elsewhere.`);
+    }
+  }
+  const time = repo.now();
+  const account = makeAccount(repo, fromRec.doc.id, { text, source: 'user', via, actor }, time);
+  const doc = clone(fromRec.doc);
+  if (decision === 'merged') doc.mergedInto = canonicalEntity(repo, toRec).doc.id;
+  else delete doc.mergedInto;
+  const revision = {
+    id: repo.newId('rev'), targetEntityId: fromRec.doc.id,
+    type: decision === 'merged' ? 'entity.merged' : 'entity.unmerged',
+    payload: { linkId, decision, ...(decision === 'merged' ? { mergedInto: doc.mergedInto } : {}) },
+    actor: clone(actor), sourceAccountIds: [account.id], occurredAt: time,
+    baseVersion: doc.version, newVersion: doc.version + 1,
+  };
+  doc.version += 1;
+  doc.updatedAt = time;
+  fromRec.doc = doc;
+  fromRec.accounts.push(account);
+  repo.entityAccounts.set(account.id, account);
+  fromRec.revisions.push(revision);
+  repo.entityRevisions.set(revision.id, revision);
+  link.state = decision;
+  link.updatedAt = time;
+  link.version += 1;
+  link.decidedAt = time;
+  link.decidedByAccountId = account.id;
+  repo.counter += 1;
+  return { link: clone(link), entity: renderEntity(doc) };
+}
+
 // ---- export (§8.6) ----
 export function exportEntities(repo) {
   return [...repo.entities.values()].map((rec) => ({
@@ -477,6 +602,22 @@ export function validateEntitySnapshot(list, unique) {
   if (owners.length > 1) {
     invalid(`The snapshot has ${owners.length} owner Entities (${owners.map((o) => o.doc.id).join(', ')}); at most one Entity is the owner.`);
   }
+  const byId = new Map(items.map((item) => [item.doc.id, item]));
+  for (const item of items) {
+    if (item.doc.mergedInto !== undefined && !byId.has(item.doc.mergedInto)) {
+      invalid(`${item.doc.id}.mergedInto names ${JSON.stringify(item.doc.mergedInto)}, which is not an Entity in the snapshot.`);
+    }
+  }
+  const mark = new Map();
+  const visit = (id) => {
+    if (mark.get(id) === 2) return;
+    if (mark.get(id) === 1) invalid(`The mergedInto pointers form a cycle through Entity ${id}.`);
+    mark.set(id, 1);
+    const next = byId.get(id)?.doc.mergedInto;
+    if (next !== undefined) visit(next);
+    mark.set(id, 2);
+  };
+  for (const item of items) visit(item.doc.id);
   return items;
 }
 
@@ -485,7 +626,7 @@ function validateEntityDoc(e, at) {
   const id = requireString(e.id, `${at}.id`);
   if (id === OWNER_ID) invalid(`${at}.id must not be "current_user", which always refers to the owner Entity.`);
   const name = parseName(e.name, `${at}.name`);
-  return {
+  const doc = {
     id,
     kind: parseKind(e.kind, `${at}.kind`),
     name,
@@ -495,6 +636,11 @@ function validateEntityDoc(e, at) {
     createdAt: parseTimestamp(e.createdAt, `${at}.createdAt`),
     updatedAt: parseTimestamp(e.updatedAt, `${at}.updatedAt`),
   };
+  if (has(e, 'mergedInto')) {
+    doc.mergedInto = requireString(e.mergedInto, `${at}.mergedInto`);
+    if (doc.mergedInto === id) invalid(`${at}.mergedInto names the Entity itself; a merge joins two different Entities.`);
+  }
+  return doc;
 }
 
 function validateEntityAccount(a, at, entityId) {
@@ -546,7 +692,7 @@ function validateEntityRevision(r, at, entityId) {
   checkMembers(r, ['id', 'targetEntityId', 'type', 'payload', 'actor', 'sourceAccountIds', 'occurredAt', 'baseVersion', 'newVersion'], at);
   const rev = { id: requireString(r.id, `${at}.id`), targetEntityId: requireString(r.targetEntityId, `${at}.targetEntityId`) };
   if (rev.targetEntityId !== entityId) invalid(`${at} targets Entity ${rev.targetEntityId} but is listed under Entity ${entityId}.`);
-  rev.type = parseEnum(r.type, ['entity.created', 'entity.recorded'], `${at}.type`);
+  rev.type = parseEnum(r.type, ['entity.created', 'entity.recorded', 'entity.merged', 'entity.unmerged'], `${at}.type`);
   if (!isPlainObject(r.payload)) invalid(`${at}.payload must be an object.`);
   rev.payload = clone(r.payload);
   rev.actor = parseActor(r.actor, `${at}.actor`);

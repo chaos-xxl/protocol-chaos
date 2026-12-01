@@ -83,6 +83,17 @@ CAPTURE_LIST_CHARS = 6000
 STRUCTURE_WORDS = 6
 FACT_LIMIT = 4000
 MAX_NEW_REFS = 5
+
+def parent_ids(entry):
+    """The Event ids an entry is part of: draft 0.3 entries carry {eventId, strength?, note?}."""
+    out = []
+    for parent in entry.get("parents") or []:
+        if isinstance(parent, str):
+            out.append(parent)
+        elif isinstance(parent, dict) and isinstance(parent.get("eventId"), str):
+            out.append(parent["eventId"])
+    return out
+
 # The structure update also sees where the Event sits: its parents and its open parts.
 STRUCTURE_PARTS = 8
 # The conversation the structure update reads to understand the new words ("the second option"):
@@ -422,7 +433,7 @@ def forest(entries: list) -> list:
     children: dict = {}
     roots = []
     for entry in entries:
-        parent = next((p for p in entry.get("parents") or [] if p in listed and p != entry["id"]), None)
+        parent = next((p for p in parent_ids(entry) if p in listed and p != entry["id"]), None)
         if parent is None:
             roots.append(entry)
         else:
@@ -449,7 +460,7 @@ def placement(entries: list) -> dict:
     """id -> the parent ``forest`` lists that entry under: the first of its parents that is also
     listed, or None."""
     listed = {entry["id"] for entry in entries}
-    return {entry["id"]: next((p for p in entry.get("parents") or [] if p in listed and p != entry["id"]), None)
+    return {entry["id"]: next((p for p in parent_ids(entry) if p in listed and p != entry["id"]), None)
             for entry in entries}
 
 
@@ -558,7 +569,7 @@ def matter_text(result: dict, by_id: dict, children: dict) -> str:
     involves = [r.get("criteria") or names.get(r.get("ref")) or r.get("ref") for r in event.get("refs") or [] if isinstance(r, dict)]
     if involves:
         lines.append("  involves: " + "; ".join(clip(item, 60) for item in involves if item))
-    for parent in event.get("parents") or []:
+    for parent in parent_ids(event):
         title = (by_id.get(parent) or {}).get("title")
         lines.append(f"  part of: {clip(title or '(a matter not listed)', 60)} [id:{parent}]")
     parts = [entry for entry in children.get(event_id, []) if entry.get("state") in OPEN_STATES][:5]
@@ -574,7 +585,7 @@ def matter_text(result: dict, by_id: dict, children: dict) -> str:
 def children_of(entries: list) -> dict:
     out: dict = {}
     for entry in entries:
-        for parent in entry.get("parents") or []:
+        for parent in parent_ids(entry):
             out.setdefault(parent, []).append(entry)
     return out
 
@@ -599,7 +610,7 @@ def candidate_list(message: str, entries: list) -> tuple:
     keep: list = []
     children = children_of(entries)
     for entry in likely:
-        for parent in entry.get("parents") or []:
+        for parent in parent_ids(entry):
             if parent in by_id and by_id[parent] not in keep:
                 keep.append(by_id[parent])
         if entry not in keep:
@@ -872,7 +883,7 @@ def fold_input(result: dict, account: dict, conversation: str = "", entries: Any
     if entries:
         listed = [entry for entry in entries if isinstance(entry, dict) and entry.get("id")]
         by_id = {entry["id"]: entry for entry in listed}
-        for parent in event.get("parents") or []:
+        for parent in parent_ids(event):
             title = (by_id.get(parent) or {}).get("title")
             if title:
                 lines.append(f"part of: {clip(title, 80)}")

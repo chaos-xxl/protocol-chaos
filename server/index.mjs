@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// The Protocol Chaos reference server: draft 0.2, levels Core, Entities, Search, Sync, Undo
-// and Remote, keeping the repository in one JSON file (store.mjs).
+// The Protocol Chaos reference server: draft 0.3, levels Core, Entities, Authorization,
+// Trace, Tasks, Search, Sync, Undo and Remote, keeping the repository in one JSON file
+// (store.mjs).
 //
 //   protocol-chaos [--data <directory>] [--client <name>] [--tools <groups>] [--owner-tools]
 //                  [--instructions-in-tools]                                     MCP over stdio (§9.1)
@@ -42,15 +43,18 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError } from '@modelcontextprotocol/sdk/types.js';
 import { CLIENT_NAME, Clients } from './clients.mjs';
+import { canonicalEntity } from './entities.mjs';
+import { Grants } from './grants.mjs';
 import { isLoopback, parseListen, PATH, serveHttp } from './http.mjs';
 import { instructions } from './instructions.mjs';
 import { importOffer, memoriesTool } from './memories.mjs';
 import { ORGANIZER_ACTOR, queueFold, readOrganizer } from './organize.mjs';
 import { Store } from './store.mjs';
-import { ACCOUNT_SOURCES, ACTOR_KINDS, ProtocolError, STATES } from './validate.mjs';
+import { Trace } from './trace.mjs';
+import { ACCOUNT_SOURCES, ACTOR_KINDS, ProtocolError, STATES, has, isPlainObject } from './validate.mjs';
 
 const args = process.argv.slice(2);
-const VALUED = ['--data', '--http', '--tls-cert', '--tls-key', '--tools', '--client'];
+const VALUED = ['--data', '--http', '--tls-cert', '--tls-key', '--tools', '--client', '--scopes'];
 // The installer and the organizer have flags of their own and parse their arguments themselves.
 // The command is the first word that is not a flag's value: the launcher puts --data first.
 const commandAt = args.findIndex((arg, index) => !arg.startsWith('-') && !VALUED.includes(args[index - 1]));
@@ -91,7 +95,7 @@ const instructionsInTools = args.includes('--instructions-in-tools');
 // name the usual choices: an assistant whose words an organizer folds into fields later, an
 // assistant that brings the fields up to date itself, and everything. People and places are
 // an add-on to either, such as "writer,entities": their four tools are as long as all the rest.
-const GROUPS = ['read', 'record', 'fields', 'links', 'history', 'sync', 'entities', 'owner'];
+const GROUPS = ['read', 'record', 'fields', 'links', 'history', 'sync', 'entities', 'tasks', 'trace', 'grants', 'owner'];
 const PROFILES = {
   assistant: ['read', 'record'],
   writer: ['read', 'record', 'fields'],
@@ -107,6 +111,16 @@ function parseTools(list) {
   }
   if (chosen.size === 0) throw new Error('A tool list needs at least one group or profile.');
   return GROUPS.filter((group) => chosen.has(group));
+}
+
+/** The scopes a client with these tool groups had before Grants existed (§8.7). */
+function scopesForTools(groups, { owner = false } = {}) {
+  const scopes = new Set();
+  if (groups.some((group) => ['read', 'trace'].includes(group))) scopes.add('read');
+  if (groups.some((group) => ['record', 'fields', 'links', 'history', 'sync', 'entities', 'tasks'].includes(group))) scopes.add('write');
+  if (owner && groups.includes('owner')) { scopes.add('export'); scopes.add('admin'); }
+  if (scopes.size === 0) scopes.add('read');
+  return [...scopes];
 }
 let toolsOption;
 try {
@@ -128,7 +142,17 @@ function clientsCommand([action, name, ...rest]) {
   try {
     if (action === 'add' && name && !rest.length) {
       const token = clients.add(name, toolsOption);
+      // A new client starts with the permission its tools imply, visible and revocable
+      // like any other Grant (§8.7); the owner can narrow it at once. --scopes gives
+      // the scopes explicitly, for example read,write,export,admin for the owner's own
+      // remote connection.
+      const explicit = option('--scopes');
+      const scopes = explicit === undefined
+        ? scopesForTools(toolsOption ?? GROUPS, { owner: ownerTools })
+        : explicit.split(',').map((value) => value.trim()).filter(Boolean);
+      new Grants(directory).addImplicit(name, scopes);
       say(`Created the client "${name}". Its token, shown only this once:\n\n  ${token}\n`);
+      say(`Its Grant: ${scopes.join(', ')}. Change or revoke it with grant_list and grant_revoke.`);
       say(`Give it to that assistant as a bearer token (Authorization: Bearer <token>). It writes as {"kind": "agent", "id": "${name}"}.`);
       if (toolsOption) say(`It is offered the tool groups ${toolsOption.join(', ')}.`);
       say(`To revoke it: protocol-chaos clients remove ${name}`);
@@ -159,6 +183,23 @@ function clientsCommand([action, name, ...rest]) {
 }
 
 const store = new Store(directory);
+const grantsStore = new Grants(directory);
+const traceStore = new Trace(directory);
+
+// On upgrade, every identity this installation already knew keeps what it could do
+// before Grants existed, visibly and revocably (§8.7). A fresh installation marks
+// itself migrated with no Grants; clients added later get theirs when they are added.
+const knownClients = new Clients(directory);
+const migrationActors = knownClients.list().map((entry) => ({
+  client: entry.name,
+  scopes: scopesForTools(entry.tools ?? GROUPS, { owner: ownerTools }),
+}));
+if (migrationActors.length > 0 || existsSync(join(directory, 'repository.json'))) {
+  grantsStore.ensureImplicit(migrationActors);
+}
+// A stdio connection started for one assistant keeps the permission its tools imply.
+// The Grant is written on its first real call (below), so a health check or a list of
+// tools leaves no file behind; a Grant the owner revoked is never revived.
 
 const VERBATIM = "text is the user's own words, unchanged (the part about this Event), never a summary or a paraphrase such as \"The user confirmed…\". Interpretation goes in the fields.";
 
@@ -230,6 +271,8 @@ const linkSchema = {
     actor,
     sourceAccountIds: { type: 'array', minItems: 1, items: { type: 'string' }, description: 'Accounts of the child or the parent that the link rests on.' },
     expectedVersion: { ...expectedVersion, description: "The child's version." },
+    strength: { type: 'string', enum: ['strong', 'normal', 'weak'], description: 'How strongly the child belongs: strong when the parent would not be what it is without it or it is a major step toward it, weak when related but not part, normal (default) when in doubt.' },
+    note: { type: 'string', minLength: 1, description: 'Why the link is there, in one sentence.' },
   },
   required: ['childEventId', 'parentEventId', 'actor', 'sourceAccountIds'],
   additionalProperties: false,
@@ -269,6 +312,7 @@ const TOOLS = [
         actor, text, accountSource, via, eventId,
         title: { type: 'string', minLength: 1, maxLength: 80, description: 'A name that identifies it on its own, with when or which.' },
         parentEventId: { ...eventId, description: 'For a new Event: the larger Event it is part of.' },
+        requestId: { type: 'string', minLength: 1, description: 'An idempotency key: repeating the call with it returns the first result and changes nothing.' },
       },
       required: ['actor', 'text'],
       additionalProperties: false,
@@ -282,7 +326,7 @@ const TOOLS = [
     description: `Record words together with the changes they support, in one atomic write: title, state, progress, facts (goal, constraint, plan), refs, metadata. To ground the changes on words already recorded, pass that Account's accountId and its exact text. Needs expectedVersion. Mark your own inferences in the text of a fact, with their basis. ${VERBATIM} Returns a receipt.`,
     inputSchema: {
       type: 'object',
-      properties: { eventId, actor, text, accountSource, via, expectedVersion, accountId: { type: 'string', description: 'An Account of this Event that the changes rest on.' }, set },
+      properties: { eventId, actor, text, accountSource, via, expectedVersion, accountId: { type: 'string', description: 'An Account of this Event that the changes rest on.' }, confirmationAccountId: { type: 'string', description: 'A user-sourced Account of this Event confirming a change the Grant requires confirmation for.' }, set },
       required: ['eventId', 'actor', 'text'],
       additionalProperties: false,
     },
@@ -292,7 +336,7 @@ const TOOLS = [
   {
     name: 'event_add_parent',
     group: 'links',
-    description: 'Link an Event as part of a larger one, only when it plainly is, or is a step toward it (two separate trips are siblings). Ground the link on Accounts of either. Returns the child\'s {eventId, version, parents}.',
+    description: 'Link an Event as part of a larger one, only when it plainly is, or is a step toward it (two separate trips are siblings). Say how strongly it belongs (strong, normal, weak) and why. Ground the link on Accounts of either. Returns the child\'s {eventId, version, parents}.',
     inputSchema: linkSchema,
     annotations: write,
     run: (repo, args) => repo.addParent(args),
@@ -321,7 +365,7 @@ const TOOLS = [
   {
     name: 'context_pack',
     group: 'read',
-    description: 'The directory: every Event in brief (id, title, state, parents, progress, updatedAt), most recently updated first; decide from it what to read. sinceVersion tells whether anything changed; filter by state (also "open" or "closed"); page with limit and cursor.',
+    description: 'The directory: every Event in brief (id, title, state, parents, progress, updatedAt, lastQuoteAt), most recently updated first; decide from it what to read. sinceVersion tells whether anything changed; filter by state (also "open" or "closed"); page with limit and cursor.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -408,7 +452,7 @@ const TOOLS = [
       additionalProperties: false,
     },
     annotations: read,
-    run: (repo, args) => repo.entitySearch(args),
+    run: (repo, args, ctx) => (ctx.canReadAny ? repo.entitySearch(args) : { entities: [] }),
   },
   {
     name: 'entity_get',
@@ -487,9 +531,315 @@ const TOOLS = [
     run: (repo, args) => repo.entityRecord(args),
   },
   {
+    name: 'entity_link_create',
+    group: 'entities',
+    description: 'Assert that two Entities are the same one, for example the same person seen by two applications; record why in basis. You may only assert: the user\'s own words decide it with entity_link_decide. Returns {link}.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        actor,
+        from: { type: 'string', description: 'The Entity that would be merged into the other.' },
+        to: { type: 'string', description: 'The Entity it would become.' },
+        basis: { type: 'string', minLength: 1, description: 'Why they are the same, in one sentence.' },
+      },
+      required: ['actor', 'from', 'to', 'basis'],
+      additionalProperties: false,
+    },
+    annotations: write,
+    run: (repo, args) => repo.entityLinkCreate(args),
+  },
+  {
+    name: 'entity_link_list',
+    group: 'entities',
+    description: 'The Links between Entities: asserted, merged or withdrawn. Filter by Entity or state. A merged Entity is read through its canonical one.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        entityId: { type: 'string' },
+        state: { type: 'string', enum: ['asserted', 'merged', 'withdrawn'] },
+      },
+      additionalProperties: false,
+    },
+    annotations: read,
+    run: (repo, args, ctx) => (ctx.canReadAny ? repo.entityLinkList(args) : { links: [] }),
+  },
+  {
+    name: 'entity_link_decide',
+    group: 'entities',
+    description: 'Decide an asserted Link with the user\'s own words: merged (from now on they are one Entity, reversibly) or withdrawn. accountText is the user\'s sentence; accountSource must be user. Returns {link, entity}.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        linkId: { type: 'string' },
+        actor,
+        decision: { type: 'string', enum: ['merged', 'withdrawn'] },
+        accountText: text,
+        accountSource,
+        via,
+      },
+      required: ['linkId', 'actor', 'decision', 'accountText'],
+      additionalProperties: false,
+    },
+    annotations: write,
+    run: (repo, args) => repo.entityLinkDecide(args),
+  },
+  {
+    name: 'grant_list',
+    group: 'grants',
+    description: 'The Grants that say what each client may read, write, deliver, export or administer. The owner sees every Grant; a client without admin sees only its own. An implicit Grant is one the server carried over at upgrade and the owner can revoke.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        client: { type: 'string' },
+        state: { type: 'string', enum: ['active', 'revoked'] },
+      },
+      additionalProperties: false,
+    },
+    annotations: read,
+    run: (repo, args, ctx) => ({
+      grants: ctx.grants.list({
+        ...args,
+        ...(ctx.owner || ctx.grants.allows(ctx.client, 'admin', {}) ? {} : { client: ctx.client }),
+      }),
+    }),
+  },
+  {
+    name: 'grant_create',
+    group: 'grants',
+    description: 'For the owner, or a client with the admin scope: allow one client a set of scopes on every Event or on listed Events, for a time or until an Event closes, and say which actions need the user\'s own words. Absence permits nothing. Returns {grant}.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        actor,
+        client: { type: 'string', description: 'The client the Grant is for.' },
+        binding: { type: 'string', enum: ['standing', 'event'] },
+        eventId: { type: 'string', description: 'With binding "event": the Event it applies to.' },
+        eventIds: { type: 'array', items: { type: 'string' }, description: 'With binding "standing": only these Events.' },
+        scope: { type: 'array', minItems: 1, items: { type: 'string', enum: ['read', 'write', 'deliver', 'export', 'admin'] } },
+        thresholds: {
+          type: 'object',
+          properties: { maxSensitivity: { type: 'string', enum: ['normal', 'private', 'sensitive'] }, maxEvents: { type: 'integer', minimum: 1 } },
+          additionalProperties: false,
+        },
+        confirmBefore: { type: 'array', items: { type: 'string', enum: ['write.facts', 'write.state', 'write.parents', 'write.entities', 'deliver', 'export', 'grant.revoke'] } },
+        validity: {
+          type: 'object',
+          properties: { until: { type: 'string' }, afterEvent: { type: 'string' } },
+          additionalProperties: false,
+        },
+        accountId: { type: 'string', description: 'The user-sourced Account stating the Grant, when there is one.' },
+      },
+      required: ['actor', 'client', 'binding', 'scope'],
+      additionalProperties: false,
+    },
+    annotations: write,
+    run: (repo, args, ctx) => ctx.grants.create(args, { owner: ctx.owner }),
+  },
+  {
+    name: 'grant_revoke',
+    group: 'grants',
+    description: 'Revoke a Grant at once, on the user\'s words. Only the owner may revoke an implicit Grant. Returns {grant}.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        grantId: { type: 'string' },
+        actor,
+        accountId: { type: 'string', description: 'The user-sourced Account stating the revocation.' },
+      },
+      required: ['grantId', 'actor', 'accountId'],
+      additionalProperties: false,
+    },
+    annotations: write,
+    run: (repo, args, ctx) => ctx.grants.revoke(args, { owner: ctx.owner }),
+  },
+  {
+    name: 'trace_query',
+    group: 'trace',
+    description: 'The Uses of this repository: which client read which Events and references, when, and at which commit. The owner sees every Use; a client sees its own. Filter by ref, eventId, client, purpose, time or delivery. No words are kept.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        ref: { type: 'string', description: 'An Entity id; merged Entities resolve to their canonical one.' },
+        eventId: { type: 'string' },
+        client: { type: 'string' },
+        purpose: { type: 'string', enum: ['read', 'search', 'summarize', 'deliver', 'export', 'organize'] },
+        since: { type: 'string' },
+        until: { type: 'string' },
+        delivered: { type: 'boolean' },
+        limit: { type: 'integer', minimum: 1 },
+        cursor: { type: 'string' },
+      },
+      additionalProperties: false,
+    },
+    annotations: read,
+    run: (repo, args, ctx) => ctx.trace.query(args, { owner: ctx.owner, client: ctx.client }),
+  },
+  {
+    name: 'trace_export',
+    group: 'trace',
+    description: 'For the owner only: every Use and withdrawal, as an audit export. A whole-repository export also carries the Uses.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations: read,
+    run: (repo, args, ctx) => ctx.trace.exportAll(),
+  },
+  {
+    name: 'trace_deliver',
+    group: 'trace',
+    description: 'Record that content was sent outside the repository, such as to another service: what, to whom, and why. This records your report; the server does not send anything. Needs the deliver scope. Returns {use}.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        actor,
+        refs: { type: 'array', items: { type: 'string' } },
+        eventIds: { type: 'array', items: { type: 'string' } },
+        recipient: { type: 'string', minLength: 1, description: 'Where it went, in your words.' },
+        reason: { type: 'string', minLength: 1 },
+        accountId: { type: 'string', description: 'The user-sourced Account that confirms the delivery, when the Grant requires it.' },
+      },
+      required: ['actor', 'recipient'],
+      additionalProperties: false,
+    },
+    annotations: write,
+    run: (repo, args, ctx) => ctx.trace.deliver(repo, args, { client: ctx.client }),
+  },
+  {
+    name: 'trace_withdraw',
+    group: 'trace',
+    description: 'Mark delivered Uses as withdrawn, on the user\'s words. It cannot unsend anything; it makes the withdrawal visible and auditable. Returns {withdrawn, useId}.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        actor,
+        refs: { type: 'array', items: { type: 'string' } },
+        eventIds: { type: 'array', items: { type: 'string' } },
+        since: { type: 'string' },
+        reason: { type: 'string', minLength: 1 },
+        accountId: { type: 'string' },
+      },
+      required: ['actor', 'reason', 'accountId'],
+      additionalProperties: false,
+    },
+    annotations: write,
+    run: (repo, args, ctx) => ctx.trace.withdraw(repo, args),
+  },
+  {
+    name: 'task_note',
+    group: 'tasks',
+    description: 'Record one pending action with a time — a single thing to do that needs no memory and leads to no second action. It is a Task, not an Event. Returns {task}.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        actor, text,
+        due: partialTime,
+        eventId: { ...eventId, description: 'The Event it belongs to, when it does.' },
+        sourceAccountIds: { type: 'array', items: { type: 'string' }, description: 'Accounts the Task rests on, when its words are already recorded.' },
+      },
+      required: ['actor', 'text'],
+      additionalProperties: false,
+    },
+    annotations: write,
+    run: (repo, args) => repo.taskNote(args),
+  },
+  {
+    name: 'task_update',
+    group: 'tasks',
+    description: 'Change a Task: its words, its due time, open/done/dropped, or the Event it belongs to. A promoted Task is not reopened. Needs expectedVersion. Returns {task}.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        taskId: { type: 'string' }, actor,
+        expectedVersion: { type: 'integer' },
+        text, due: partialTime,
+        state: { type: 'string', enum: ['open', 'done', 'dropped'] },
+        eventId,
+      },
+      required: ['taskId', 'actor'],
+      additionalProperties: false,
+    },
+    annotations: write,
+    run: (repo, args) => repo.taskUpdate(args),
+  },
+  {
+    name: 'task_complete',
+    group: 'tasks',
+    description: 'Mark a Task done or dropped. Returns {task}.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        taskId: { type: 'string' }, actor,
+        outcome: { type: 'string', enum: ['done', 'dropped'] },
+        expectedVersion: { type: 'integer' },
+      },
+      required: ['taskId', 'actor', 'outcome'],
+      additionalProperties: false,
+    },
+    annotations: write,
+    run: (repo, args) => repo.taskComplete(args),
+  },
+  {
+    name: 'task_promote',
+    group: 'tasks',
+    description: 'Turn an open Task into an Event, when the user\'s words make it a matter: creates the Event with the Task\'s words and marks the Task promoted, in one atomic write. Returns {task, eventId, version, accountId}.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        taskId: { type: 'string' }, actor,
+        expectedTaskVersion: { type: 'integer' },
+        title: { type: 'string', minLength: 1, maxLength: 80 },
+        text: { type: 'string', description: "The user's words; defaults to the Task's." },
+        accountSource,
+        parentEventId: { ...eventId, description: 'The larger Event it becomes part of, when it does.' },
+        set,
+      },
+      required: ['taskId', 'actor', 'expectedTaskVersion', 'title'],
+      additionalProperties: false,
+    },
+    annotations: write,
+    run: (repo, args) => repo.taskPromote(args),
+  },
+  {
+    name: 'event_demote',
+    group: 'tasks',
+    description: 'Create a Task linked to an Event, when the matter has shrunk to one timestamped action. The Event is left as it is, never deleted. Returns {task}.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        eventId, actor,
+        expectedVersion: { type: 'integer' },
+        due: partialTime,
+        text: { type: 'string', description: "The words of the Task; defaults to the Event's title or latest words." },
+      },
+      required: ['eventId', 'actor'],
+      additionalProperties: false,
+    },
+    annotations: write,
+    run: (repo, args) => repo.eventDemote(args),
+  },
+  {
+    name: 'task_list',
+    group: 'tasks',
+    description: 'The Tasks, soonest due first. Filter by state, the Event they belong to, or a due date. Tasks linked to an Event the client may not read are left out.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        state: { type: 'string', enum: ['open', 'done', 'dropped', 'promoted'] },
+        eventId,
+        dueBefore: partialTime,
+        limit: { type: 'integer', minimum: 1 },
+      },
+      additionalProperties: false,
+    },
+    annotations: read,
+    run: (repo, args, ctx) => {
+      if (!ctx.canReadAny) return { tasks: [] };
+      const out = repo.taskList(args);
+      return { tasks: out.tasks.filter((task) => task.eventId === undefined || ctx.canRead(task.eventId)) };
+    },
+  },
+  {
     name: 'repository_export',
     group: 'owner',
-    description: 'For the owner only: the whole repository, in the draft-0.2 export format. Never for an agent task: an export holds everything.',
+    description: 'For the owner only: the whole repository, in the draft-0.3 export format. Never for an agent task: an export holds everything.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: read,
     run: (repo, args) => repo.exportRepository(args),
@@ -505,7 +855,7 @@ const TOOLS = [
       additionalProperties: false,
     },
     annotations: write,
-    run: (repo, args) => repo.importRepository(args),
+    run: (repo, args, ctx) => repo.importRepository(args, { onUses: (uses) => ctx.trace.replace(uses) }),
   },
 ];
 
@@ -553,7 +903,7 @@ function groupsOf(client) {
 
 // §9.2: over a remote connection every write is bound to the authenticated client, and the
 // writes that change fields or parents must say which version they saw.
-const VERSIONED = new Set(['event_record_expression', 'event_add_parent', 'event_remove_parent', 'entity_record']);
+const VERSIONED = new Set(['event_record_expression', 'event_add_parent', 'event_remove_parent', 'entity_record', 'task_update', 'task_promote', 'event_demote']);
 const wellFormed = (actor) => actor !== null && typeof actor === 'object' && ACTOR_KINDS.includes(actor.kind)
   && typeof actor.id === 'string' && actor.id.trim() !== '';
 // A stdio connection started with --client is bound to that name the same way, without the
@@ -564,8 +914,11 @@ function checkClient(tool, input, client, remote) {
   if (wellFormed(input.actor) && (input.actor.kind !== 'agent' || input.actor.id !== client)) {
     throw new ProtocolError('ACTOR_MISMATCH', `This connection is ${remote ? 'authenticated as' : 'started for'} the client "${client}": write as {"kind": "agent", "id": "${client}"}. Nothing was changed.`);
   }
-  if (remote && VERSIONED.has(tool.name) && (input.expectedVersion === undefined || input.expectedVersion === null)) {
-    throw new ProtocolError('VERSION_REQUIRED', `Over a remote connection, ${tool.name} needs expectedVersion: the version from your last read or receipt. Nothing was changed.`);
+  if (remote && VERSIONED.has(tool.name)) {
+    const field = tool.name === 'task_promote' ? 'expectedTaskVersion' : 'expectedVersion';
+    if (input[field] === undefined || input[field] === null) {
+      throw new ProtocolError('VERSION_REQUIRED', `Over a remote connection, ${tool.name} needs ${field}: the version from your last read or receipt. Nothing was changed.`);
+    }
   }
 }
 
@@ -579,8 +932,179 @@ let loopbackHttp = false;
 function createServer({ client, remote = true } = {}) {
   const groups = groupsOf(remote ? client : undefined);
   const { tools: offered, byName } = offeringFor(groups);
+  // A stdio server with no client name runs for the owner on this machine: it is not
+  // limited by Grants. Over HTTP every request names its client.
+  const owner = !client;
+  const actingClient = client ?? 'local';
   // The import reads files on this machine, so only a connection from this machine is offered it.
   const importing = (!remote || loopbackHttp) && groups.includes('record') && client !== ORGANIZER_ACTOR;
+  const READ_TOOLS = new Set(['event_get_protocol', 'context_pack', 'event_get_revisions', 'event_search', 'event_words_since',
+    'entity_search', 'entity_get', 'entity_link_list', 'task_list']);
+  // A list leaves out what the client may not read rather than failing (§8.7); a
+  // by-id read fails with NOT_FOUND so that an id does not confirm an Event exists.
+  const LIST_TOOLS = new Set(['context_pack', 'event_search', 'event_words_since', 'entity_search', 'entity_link_list', 'task_list']);
+  const CONTENT_TOOLS = new Set(['event_get_protocol', 'context_pack', 'event_get_revisions', 'event_search', 'event_words_since',
+    'entity_search', 'entity_get', 'entity_link_list', 'repository_export']);
+
+  function contextFor(repo) {
+    const eventState = (id) => repo.events.get(id)?.doc.state;
+    const canRead = (id) => owner || grantsStore.allows(actingClient, 'read', { eventId: id, eventState });
+    const canReadAny = owner || grantsStore.allows(actingClient, 'read', {});
+    if (owner) delete repo.canRead;
+    else repo.canRead = canRead;
+    return { owner, client: actingClient, grants: grantsStore, trace: traceStore, canRead, canReadAny, eventState };
+  }
+
+  function requireConfirmation(tool, input, repo, ctx, eventId) {
+    const classes = [];
+    if (tool.name === 'event_record_expression' && isPlainObject(input.set)) {
+      if (has(input.set, 'facts')) classes.push('write.facts');
+      if (has(input.set, 'state')) classes.push('write.state');
+    }
+    if (tool.name === 'event_add_parent' || tool.name === 'event_remove_parent') classes.push('write.parents');
+    if (['entity_create', 'entity_record', 'entity_link_create', 'entity_link_decide'].includes(tool.name)) classes.push('write.entities');
+    if (tool.name === 'trace_deliver') classes.push('deliver');
+    if (classes.length === 0) return;
+    const limits = ctx.grants.limits(ctx.client, { eventId, eventState: ctx.eventState });
+    const needed = classes.filter((name) => limits.confirmBefore.has(name));
+    if (needed.length === 0) return;
+    const userAccount = (id) => repo.accounts.get(id)?.source === 'user';
+    if (tool.name === 'event_record_expression') {
+      if (!input.confirmationAccountId || !userAccount(input.confirmationAccountId)) {
+        throw new ProtocolError('CONFIRMATION_REQUIRED', `This Grant requires the user's own words before ${needed.join(', ')}. Pass confirmationAccountId: a user-sourced Account of this Event that says so.`);
+      }
+      return;
+    }
+    if (tool.name === 'event_add_parent' || tool.name === 'event_remove_parent') {
+      if (!(input.sourceAccountIds ?? []).some(userAccount)) {
+        throw new ProtocolError('CONFIRMATION_REQUIRED', `This Grant requires the user's own words before ${needed.join(', ')}. Ground the link on a user-sourced Account.`);
+      }
+      return;
+    }
+    if (tool.name === 'trace_deliver') {
+      if (!input.accountId || !userAccount(input.accountId)) {
+        throw new ProtocolError('CONFIRMATION_REQUIRED', 'This Grant requires the user\'s own words before content leaves the repository. Pass accountId: a user-sourced Account that says so.');
+      }
+      return;
+    }
+    if ((input.accountSource ?? 'user') !== 'user') {
+      throw new ProtocolError('CONFIRMATION_REQUIRED', `This Grant requires the user's own words before ${needed.join(', ')}. Pass accountSource "user" with the user's sentence.`);
+    }
+  }
+
+  function authorize(tool, input, repo, ctx) {
+    if (ctx.owner) return;
+    const name = tool.name;
+    const eventId = input.eventId ?? input.childEventId
+      ?? (input.revisionId ? repo.revisions.get(input.revisionId)?.targetEventId : undefined);
+    if (name === 'trace_query') {
+      if (input.client !== undefined && input.client !== ctx.client && !ctx.grants.allows(ctx.client, 'admin', { eventState: ctx.eventState })) {
+        throw new ProtocolError('NOT_AUTHORIZED', 'A client reads only its own Uses; the owner sees every Use.');
+      }
+      return;
+    }
+    if (name === 'trace_export') {
+      if (!ctx.grants.allows(ctx.client, 'admin', { eventState: ctx.eventState })) {
+        throw new ProtocolError('NOT_AUTHORIZED', 'Only the owner, or a client with the admin scope, may export the trace.');
+      }
+      return;
+    }
+    if (name === 'grant_list') {
+      if (input.client !== undefined && input.client !== ctx.client && !ctx.grants.allows(ctx.client, 'admin', { eventState: ctx.eventState })) {
+        throw new ProtocolError('NOT_AUTHORIZED', 'A client without admin sees only its own Grants.');
+      }
+      return;
+    }
+    if (name === 'grant_create' || name === 'grant_revoke' || name === 'repository_import') {
+      if (!ctx.grants.allows(ctx.client, 'admin', { eventState: ctx.eventState })) {
+        throw new ProtocolError('NOT_AUTHORIZED', `The client "${ctx.client}" may not administer this repository: it has no active Grant with the admin scope.`);
+      }
+      return;
+    }
+    if (name === 'repository_export') {
+      if (!ctx.grants.allows(ctx.client, 'export', { eventState: ctx.eventState })) {
+        throw new ProtocolError('NOT_AUTHORIZED', `The client "${ctx.client}" may not export the repository: it has no active Grant with the export scope.`);
+      }
+      return;
+    }
+    if (name === 'trace_deliver' || name === 'trace_withdraw') {
+      if (!ctx.grants.allows(ctx.client, 'deliver', { eventState: ctx.eventState })) {
+        throw new ProtocolError('NOT_AUTHORIZED', `The client "${ctx.client}" may not report or withdraw a delivery: it has no active Grant with the deliver scope.`);
+      }
+      if (name === 'trace_deliver') requireConfirmation(tool, input, repo, ctx, undefined);
+      return;
+    }
+    const scope = READ_TOOLS.has(name) ? 'read' : 'write';
+    if (LIST_TOOLS.has(name)) {
+      // A list is filtered by the repository's canRead; it never fails for want of read.
+      return;
+    }
+    if (!ctx.grants.allows(ctx.client, scope, { eventId, eventState: ctx.eventState })) {
+      if (scope === 'read' && eventId !== undefined) {
+        throw new ProtocolError('NOT_FOUND', `eventId ${JSON.stringify(eventId)} names no Event. Read the directory (context_pack) for the ids that exist.`);
+      }
+      throw new ProtocolError('NOT_AUTHORIZED', `The client "${ctx.client}" has no active Grant that permits ${scope}${eventId ? ` on Event ${eventId}` : ''}. Nothing was changed.`);
+    }
+    requireConfirmation(tool, input, repo, ctx, eventId);
+  }
+
+  function recordUse(repo, tool, input, body, ctx) {
+    if (!CONTENT_TOOLS.has(tool.name) || !isPlainObject(body) || body.unchanged) return;
+    const purpose = tool.name === 'event_search' || tool.name === 'entity_search' ? 'search'
+      : tool.name === 'repository_export' ? 'export'
+        : (ctx.client === ORGANIZER_ACTOR ? 'organize' : 'read');    const refs = new Set();
+    const eventIds = new Set();
+    let accounts = 0;
+    let statements = 0;
+    const addRefs = (doc) => {
+      for (const entry of doc.refs ?? []) {
+        if (entry.ref === undefined) continue;
+        const found = repo.entities.get(entry.ref);
+        refs.add(found ? canonicalEntity(repo, found).doc.id : entry.ref);
+      }
+    };
+    if (tool.name === 'event_get_protocol') {
+      eventIds.add(body.event.id);
+      addRefs(body.event);
+      accounts += body.accounts?.length ?? 0;
+    } else if (tool.name === 'event_get_revisions') {
+      eventIds.add(input.eventId);
+    } else if (tool.name === 'context_pack' || tool.name === 'event_search') {
+      for (const entry of body.events ?? []) eventIds.add(entry.id);
+    } else if (tool.name === 'event_words_since') {
+      for (const entry of body.events ?? []) {
+        eventIds.add(entry.id);
+        accounts += entry.words?.length ?? 0;
+      }
+    } else if (tool.name === 'entity_search') {
+      for (const entity of body.entities ?? []) {
+        refs.add(entity.id);
+        statements += entity.statements ?? 0;
+      }
+    } else if (tool.name === 'entity_get') {
+      refs.add(body.entity.id);
+      for (const id of body.mergedFrom ?? []) refs.add(id);
+      statements += (body.statements ?? body.summary ?? []).length;
+    } else if (tool.name === 'entity_link_list') {
+      for (const link of body.links ?? []) { refs.add(link.from); refs.add(link.to); }
+    } else if (tool.name === 'repository_export') {
+      for (const item of body.events ?? []) {
+        eventIds.add(item.event.id);
+        addRefs(item.event);
+        accounts += item.accounts?.length ?? 0;
+      }
+      for (const item of body.entities ?? []) {
+        refs.add(item.entity.id);
+        statements += item.statements?.length ?? 0;
+      }
+    }
+    if (refs.size === 0 && eventIds.size === 0 && accounts === 0 && statements === 0) return;
+    ctx.trace.recordUse(repo, {
+      client: ctx.client, operation: tool.name, purpose,
+      refs: [...refs], eventIds: [...eventIds], counts: { accounts, statements },
+    });
+  }
+
   const server = new Server(
     { name: 'protocol-chaos-reference', version },
     { capabilities: { tools: {} }, instructions: instructions(client, { importStatus: importing ? importOffer(directory) : undefined }) },
@@ -617,9 +1141,21 @@ function createServer({ client, remote = true } = {}) {
     let isError = false;
     try {
       if (client) checkClient(tool, input, client, remote);
-      body = tool.annotations.readOnlyHint
-        ? store.read((repo) => tool.run(repo, input))
-        : await store.write((repo) => tool.run(repo, input));
+      if (tool.annotations.readOnlyHint) {
+        body = store.read((repo) => {
+          const ctx = contextFor(repo);
+          authorize(tool, input, repo, ctx);
+          const out = tool.run(repo, input, ctx);
+          recordUse(repo, tool, input, out, ctx);
+          return out;
+        });
+      } else {
+        body = await store.write((repo) => {
+          const ctx = contextFor(repo);
+          authorize(tool, input, repo, ctx);
+          return tool.run(repo, input, ctx);
+        });
+      }
     } catch (error) {
       isError = true;
       body = error instanceof ProtocolError

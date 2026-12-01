@@ -1,4 +1,4 @@
-# Conformance tests for Protocol Chaos draft 0.2
+# Conformance tests for Protocol Chaos draft 0.3
 
 These tests check a server against [PROTOCOL.md](../PROTOCOL.md). They reach the server only through its MCP tools, so they run against any implementation, in any language.
 
@@ -18,7 +18,7 @@ PC_TOKEN=… node conformance/run.mjs --url https://host.example/mcp --token-env
 
 | Option | |
 |---|---|
-| `--levels core,entities,…` | The levels to test. Core is always included. By default: Core, every optional level whose operations the server lists, and Remote with `--url`. |
+| `--levels core,entities,authorization,trace,tasks,…` | The levels to test. Core is always included. By default: Core, every optional level whose operations the server lists, and Remote with `--url`. |
 | `--only PREFIX` | Only the tests whose id starts with `PREFIX`, for example `core.parents`. |
 | `--assume-empty` | Skip the check that the repository is empty. |
 | `--json` | Print the results as JSON. |
@@ -44,7 +44,8 @@ Every requirement that this document places on servers is checked by at least on
 | §4.3 | Six states; closed Events reopen; other states are rejected | `core.states` |
 | §4.5 | Only `goal`, `constraint` and `plan`, each a non-blank string | `core.facts.rules`, `core.set.facts` |
 | §4.6 | A ref has exactly one member; it names an existing Entity, never the owner; without Entities, `ref` is rejected | `core.refs.shape`, `entities.refs` |
-| §4.7 | Links are grounded, never cyclic, belong to the child, and may be several | `core.parents.add`, `core.parents.cycle`, `core.parents.remove`, `core.parents.grounding`, `core.note.parent` |
+| §4.7 | Links are grounded, never cyclic, belong to the child, may be several, and carry a strength and note; a change is `parent.changed` | `core.parents.add`, `core.parents.cycle`, `core.parents.remove`, `core.parents.grounding`, `core.parents.strength`, `core.note.parent` |
+| §6.5 | Two Entities may be asserted to be one; only the user's words merge or withdraw; a merge is reversible and Uses follow it | `entities.link.merge` |
 | §5.1 | Calls are atomic; writes are serialised and never overwrite one another | `core.atomic`, `core.concurrent`, `core.note.errors` |
 | §5.2 | `expectedVersion` is compared; a no-op changes nothing; the repository version moves with every write and is not an `expectedVersion` | `core.version.conflict`, `core.set.unchanged`, `core.version.repository`, `core.directory.version`, `entities.version` |
 | §5.3 | Fields are replaced whole; `null`, an empty list or object removes; facts are replaced per key | `core.set.replace`, `core.set.facts`, `core.states` |
@@ -57,7 +58,10 @@ Every requirement that this document places on servers is checked by at least on
 | §8.3 | Words since a moment, by Event, with a checkpoint and a count of what remains; batches count Events and never split a tie | `sync.words`, `sync.batches`, `sync.ties` |
 | §8.4 | Only the latest change can be undone; words in between do not count; cycles are refused | `undo.walk`, `undo.refused`, `undo.parents` |
 | §8.5 | Entity operations: cards, views, order, topics, history, `referencedBy`, search by name and alias | `entities.*` |
-| §8.6 | Exports hold everything per Event and Entity; imports only into an empty repository, all or nothing, after every check | `core.export.shape`, `core.import`, `core.import.invalid`, `entities.export`, `entities.import`, `entities.import.invalid` |
+| §8.6 | Exports hold everything per Event and Entity, with Tasks, Links and Uses; imports only into an empty repository, all or nothing, after every check | `core.export.shape`, `core.import`, `core.import.invalid`, `entities.export`, `entities.import`, `entities.import.invalid`, `sync.ties` |
+| §8.7 | A Grant limits a client's read, write, deliver, export and admin; absence permits nothing; revocation is immediate; a confirmation needs a user-sourced Account | `authorization.grant.crud`, `authorization.read.denied`, `authorization.write.denied`, `authorization.confirm`, `authorization.eventIds`, `authorization.admin` |
+| §8.8 | Every content response is one Use with client, purpose, refs, eventIds, restore point and no words; delivery and withdrawal are recorded | `trace.records`, `trace.ref`, `trace.deliver.withdraw`, `trace.export` |
+| §8.9 | Tasks are created, changed, completed and listed; promotion creates the Event atomically; demotion leaves the Event unchanged | `tasks.crud`, `tasks.promote`, `tasks.demote` |
 | §9.1 | Operations are tools of the same name; one JSON text item; failures with `isError`; read and destructive hints | `mcp.tools`, `mcp.annotations`, and every call |
 | §9.2 | TLS; writes bound to the authenticated client; `expectedVersion` required | `remote.tls`, `remote.actor`, `remote.version` |
 | §11 | `protocolVersion`; unknown metadata keys, kinds and topics kept as written | `core.directory.shape`, `core.export.shape`, `core.metadata`, `entities.kinds` |
@@ -68,7 +72,9 @@ Some requirements cannot be checked from outside a server, and are left to its i
 - A server does not require messages that are not about the user's matters (§10). The core operations take only what a client decided to send; extensions are not covered.
 - Export and import exist for the owner (§8.6). When a server does not offer them as operations, the export tests are skipped and the export has to be checked by hand.
 
-Requirements on writers (§3 principles 2, 3 and 6, §5.2 and §5.3 for writers, and §7) cannot be checked against a server. They are checked by reading what a writer wrote.
+Requirements on writers (§3 principles 2, 3, 6, 8 and 10, §5.2 and §5.3 for writers, and §7) cannot be checked against a server. They are checked by reading what a writer wrote.
+
+A few Authorization and Trace requirements also need something outside the tools: that an upgrade wrote one visible implicit Grant per client already known, that a server's own organizer records its reads, and that a delivery the client never reports is absent. Those are left to the implementer and to the human reading the files.
 
 ## Adding a test
 

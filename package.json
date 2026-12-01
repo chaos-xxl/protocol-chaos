@@ -1,6 +1,6 @@
 {
   "name": "protocol-chaos",
-  "version": "0.2.8",
+  "version": "0.3.0",
   "description": "Connected plans. Shared memory. Yours to keep. An open memory protocol and MCP server for personal AI assistants.",
   "keywords": [
     "mcp",

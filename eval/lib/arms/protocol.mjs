@@ -71,7 +71,7 @@ export function renderDirectory(events, order = 'recent') {
   if (events.length === 0) return '## 事情目录\n\n（库里还没有任何事情）';
   const listed = order === 'id' ? [...events].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) : events;
   const lines = listed.map((e) => {
-    const parts = [e.id, e.title ?? '（无标题）', e.state, `上级：${e.parents.length ? e.parents.join('、') : '无'}`, `更新：${beijingDate(e.updatedAt)}`];
+    const parts = [e.id, e.title ?? '（无标题）', e.state, `上级：${e.parents.length ? e.parents.map((parent) => (typeof parent === 'string' ? parent : parent.eventId)).join('、') : '无'}`, `更新：${beijingDate(e.updatedAt)}`];
     if (e.progress) parts.push(`进展（${beijingDate(e.progress.timestamp)}）：${e.progress.text}`);
     return `- ${parts.join('｜')}`;
   });
