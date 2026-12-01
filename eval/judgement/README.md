@@ -15,7 +15,7 @@ This directory tests the text instead of the author. A model that has never seen
 
 ## Running it
 
-Any model reachable through the endpoints in [`../models.local.json`](../models.local.json) works: DeepSeek, a gateway model, a local Ollama. The one thing that matters is that the model has not seen this repository.
+Any model reachable through the endpoints in `eval/models.local.json` works (it is untracked, like the keys it names): DeepSeek, a gateway model, a local Ollama. The one thing that matters is that the model has not seen this repository.
 
 ```sh
 # The exact text to give a model, or a person, by hand
