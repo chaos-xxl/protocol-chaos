@@ -83,7 +83,7 @@ long-lived matter.
 ## Requirements
 
 - Hermes 0.21.1 or later.
-- A Protocol Chaos server that speaks draft 0.2 over HTTP and that this Hermes can reach, with
+- A Protocol Chaos server that speaks draft 0.2 or 0.3 over HTTP and that this Hermes can reach, with
   a token for this client. With the reference server (0.2.3 or later), on the machine that
   holds the repository:
 
@@ -110,7 +110,7 @@ Hermes asks for two values and keeps them with your other credentials:
 Restart Hermes (and the gateway, if one runs). The log then shows one line:
 
 ```text
-protocol-chaos 0.3.2: overview in system prompt, related matters off, recording background, structure auto
+protocol-chaos 0.3.3: overview in system prompt, related matters off, recording background, structure auto
 ```
 
 `overview in first turn` on a Hermes without system prompt sections; `recording model` where
