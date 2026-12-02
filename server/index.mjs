@@ -34,7 +34,7 @@
 //                Plain HTTP only on a loopback address; otherwise give --tls-cert and --tls-key.
 //
 // Over stdio nothing but MCP messages is written to stdout. Nothing that is said is logged.
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -114,6 +114,16 @@ function parseTools(list) {
 }
 
 /** The scopes a client with these tool groups had before Grants existed (§8.7). */
+/** The names of the agents `init` connected with this repository (its installed.json), or none. */
+function installedAgents(dir) {
+  try {
+    const state = JSON.parse(readFileSync(join(dir, 'installed.json'), 'utf8'));
+    return isPlainObject(state?.agents) ? Object.keys(state.agents).filter((id) => CLIENT_NAME.test(id)) : [];
+  } catch {
+    return [];
+  }
+}
+
 function scopesForTools(groups, { owner = false } = {}) {
   const scopes = new Set();
   if (groups.some((group) => ['read', 'trace'].includes(group))) scopes.add('read');
@@ -197,9 +207,13 @@ const migrationActors = knownClients.list().map((entry) => ({
 if (migrationActors.length > 0 || existsSync(join(directory, 'repository.json'))) {
   grantsStore.ensureImplicit(migrationActors);
 }
-// A stdio connection started for one assistant keeps the permission its tools imply.
-// The Grant is written on its first real call (below), so a health check or a list of
-// tools leaves no file behind; a Grant the owner revoked is never revived.
+// The assistants `init` connected (installed.json) reach this server over stdio under their
+// own names. One connected before Grants existed, or by an init older than the Grant it now
+// writes, has none: it gets the one init gives, read and write, implicit and revocable (§8.7).
+// A client with a Grant, active or revoked, keeps it as it is, and a client init did not
+// connect gets nothing here, so absence still permits nothing.
+const initConnected = installedAgents(directory);
+if (initConnected.length) grantsStore.ensureClients(initConnected, ['read', 'write']);
 
 const VERBATIM = "text is the user's own words, unchanged (the part about this Event), never a summary or a paraphrase such as \"The user confirmed…\". Interpretation goes in the fields.";
 

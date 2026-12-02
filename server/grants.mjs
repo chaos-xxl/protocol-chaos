@@ -228,6 +228,34 @@ export class Grants {
     return clone(grant);
   }
 
+  /** The clients among `clients` with no Grant at all, active or revoked. */
+  without(clients) {
+    const grants = this.load();
+    return [...new Set(clients)].filter((client) => !grants.some((grant) => grant.client === client));
+  }
+
+  /**
+   * Gives each of `clients` that has no Grant at all an implicit one with `scopes`, in one
+   * write: the assistants `init` connected before Grants existed, which keep what they could
+   * do (§8.7). A client with a Grant, active or revoked, keeps it as it is, so a revocation is
+   * never undone. Returns the clients it gave one.
+   */
+  ensureClients(clients, scopes) {
+    const missing = this.without(clients);
+    const scope = [...new Set(scopes.filter((value) => SCOPES.includes(value)))];
+    if (!missing.length || !scope.length) return [];
+    const grants = this.load();
+    for (const client of missing) {
+      grants.push({
+        id: `grt_${String(this.data.next).padStart(4, '0')}`,
+        client, binding: 'standing', scope, state: 'active', implicit: true, createdAt: nowIso(),
+      });
+      this.data.next += 1;
+    }
+    this.save(grants);
+    return missing;
+  }
+
   /**
    * Called once per installation: gives every client identity it already knows the
    * permissions it had before Grants existed, visibly and revocably. A fresh

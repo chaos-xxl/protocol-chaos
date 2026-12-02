@@ -1428,6 +1428,18 @@ async function init(ctx, options) {
     ctx.say(`  ${agent.name.padEnd(18)} ${status}`);
   }
   ctx.say('');
+  // An agent connected before draft 0.3, or by an init older than the Grant it writes now, has
+  // no Grant, so the server refuses it everything: it gets back read and write, implicit and
+  // revocable (§8.7). The server does the same when it starts; here it is also said. An agent
+  // whose Grant was revoked keeps it revoked.
+  const ungranted = Object.keys(state.agents).length && existsSync(ctx.data) ? new Grants(ctx.data).without(Object.keys(state.agents)) : [];
+  if (ungranted.length) {
+    const names = ungranted.map((id) => state.agents[id]?.name ?? id).join(', ');
+    const subject = ungranted.length === 1 ? 'it has' : 'they have';
+    if (!ctx.dryRun) new Grants(ctx.data).ensureClients(ungranted, ['read', 'write']);
+    ctx.say(`${ctx.dryRun ? 'Would give' : 'Gave'} ${names} back the permission to read and write: since draft 0.3 every assistant needs a Grant, and ${subject} none.`);
+    ctx.say('');
+  }
   const candidates = rows.filter((row) => row.found.found && !row.ours && !row.existing).map((row) => row.agent);
   const refresh = rows.some((row) => row.ours) && runtimeStale(ctx, state, options);
   // An organizer is still to be chosen: one of the connected agents can organize, and none was chosen or declined.
@@ -1686,6 +1698,16 @@ async function doctor(ctx) {
     if (result.ok && result.url) {
       const answer = await probeHttp(result.url, result.token);
       report(answer.ok, `${agent.name}: ${answer.text}`);
+    }
+    if (result.ok) {
+      let permitted = false;
+      try {
+        const grants = new Grants(ctx.data);
+        permitted = grants.allows(id, 'read') && grants.allows(id, 'write');
+      } catch {
+        // an unreadable grants file is reported as no permission
+      }
+      report(permitted, `${agent.name}: ${permitted ? 'may read and write the repository' : 'has no active Grant to read and write the repository; `npx protocol-chaos init` gives one back unless it was revoked'}`);
     }
   }
   if (state.organizer?.agent) {

@@ -154,6 +154,61 @@ test('the launcher starts a server that knows which agent it serves', () => {
   assert.deepEqual(answers[1].result.tools.map((tool) => tool.name).sort(), ['context_pack', 'event_get_protocol', 'event_note', 'event_record_expression', 'event_search']);
 });
 
+/** One MCP session through the launcher; returns the result of each call, by its position. */
+function session(launcher, args, calls) {
+  const messages = [
+    { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '0' } } },
+    { jsonrpc: '2.0', method: 'notifications/initialized' },
+    ...calls.map(([name, input], index) => ({ jsonrpc: '2.0', id: 2 + index, method: 'tools/call', params: { name, arguments: input } })),
+  ].map((message) => JSON.stringify(message)).join('\n');
+  const result = spawnSync(launcher, args, { input: `${messages}\n`, encoding: 'utf8', env: { PATH: '/usr/bin:/bin' }, timeout: 15_000 });
+  const answers = result.stdout.trim().split('\n').map((line) => JSON.parse(line));
+  return calls.map((call, index) => {
+    const answer = answers.find((entry) => entry.id === 2 + index)?.result;
+    const body = JSON.parse(answer.content[0].text);
+    return answer.isError ? { error: body.code } : body;
+  });
+}
+
+test('an agent init connected before Grants can read and write again after the update; a revoked Grant stays revoked, and a client init never connected gets nothing', () => {
+  const home = freshHome();
+  assert.equal(installer(home, 'init', '--yes', '--only', 'codex').code, 0);
+  const data = join(home, '.protocol-chaos');
+  const launcher = join(data, 'bin', 'protocol-chaos');
+  const [matter] = session(launcher, [], [['event_note', { actor: { kind: 'agent', id: 'kiro' }, text: 'I want to repaint the hallway grey.', title: 'Repaint the hallway, 2026' }]]);
+  assert.ok(matter.eventId, 'the owner records a matter');
+  // What an upgrade to 0.3.0 left: a migrated grants file with no Grant for the agents init had connected.
+  const brokenGrants = `${JSON.stringify({ version: 1, next: 1, migratedAt: '2026-12-01T11:46:00.000Z', grants: [] }, null, 2)}\n`;
+  writeFileSync(join(data, 'grants.json'), brokenGrants);
+
+  const [pack] = session(launcher, ['--client', 'codex', '--tools', 'writer'], [['context_pack', {}]]);
+  assert.deepEqual(pack.events.map((entry) => entry.id), [matter.eventId], 'Codex sees the matter recorded before');
+  const [note] = session(launcher, ['--client', 'codex', '--tools', 'writer'], [['event_note', { actor: { kind: 'agent', id: 'codex' }, text: 'My sister will help.', eventId: matter.eventId }]]);
+  assert.ok(note.accountId, 'and records words on it');
+  const given = JSON.parse(read(join(data, 'grants.json'))).grants;
+  assert.deepEqual(given.map(({ client, scope, state, implicit }) => ({ client, scope, state, implicit })), [{ client: 'codex', scope: ['read', 'write'], state: 'active', implicit: true }]);
+
+  const revoked = JSON.parse(read(join(data, 'grants.json')));
+  revoked.grants[0].state = 'revoked';
+  revoked.grants[0].revokedAt = '2026-12-02T00:00:00.000Z';
+  writeFileSync(join(data, 'grants.json'), `${JSON.stringify(revoked, null, 2)}\n`);
+  const [hidden, refused] = session(launcher, ['--client', 'codex', '--tools', 'writer'], [['context_pack', {}], ['event_note', { actor: { kind: 'agent', id: 'codex' }, text: 'Not allowed.', eventId: matter.eventId }]]);
+  assert.deepEqual(hidden.events, [], 'a revoked Grant is not revived');
+  assert.equal(refused.error, 'NOT_AUTHORIZED');
+  assert.equal(JSON.parse(read(join(data, 'grants.json'))).grants.length, 1, 'and no new Grant is written');
+
+  const [stranger] = session(launcher, ['--client', 'stranger', '--tools', 'writer'], [['event_note', { actor: { kind: 'agent', id: 'stranger' }, text: 'Hello.', eventId: matter.eventId }]]);
+  assert.equal(stranger.error, 'NOT_AUTHORIZED', 'a client init never connected still needs a Grant from the owner');
+
+  writeFileSync(join(data, 'grants.json'), brokenGrants);
+  const again = installer(home, 'init', '--yes', '--only', 'codex');
+  assert.equal(again.code, 0, again.out);
+  assert.match(again.out, /Gave Codex back the permission to read and write: since draft 0\.3 every assistant needs a Grant, and it has none\./);
+  const doctor = installer(home, 'doctor');
+  assert.equal(doctor.code, 0, doctor.out);
+  assert.match(doctor.out, /ok {3}Codex: may read and write the repository/);
+});
+
 test('without --runtime, init copies the server and its dependencies, and the copy runs on its own', () => {
   const home = freshHome();
   const result = installerAs(home, ['init', '--yes', '--only', 'codex']);
