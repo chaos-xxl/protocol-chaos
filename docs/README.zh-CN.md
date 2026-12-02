@@ -1,7 +1,7 @@
 # 混沌协议 · Protocol Chaos
 
 [![npm](https://img.shields.io/npm/v/protocol-chaos?label=npm)](https://www.npmjs.com/package/protocol-chaos)
-[![Specification](https://img.shields.io/badge/specification-draft%200.2-informational)](../PROTOCOL.md)
+[![Specification](https://img.shields.io/badge/specification-draft%200.3-informational)](../PROTOCOL.md)
 [![Tests](https://github.com/chaos-xxl/protocol-chaos/actions/workflows/test.yml/badge.svg)](https://github.com/chaos-xxl/protocol-chaos/actions/workflows/test.yml)
 [![License](https://img.shields.io/badge/license-Apache_2.0-blue)](../LICENSE)
 
@@ -49,7 +49,7 @@ npx protocol-chaos init
 - **Claude Code：**
 
   ```sh
-  claude mcp add --scope user protocol_chaos -- npx -y protocol-chaos@0.2
+  claude mcp add --scope user protocol_chaos -- npx -y protocol-chaos@0.3
   ```
 
 - **Codex**，写在 `~/.codex/config.toml` 里：
@@ -57,13 +57,13 @@ npx protocol-chaos init
   ```toml
   [mcp_servers.protocol_chaos]
   command = "npx"
-  args = ["-y", "protocol-chaos@0.2"]
+  args = ["-y", "protocol-chaos@0.3"]
   ```
 
 - **Claude Desktop、Cursor、Kiro** 等用 JSON 配置的客户端（`claude_desktop_config.json`、`~/.cursor/mcp.json`、`~/.kiro/settings/mcp.json`）：
 
   ```json
-  { "mcpServers": { "protocol_chaos": { "command": "npx", "args": ["-y", "protocol-chaos@0.2"] } } }
+  { "mcpServers": { "protocol_chaos": { "command": "npx", "args": ["-y", "protocol-chaos@0.3"] } } }
   ```
 
 
@@ -138,7 +138,7 @@ flowchart LR
 3. 测你的服务端，不管它用什么语言写，也不用克隆仓库：
 
    ```sh
-   npx -y -p protocol-chaos@0.2 protocol-chaos-conformance --stdio "node my-server.js --data {tmp}"
+   npx -y -p protocol-chaos@0.3 protocol-chaos-conformance --stdio "node my-server.js --data {tmp}"
    ```
 
    套件每启动一个服务端，`{tmp}` 就换成一个新的空目录。测试会写数据，所以库不是空的就拒绝运行。
@@ -154,25 +154,30 @@ flowchart LR
 
 ## 现状与路线
 
-参考服务端实现的是 **draft 0.2**。这版草案来自作者跨助手的日常使用，不承诺草案间兼容。
+参考服务端实现的是 **draft 0.3**。这版草案来自作者跨助手的日常使用，不承诺草案间兼容。
 
-0.2.8 时，仓库里有规范、兼容性测试和参考实现，下面这些每次推送都由机器检查：
+draft 0.3 新增：授权（Grants，每个助手能读什么、写什么，哪些要用户亲口确认）、读取记录（Uses，只按引用记下读过什么，不存原话）、待办（Tasks，一个单独的待办动作，用户的话让它成为一件事时再升级为 Event）、上下级的强弱，以及实体链接（断定两个实体是同一个，只由用户决定，可以撤回）。
+
+0.3.1 时，仓库里有规范、兼容性测试、参考实现，以及一个只看规范写出来的第二个实现。下面这些每次推送都由机器检查：
 
 | | |
 |---|---|
-| **177** 项自动化测试 | 服务端 57、评测 86、Hermes 插件 34 |
-| **72** 项兼容性检查 | core 43、entities 20、search 3、sync 3、undo 3 |
-| **11** 个安装适配器 | 安装与卸载都有测试；记录了真实会话的只有一个 |
+| **180** 项自动化测试 | 服务端 60、评测 86、Hermes 插件 34 |
+| **89** 项兼容性检查 | core 45、entities 21、authorization 7、trace 4、tasks 3、search 3、sync 3、undo 3 |
+| **2** 个实现通过全部 89 项 | Node 参考服务端，和一个没读过它的代码、只看规范写的 Python 实现 |
+| **1** 次两个实现之间的往返 | 参考服务端导出的库导进 Python 实现，在那边记下新的话，再导回来，一样不少（[测试](../server/test/portability.test.mjs)） |
+| **11** 个安装适配器 | 安装与卸载都有测试；真实会话：Hermes 有记录，DeepSeek Harness 记录了一部分 |
+| **11/11** 项导入检查 | 三个助手的虚构笔记，分两段读：8 件事，没有一件靠笔记里没有的话（[记录](../eval/import/results/2026-11-30-deepseek-flash.md)） |
 
-最后一行是实话：安装哪儿都验证过，真实使用还没验证。[状态页](status.md)逐行列了每个宿主、它的模型看到什么、以及用十分钟怎么验证它。
+安装适配器那一行是实话：安装哪儿都验证过，真实使用还没有。[状态页](status.md)逐行列了每个宿主、它的模型看到什么，以及用十分钟怎么验证它。
 
 接下来：
 
 - 真实会话验证，一次一个宿主，结果记在[状态页](status.md)。
 - `init` 接更多的 Agent，每次几家：下一批是 Antigravity、Devin Desktop 和 Devin CLI、Cline、Kilo Code、Gemini CLI。欢迎为其他 Agent 提 PR：每个 Agent 就是 [server/install.mjs](../server/install.mjs) 里的一个对象。
-- 按客户端分别授权：每个助手能读到什么（§13）。
-- 跨应用认出同一个人（§13）。
-- draft 0.3，从大家反馈的案例出发。
+- 跨应用自动认出同一个人（§13）。
+- 删除或遗忘内容，以及它和读取记录怎么配合（§13）。
+- 多人共有的事情（§13）。
 
 每个版本的变化见[更新记录](../CHANGELOG.md)。
 

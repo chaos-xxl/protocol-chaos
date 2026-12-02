@@ -6,7 +6,7 @@
 </picture>
 
 [![npm](https://img.shields.io/npm/v/protocol-chaos?label=npm)](https://www.npmjs.com/package/protocol-chaos)
-[![Specification](https://img.shields.io/badge/specification-draft%200.2-informational)](PROTOCOL.md)
+[![Specification](https://img.shields.io/badge/specification-draft%200.3-informational)](PROTOCOL.md)
 [![Tests](https://github.com/chaos-xxl/protocol-chaos/actions/workflows/test.yml/badge.svg)](https://github.com/chaos-xxl/protocol-chaos/actions/workflows/test.yml)
 [![License](https://img.shields.io/badge/license-Apache_2.0-blue)](LICENSE)
 
@@ -54,7 +54,7 @@ To connect an assistant by hand instead, add the reference server under the name
 - **Claude Code:**
 
   ```sh
-  claude mcp add --scope user protocol_chaos -- npx -y protocol-chaos@0.2
+  claude mcp add --scope user protocol_chaos -- npx -y protocol-chaos@0.3
   ```
 
 - **Codex**, in `~/.codex/config.toml`:
@@ -62,13 +62,13 @@ To connect an assistant by hand instead, add the reference server under the name
   ```toml
   [mcp_servers.protocol_chaos]
   command = "npx"
-  args = ["-y", "protocol-chaos@0.2"]
+  args = ["-y", "protocol-chaos@0.3"]
   ```
 
 - **Claude Desktop, Cursor, Kiro** and other clients configured in JSON (`claude_desktop_config.json`, `~/.cursor/mcp.json`, `~/.kiro/settings/mcp.json`):
 
   ```json
-  { "mcpServers": { "protocol_chaos": { "command": "npx", "args": ["-y", "protocol-chaos@0.2"] } } }
+  { "mcpServers": { "protocol_chaos": { "command": "npx", "args": ["-y", "protocol-chaos@0.3"] } } }
   ```
 
 
@@ -148,7 +148,7 @@ flowchart LR
 3. Test your server, whatever its language, with no need to clone anything:
 
    ```sh
-   npx -y -p protocol-chaos@0.2 protocol-chaos-conformance --stdio "node my-server.js --data {tmp}"
+   npx -y -p protocol-chaos@0.3 protocol-chaos-conformance --stdio "node my-server.js --data {tmp}"
    ```
 
    `{tmp}` becomes a fresh, empty directory for each server the suite starts. The tests write data, so they refuse to run against a repository that is not empty.
@@ -168,17 +168,18 @@ The reference server implements **draft 0.3**. The draft grew out of the author'
 
 Draft 0.3 adds Grants (what each assistant may read and write, and what needs the user's own words), Uses (a reference-keyed record of what was read, kept without words), Tasks (a single pending action, promoted to an Event when the user's words make it one), parent-link strength, and Links that assert two Entities are the same one, decided only by the user and reversible.
 
-At 0.3.0, the repository holds the specification, conformance tests, the reference implementation and a second implementation written from the specification alone. This much is machine-checked on every push:
+At 0.3.1, the repository holds the specification, conformance tests, the reference implementation and a second implementation written from the specification alone. This much is machine-checked on every push:
 
 | | |
 |---|---|
-| **177** automated tests | 57 server, 86 evaluation, 34 Hermes plugin |
+| **180** automated tests | 60 server, 86 evaluation, 34 Hermes plugin |
 | **89** conformance checks | core 45, entities 21, authorization 7, trace 4, tasks 3, search 3, sync 3, undo 3 |
 | **2** implementations passing all 89 | the Node reference server, and a Python one written without reading it |
-| **11** setup adapters | setup and removal tested for each; a real session recorded for one |
+| **1** round trip between them | a repository exported by the reference server goes into the Python one, takes new words, and comes back whole ([test](server/test/portability.test.mjs)) |
+| **11** setup adapters | setup and removal tested for each; real sessions recorded for Hermes, and in part for DeepSeek Harness |
 | **11 of 11** import checks | invented notes from three assistants, read in two parts: 8 matters, none resting on a word the notes do not say ([run](eval/import/results/2026-11-30-deepseek-flash.md)) |
 
-The last row is the honest one: setup is verified everywhere, real use is not. [The status page](docs/status.md) lists each adapter, what its model is shown, and how to verify it in ten minutes.
+The adapters row is the honest one: setup is verified everywhere, real use is not yet. [The status page](docs/status.md) lists each adapter, what its model is shown, and how to verify it in ten minutes.
 
 Next:
 

@@ -1,6 +1,6 @@
 # Status: what runs, what is verified, what is not
 
-Last updated 2026-11-30, at `protocol-chaos` 0.2.8 (draft 0.2).
+Last updated 2026-12-02, at `protocol-chaos` 0.3.1 (draft 0.3).
 
 This page exists because "supports 11 assistants" and "verified on 11 assistants" are different
 claims, and only the first one is true today. Everything below is derived from the code and the
@@ -11,7 +11,7 @@ test suite in this repository, not from intent.
 | Level | What it checks | Needs the app? |
 |---|---|---|
 | **L1 — setup** | `init` writes the right file or command for this app, and `uninstall` puts it back | No. `server/test/install.test.mjs` |
-| **L2 — protocol** | A server answers the operations of draft 0.2 correctly | No. `conformance/` |
+| **L2 — protocol** | A server answers the operations of draft 0.3 correctly | No. `conformance/` |
 | **L3 — plugin** | The Hermes plugin's own behaviour | No. `integrations/hermes/tests` (Python) |
 | **L4 — real session** | An assistant's model actually reads the directory, records words, and later reads them back | **Yes.** Not automated. |
 
@@ -22,13 +22,13 @@ record of it is the column at the bottom of this page.
 ## Automated today
 
 ```
-server tests        57 tests      npm run test:server
-conformance         72 checks     npm run test:conformance   (core 43, entities 20, search 3, sync 3, undo 3)
-eval                86 tests      npm run test:eval          (85 pass, 1 skipped by design)
+server tests        60 tests      npm run test:server    (one is the round trip between the two implementations)
+conformance         89 checks     npm run test:conformance   (core 45, entities 21, authorization 7, trace 4, tasks 3, search 3, sync 3, undo 3)
+eval                86 tests      npm run test:eval
 Hermes plugin       34 tests      npm run test:hermes
 ```
 
-`npm test` runs all four. The counts above are from 2026-11-30 on Node 24.13.0.
+`npm test` runs all four. The counts above are from 2026-12-02 on Node 24.13.0.
 
 ## The 11 setup adapters
 
@@ -40,7 +40,7 @@ all.
 |---|---|---|---|---|---|
 | Claude Code | `claude mcp add --scope user` | server instructions | **yes** | yes | no |
 | Codex | `~/.codex/config.toml` | standing instructions file | **yes** | yes | no |
-| DeepSeek Harness | its MCP client config | server instructions | **yes** (default; `high` thinking) | yes | no |
+| DeepSeek Harness | its MCP client config | server instructions | **yes** (default; `high` thinking) | yes | partly — 2026-11-17, 0.2.4: a plan recorded, then read back in a new session; a changed constraint not yet tried |
 | Hermes | `~/.hermes/.env` + `hermes config set` + plugin | server instructions | no (the plugin records) | yes | **yes — the author's daily use** |
 | Kiro | `~/.kiro/settings/mcp.json` | global steering file | no | yes | no |
 | Cursor | `~/.cursor/mcp.json` | a skill | no | yes | no |
@@ -57,12 +57,12 @@ Notes:
   cannot organize still gets an organizer if one of those three is connected; if none is, the
   assistant is asked to fold the matter itself in the conversation.
 - Gemini CLI is an import source only; `init` has no adapter for it yet.
-- L1 is covered for all 11. What differs between rows is only L4, and none of it has been
-  recorded except Hermes.
+- L1 is covered for all 11. What differs between rows is only L4: recorded for Hermes, and in
+  part for DeepSeek Harness.
 
 ## What "unverified" means, concretely
 
-For the ten unrecorded rows, this has not been done:
+For the nine rows marked no (and the third step for DeepSeek Harness), this has not been done:
 
 1. An assistant's model was not observed calling `context_pack` before answering about a matter.
 2. An assistant's model was not observed calling `event_note` after the user stated something.
@@ -70,6 +70,15 @@ For the ten unrecorded rows, this has not been done:
 
 Those three are the whole product. Until they are written down for an app, the row is a setup
 adapter, not a supported client.
+
+## Daily use, through a remote server
+
+The author's own repository runs on a server of their own (the Remote level, §9.2). In daily use
+since October 2026, these assistants find the matter a message is about and record the user's
+words on it: Hermes (with the plugin), Codex, Kiro, and Claude Code since 2026-12-01. Their
+connections were set up by hand, not by `init`, and the server there still speaks draft 0.2. So
+this shows how their models work with the server's instructions and tools; it says nothing about
+the files `init` writes (L1 covers those), and it does not replace the checklist below.
 
 ## Verifying one adapter
 
@@ -98,7 +107,7 @@ than a row that was never tried.
 | Number | Place | Why there |
 |---|---|---|
 | 11 setup adapters | README, first screen | It is the reason to install |
-| 177 automated tests, 72 conformance checks | README status section, this page | Proof the thing is built, not sketched |
+| 180 automated tests, 89 conformance checks | README status section, this page | Proof the thing is built, not sketched |
 | Which adapters are verified | **this page** | The README claim stays short; the detail belongs where it can be kept current |
 | Import results (matters found, none invented) | README status section, `eval/import/` | The trust question users actually ask |
 | Every change, per release | [CHANGELOG.md](../CHANGELOG.md) | Already the project's strongest document |
