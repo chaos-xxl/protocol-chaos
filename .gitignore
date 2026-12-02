@@ -8,3 +8,6 @@ __pycache__/
 eval/runs/
 *.local.json
 eval/external/
+
+# 方寸查看器的构建产物（会带上本机私人资产）
+fangcun/viewer/dist/

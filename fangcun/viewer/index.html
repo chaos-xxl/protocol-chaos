@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>方寸</title>
+  <link rel="icon" href="data:," />
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+    body { background: radial-gradient(120% 90% at 50% 38%, #f6f2ec 0%, #ece6dd 55%, #e2dbd0 100%); }
+    canvas { display: block; outline: none; touch-action: none; }
+    #veil { position: fixed; inset: 0; background: inherit; transition: opacity .9s ease; pointer-events: none; }
+    #veil.gone { opacity: 0; }
+  </style>
+</head>
+<body>
+  <div id="veil"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
