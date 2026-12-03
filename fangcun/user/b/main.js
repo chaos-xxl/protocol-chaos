@@ -1,0 +1,170 @@
+// B：three.js（r187，WebGL）实时光照加像素化。和 A 用同一堆积木、同一个镜头和太阳：
+// 显卡按真实光照把场景画在 480×400 上（官方的 RenderPixelatedPass，带法线和深度描边），再整数倍放大。
+// 砖缝、木纹这类图案用 A 的同一套图案函数生成贴图；雪山的雪和岩石按顶点着色。
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RenderPixelatedPass } from 'three/addons/postprocessing/RenderPixelatedPass.js';
+import { BG, MATERIALS, hexToRgb } from '../core/materials.js';
+import { newSample, samplePattern } from '../core/patterns.js';
+import { hashString } from '../core/rng.js';
+import { VIEW, frame } from '../a/render.js';
+import { loadWorld } from '../web/load.js';
+
+const W = 480, H = 400, S = 12, PX = 2;
+const params = new URLSearchParams(location.search);
+const toThree = (x, y, z) => [x, z, -y];
+const clamp = (v) => Math.max(0, Math.min(255, Math.round(v)));
+const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+
+/** 图案 → 一张可以平铺的贴图（在图案自己的面内坐标里，周期 Lu × Lv 米）。 */
+function patternTexture(def, byId) {
+  const p = def.pat;
+  if (!p || ['mask', 'mountain', 'glass'].includes(p.t)) return null;
+  let Lu = 4, Lv = 4;
+  if (['tiles', 'bricks', 'blocks'].includes(p.t)) { Lu = p.w * 4; Lv = p.h * 4; }
+  if (p.t === 'planks') { Lu = p.w * 2; Lv = p.h * 8; }
+  if (p.t === 'rows') { Lu = p.h * 1.7 * 4; Lv = p.h * 4; }
+  if (p.t === 'stripes') { Lu = p.w * 2; Lv = 1; }
+  if (p.t === 'bands') { Lu = 1; Lv = p.h * 4; }
+  const TPU = 24, w = Math.max(8, Math.min(512, Math.round(Lu * TPU))), h = Math.max(8, Math.min(512, Math.round(Lv * TPU)));
+  const horizontal = def.ground || p.t === 'rows' || p.along === 'y';
+  const seed = hashString(def.id) % 9973, s = newSample();
+  const cells = new Uint32Array(w * h), cols = new Array(w * h);
+  const base = hexToRgb(def.c);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const u = ((i + 0.5) / w) * Lu, v = (1 - (j + 0.5) / h) * Lv;
+    if (horizontal) samplePattern(p, seed, u, v, 0, 0, 0, 1, s); else samplePattern(p, seed, u, 0, v, 0, -1, 0, s);
+    const c = s.alt ? hexToRgb(byId.get(s.alt).c) : base, k = 1 + 0.12 * s.off;
+    cells[j * w + i] = s.cell; cols[j * w + i] = [c[0] * k, c[1] * k, c[2] * k, s.grout];
+  }
+  const data = new Uint8Array(w * h * 4);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const n = j * w + i, c = cells[n];
+    let [r, g, b, grout] = cols[n];
+    const edge = c && ((i > 0 && cells[n - 1] && cells[n - 1] !== c) || (j > 0 && cells[n - w] && cells[n - w] !== c));
+    if (edge) { if (grout) [r, g, b] = hexToRgb(byId.get(grout).c); else { r *= 0.72; g *= 0.72; b *= 0.76; } }
+    data.set([clamp(r), clamp(g), clamp(b), 255], n * 4);
+  }
+  const tex = new THREE.DataTexture(data, w, h);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return { tex, Lu, Lv, rows: p.t === 'rows', horizontal };
+}
+
+function maskTexture(def, byId) {
+  const { mask, alt } = def.pat, on = hexToRgb(byId.get(alt).c), off = hexToRgb(def.c);
+  const data = new Uint8Array(mask.w * mask.h * 4);
+  for (let j = 0; j < mask.h; j++) for (let i = 0; i < mask.w; i++) {
+    const c = mask.data[(mask.h - 1 - j) * mask.w + i] ? on : off;
+    data.set([c[0], c[1], c[2], 255], (j * mask.w + i) * 4);
+  }
+  const tex = new THREE.DataTexture(data, mask.w, mask.h);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.needsUpdate = true;
+  return tex;
+}
+
+/** 积木 → 每种材质一个网格。 */
+function toMeshes(scene) {
+  const { pos, nrm, mat, materials, count } = scene;
+  const byId = new Map(Object.entries(MATERIALS));
+  for (const m of materials) byId.set(m.id, m);
+  const groups = materials.map(() => []);
+  for (let t = 0; t < count; t++) groups[mat[t]].push(t);
+  const meshes = [], smp = newSample();
+  materials.forEach((def, mi) => {
+    const tris = groups[mi];
+    if (!tris.length) return;
+    const P = new Float32Array(tris.length * 9), N = new Float32Array(tris.length * 9), UV = new Float32Array(tris.length * 6), C = new Float32Array(tris.length * 9);
+    const tex = def.pat?.t === 'mask' ? null : patternTexture(def, byId);
+    const isMask = def.pat?.t === 'mask', isMountain = def.pat?.t === 'mountain';
+    tris.forEach((t, k) => {
+      let order = [0, 1, 2];
+      const v = order.map((o) => (t * 3 + o) * 3);
+      // 绕向和法线对齐（three 按绕向判断正反面）
+      const a = toThree(pos[v[0]], pos[v[0] + 1], pos[v[0] + 2]), b = toThree(pos[v[1]], pos[v[1] + 1], pos[v[1] + 2]), c = toThree(pos[v[2]], pos[v[2] + 1], pos[v[2] + 2]);
+      const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      const gn = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+      const sn = toThree(nrm[v[0]] + nrm[v[1]] + nrm[v[2]], nrm[v[0] + 1] + nrm[v[1] + 1] + nrm[v[2] + 1], nrm[v[0] + 2] + nrm[v[1] + 2] + nrm[v[2] + 2]);
+      if (gn[0] * sn[0] + gn[1] * sn[1] + gn[2] * sn[2] < 0) order = [0, 2, 1];
+      const fn = [nrm[v[0]] + nrm[v[1]] + nrm[v[2]], nrm[v[0] + 1] + nrm[v[1] + 1] + nrm[v[2] + 1], nrm[v[0] + 2] + nrm[v[1] + 2] + nrm[v[2] + 2]];
+      const ax = Math.abs(fn[0]), ay = Math.abs(fn[1]), az = Math.abs(fn[2]);
+      order.forEach((o, j) => {
+        const i = (t * 3 + o) * 3, x = pos[i], y = pos[i + 1], z = pos[i + 2];
+        const tp = toThree(x, y, z), tn = toThree(nrm[i], nrm[i + 1], nrm[i + 2]);
+        P.set(tp, (k * 3 + j) * 3); N.set(tn, (k * 3 + j) * 3);
+        let u = 0, w = 0;
+        if (isMask) { const p = def.pat; u = ((x - p.o[0]) * p.U[0] + (y - p.o[1]) * p.U[1]) / p.lu; w = (z - p.o[2]) / p.lv; }
+        else if (tex) {
+          if (tex.rows) { const across = ax > ay ? x : y, along = ax > ay ? y : x; u = along / tex.Lu; w = across / tex.Lv; }
+          else if (az >= ax && az >= ay) { [u, w] = def.pat?.along === 'y' ? [y, x] : [x, y]; u /= tex.Lu; w /= tex.Lv; }
+          else if (ax >= ay) { u = y / tex.Lu; w = z / tex.Lv; } else { u = x / tex.Lu; w = z / tex.Lv; }
+        }
+        UV.set([u, w], (k * 3 + j) * 2);
+        if (isMountain) {
+          samplePattern(def.pat, hashString(def.id) % 9973, x, y, z, nrm[i], nrm[i + 1], nrm[i + 2], smp);
+          const c = hexToRgb(byId.get(smp.alt).c), f = 1 + 0.1 * smp.off;
+          C.set([c[0], c[1], c[2]].map((q) => toLinear(Math.min(1, (q / 255) * f))), (k * 3 + j) * 3);
+        }
+      });
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(UV, 2));
+    if (isMountain) g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+    let m;
+    if (def.bg) m = new THREE.ShadowMaterial({ color: 0x3b3366, opacity: 0.2 });
+    else {
+      m = new THREE.MeshStandardMaterial({ color: tex || isMask || isMountain ? 0xffffff : new THREE.Color(def.c), roughness: 0.9, metalness: 0 });
+      if (tex) m.map = tex.tex;
+      if (isMask) m.map = maskTexture(def, byId);
+      if (isMountain) m.vertexColors = true;
+      if (def.emissive) { m.emissive = new THREE.Color(def.c); m.emissiveIntensity = 0.9; m.color = new THREE.Color(def.c).multiplyScalar(0.4); }
+      m.shadowSide = THREE.DoubleSide;
+    }
+    const mesh = new THREE.Mesh(g, m);
+    mesh.castShadow = !def.bg; mesh.receiveShadow = true;
+    meshes.push(mesh);
+  });
+  return meshes;
+}
+
+const t0 = performance.now();
+const { scene: world, occluders, lines } = await loadWorld();
+const tBuild = performance.now();
+const F = frame(world, occluders, W, H, S);
+const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W * PX, H * PX);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = params.get('tone') === 'agx' ? THREE.AgXToneMapping : THREE.NoToneMapping;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(BG);
+for (const m of toMeshes(world)) scene.add(m);
+const target = new THREE.Vector3(...toThree(...F.target));
+const sun = new THREE.DirectionalLight(0xffcf9a, Number(params.get('sun') || 2.4));
+sun.position.copy(target).add(new THREE.Vector3(...toThree(...VIEW.sun)).multiplyScalar(60));
+sun.target.position.copy(target);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 140 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+scene.add(sun, sun.target);
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0xb59a80, Number(params.get('sky') || 1.9)));
+const camera = new THREE.OrthographicCamera(-W / (2 * S), W / (2 * S), H / (2 * S), -H / (2 * S), 0.1, 400);
+const dir = new THREE.Vector3(...toThree(F.ce * Math.SQRT1_2, -F.ce * Math.SQRT1_2, F.se));
+camera.position.copy(target).add(dir.multiplyScalar(150));
+camera.up.set(0, 1, 0);
+camera.lookAt(target);
+const composer = new EffectComposer(renderer);
+composer.setPixelRatio(1);
+composer.setSize(W * PX, H * PX);
+composer.addPass(new RenderPixelatedPass(PX, scene, camera, { normalEdgeStrength: 0.3, depthEdgeStrength: 0.4 }));
+composer.addPass(new OutputPass());
+composer.render();
+renderer.getContext().finish();
+window.__fcB = { ready: true, ms: { build: tBuild - t0, render: performance.now() - tBuild, total: performance.now() - t0 }, triangles: world.count, lines, gl: renderer.getContext().getParameter(renderer.getContext().VERSION) };

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>方寸 · A</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #EFE9E1; }
+  body { display: grid; place-items: center; }
+  canvas { image-rendering: pixelated; width: 960px; height: 800px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="480" height="400"></canvas>
+<script type="module">
+// A 在浏览器里：和 Node 命令行是同一份代码，画进一块 480×400 的画布，按整数倍放大。
+import { loadWorld } from '../web/load.js';
+import { fnv, renderA } from './render.js';
+const t0 = performance.now();
+const { scene, occluders, lines } = await loadWorld();
+const tBuild = performance.now();
+const img = renderA(scene, occluders, { W: 480, H: 400, S: 12 });
+const ctx = document.getElementById('c').getContext('2d');
+const data = ctx.createImageData(480, 400);
+new Uint32Array(data.data.buffer).set(img.pixels);
+ctx.putImageData(data, 0, 0);
+window.__fcA = { ready: true, ms: { build: tBuild - t0, render: img.ms.total, total: performance.now() - t0 }, hash: fnv(img.pixels), triangles: scene.count, lines };
+</script>
+</body>
+</html>
