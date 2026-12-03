@@ -94,8 +94,18 @@ setView(params.get('view') || 'default');
 const maxAniso = renderer.capabilities.getMaxAnisotropy();
 const loader = new GLTFLoader();
 const glowMat = new Map();
+// 透明玻璃（店面、落地窗、露台栏杆）不烘焙：画成淡淡的一层，不挡后面的柔光
+const glassMat = new THREE.MeshBasicMaterial({
+  color: 0xdbe9f3, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide,
+});
 await Promise.all(manifest.parts.map((part) => new Promise((resolve, reject) => {
   loader.load(part.file, (gltf) => {
+    if (part.kind === 'glass') {
+      gltf.scene.traverse((o) => { if (o.isMesh) { o.material = glassMat; o.renderOrder = 2; } });
+      scene.add(gltf.scene);
+      resolve();
+      return;
+    }
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
       const { map, emissiveMap } = o.material;
