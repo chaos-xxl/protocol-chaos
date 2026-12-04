@@ -3,7 +3,7 @@ import { checkItemSource } from '../core/check.js';
 import { svgMask } from '../core/svg.js';
 import { buildWorld, landmarkNames } from '../core/world.js';
 
-export async function loadWorld(base = '/data/') {
+export async function loadWorld(base = '/data/', { layout = 'fused' } = {}) {
   const world = await (await fetch(`${base}world.json`)).json();
   let logo = null;
   const brand = world.regions.flatMap((r) => r.parts.flatMap((p) => p.items || [])).find((it) => it.kind === 'logo_sign')?.brand;
@@ -22,6 +22,6 @@ export async function loadWorld(base = '/data/') {
     if (problems.length) { notes.push(`${name}.js 没通过检查：${problems.join('；')}`); continue; }
     items.set(name, await import(url));
   }
-  const built = buildWorld(world, { logo, items });
+  const built = buildWorld(world, { logo, items, layout });
   return { ...built, lines: [...notes, ...built.lines] };
 }

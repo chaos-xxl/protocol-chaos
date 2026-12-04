@@ -116,6 +116,20 @@ export function samplePattern(pat, seed, x, y, z, nx, ny, nz, out) {
       out.alt = pat.rock;
       return out;
     }
+    case 'terrain': {
+      // 一整片地：由摆放给的函数按位置挑材质（街镇铺地、草、雪、岩石……），再用那种材质自己的图案
+      const id = pat.fn(x, y, z, nx, ny, nz);
+      const def = pat.lookup(id);
+      samplePattern(def.pat, seed + (id.length * 131), x, y, z, nx, ny, nz, out);
+      if (!out.alt) out.alt = id;
+      return out;
+    }
+    case 'falls': {
+      // 瀑布：竖着的水流条纹，偶尔一道白
+      out.off = (rnd(Math.floor(u * 9), 0, plane, seed) - 0.5) * 1.2 + (noise2(u * 3, z * 1.2, seed) - 0.5) * 0.6;
+      if (rnd(Math.floor(u * 9), Math.floor(z * 3), plane, seed + 1) < 0.08) out.off += 1.2;
+      return out;
+    }
     case 'mask': {
       const dx = x - pat.o[0], dy = y - pat.o[1];
       const uu = (dx * pat.U[0] + dy * pat.U[1]) / pat.lu, vv = (z - pat.o[2]) / pat.lv;

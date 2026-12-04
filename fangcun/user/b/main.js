@@ -20,7 +20,7 @@ const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
 /** 图案 → 一张可以平铺的贴图（在图案自己的面内坐标里，周期 Lu × Lv 米）。 */
 function patternTexture(def, byId) {
   const p = def.pat;
-  if (!p || ['mask', 'mountain', 'glass'].includes(p.t)) return null;
+  if (!p || ['mask', 'mountain', 'terrain', 'glass'].includes(p.t)) return null;
   let Lu = 4, Lv = 4;
   if (['tiles', 'bricks', 'blocks'].includes(p.t)) { Lu = p.w * 4; Lv = p.h * 4; }
   if (p.t === 'planks') { Lu = p.w * 2; Lv = p.h * 8; }
@@ -78,7 +78,7 @@ function toMeshes(scene) {
     if (!tris.length) return;
     const P = new Float32Array(tris.length * 9), N = new Float32Array(tris.length * 9), UV = new Float32Array(tris.length * 6), C = new Float32Array(tris.length * 9);
     const tex = def.pat?.t === 'mask' ? null : patternTexture(def, byId);
-    const isMask = def.pat?.t === 'mask', isMountain = def.pat?.t === 'mountain';
+    const isMask = def.pat?.t === 'mask', isMountain = def.pat?.t === 'mountain' || def.pat?.t === 'terrain';
     tris.forEach((t, k) => {
       let order = [0, 1, 2];
       const v = order.map((o) => (t * 3 + o) * 3);
@@ -104,7 +104,7 @@ function toMeshes(scene) {
         UV.set([u, w], (k * 3 + j) * 2);
         if (isMountain) {
           samplePattern(def.pat, hashString(def.id) % 9973, x, y, z, nrm[i], nrm[i + 1], nrm[i + 2], smp);
-          const c = hexToRgb(byId.get(smp.alt).c), f = 1 + 0.1 * smp.off;
+          const c = hexToRgb((byId.get(smp.alt) || def.pat.lookup?.(smp.alt) || def).c), f = 1 + 0.1 * smp.off;
           C.set([c[0], c[1], c[2]].map((q) => toLinear(Math.min(1, (q / 255) * f))), (k * 3 + j) * 3);
         }
       });
@@ -132,7 +132,7 @@ function toMeshes(scene) {
 }
 
 const t0 = performance.now();
-const { scene: world, occluders, lines } = await loadWorld();
+const { scene: world, occluders, lines } = await loadWorld('/data/', { layout: params.get('layout') || 'fused' });
 const tBuild = performance.now();
 const F = frame(world, occluders, W, H, S);
 const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });

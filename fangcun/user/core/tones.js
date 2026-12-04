@@ -25,7 +25,7 @@ function ribbon(b, rand, face, at, a0, a1, z, h, litP) {
   }
 }
 
-function office(b, ctx, part, x0, y0, w, d) {
+export function office(b, ctx, part, x0, y0, w, d) {
   const rand = ctx.rand('office');
   const floors = floorsFor(part.count), gh = 2.3, fh = 2.05, hgt = gh + (floors - 1) * fh, z0 = TILE;
   const x1 = x0 + w, y1 = y0 + d, cx = x0 + w / 2, cy = y0 + d / 2, ins = 0.45;
@@ -81,7 +81,7 @@ function office(b, ctx, part, x0, y0, w, d) {
   return hgt;
 }
 
-function studio(b, ctx, part, x0, y0, w, d) {
+export function studio(b, ctx, part, x0, y0, w, d) {
   const rand = ctx.rand('studio');
   const floors = floorsFor(part.count), gh = 2.25, fh = 1.9, hgt = gh + (floors - 1) * fh, z0 = TILE;
   const x1 = x0 + w, y1 = y0 + d, cx = x0 + w / 2, pier = 0.35;
@@ -154,7 +154,7 @@ function studio(b, ctx, part, x0, y0, w, d) {
   return hgt;
 }
 
-function shop(b, ctx, part, x0, y0, w, d) {
+export function shop(b, ctx, part, x0, y0, w, d) {
   const rand = ctx.rand('kiosk');
   const floors = floorsFor(part.count), gh = 2.1, fh = 1.85, hgt = gh + (floors - 1) * fh, z0 = TILE;
   const x1 = x0 + w, y1 = y0 + d, cx = x0 + w / 2, cy = y0 + d / 2, pier = 0.3;
@@ -248,15 +248,15 @@ export function street(b, ctx, R, region) {
 // ---------------------------------------------------------------- 剖面房间
 
 /** 家：区域后左是一间开口朝镜头的房间（墙在后和左），前和右是一圈露台。物件按种类放在固定的位置。 */
-export function room(b, ctx, R, region) {
+export function room(b, ctx, R, region, { fused = false } = {}) {
   const { x0, x1, y0, y1 } = R, T = TILE;
   const rand = ctx.rand('room');
   const items = new Set(region.parts.flatMap((p) => (p.items || []).map((it) => it.kind)));
   const has = (k) => items.has(k);
   const placed = new Set();
   const put = (kind, fn) => { if (has(kind)) { placed.add(kind); fn(); } };
-  b.object(() => b.box(x0 + g, y0 + g, 0, x1 - g, y1 - g, T, 'deck'));
-  const wallH = 3.6, t = 0.3, rw = 8.6, rd = 8.4, k = 1.35;
+  if (!fused) b.object(() => b.box(x0 + g, y0 + g, 0, x1 - g, y1 - g, T, 'deck'));
+  const wallH = fused ? 3.0 : 3.6, t = 0.3, rw = fused ? 7.8 : 8.6, rd = 8.4, k = 1.35;
   const rx0 = x0 + g, ry1 = y1 - g, rx1 = rx0 + t + rw, ry0 = ry1 - t - rd, ix0 = rx0 + t, iy1 = ry1 - t;
   let fz = T;
   b.object(() => {
@@ -321,25 +321,33 @@ export function room(b, ctx, R, region) {
   for (const [i, [yy, ww, hh]] of [[iy1 - 6.0, 1.1, 1.35], [iy1 - 7.45, 0.85, 1.05]].entries()) {
     b.object(() => b.at(ix0, yy, fz + 1.35 + (i ? 0.15 : 0), { rot: 90 }, () => L.wallArt(b, ww, hh, arts[i])));
   }
-  // 露台
-  for (const [px, py, kind, s] of [[x1 - 1.0, y0 + 1.0, 'monstera', 1.5], [x1 - 1.05, y0 + 6.8, 'bush', 1.6], [rx0 + 2.0, y0 + 1.0, 'flower', 1.4], [x1 - 1.1, iy1 - 1.1, 'snake', 1.5]]) {
-    b.object(() => b.at(px, py, T, () => L.potted(b, kind, s, rand)));
+  if (!fused) {
+    // 露台
+    for (const [px, py, kind, s] of [[x1 - 1.0, y0 + 1.0, 'monstera', 1.5], [x1 - 1.05, y0 + 6.8, 'bush', 1.6], [rx0 + 2.0, y0 + 1.0, 'flower', 1.4], [x1 - 1.1, iy1 - 1.1, 'snake', 1.5]]) {
+      b.object(() => b.at(px, py, T, () => L.potted(b, kind, s, rand)));
+    }
+    b.object(() => b.at(x1 - 1.7, y0 + 3.8, T, { rot: 180 }, () => L.lounger(b)));
+    const railY = y0 + g + 0.2, railX = x1 - g - 0.2;
+    b.object(() => {
+      for (let i = 0; i <= 10; i++) { const px = x0 + 0.4 + (i * (railX - x0 - 0.4)) / 10; b.box(px - 0.03, railY - 0.03, T, px + 0.03, railY + 0.03, T + 0.85, 'metal_dark'); }
+      b.box(x0 + 0.35, railY - 0.035, T + 0.85, railX + 0.05, railY + 0.035, T + 0.9, 'metal_dark');
+      for (let i = 1; i <= 10; i++) { const py = railY + (i * (y1 - 0.4 - railY)) / 10; b.box(railX - 0.03, py - 0.03, T, railX + 0.03, py + 0.03, T + 0.85, 'metal_dark'); }
+      b.box(railX - 0.035, railY, T + 0.85, railX + 0.035, y1 - 0.35, T + 0.9, 'metal_dark');
+    });
+  } else {
+    // 院子：房间前面一条小路的两边种点东西，右边那条留给溪水和池塘
+    for (const [px, py, kind, s] of [[1.2, y0 + 1.1, 'flower', 1.4], [7.6, y0 + 1.2, 'monstera', 1.5], [rx1 - 0.5, iy1 - 1.0, 'snake', 1.4]]) {
+      b.object(() => b.at(px, py, T, () => L.potted(b, kind, s, rand)));
+    }
+    b.object(() => b.at(4.6, y0 + 1.0, T, { rot: 90 }, () => L.lounger(b)));
   }
-  b.object(() => b.at(x1 - 1.7, y0 + 3.8, T, { rot: 180 }, () => L.lounger(b)));
-  const railY = y0 + g + 0.2, railX = x1 - g - 0.2;
-  b.object(() => {
-    for (let i = 0; i <= 10; i++) { const px = x0 + 0.4 + (i * (railX - x0 - 0.4)) / 10; b.box(px - 0.03, railY - 0.03, T, px + 0.03, railY + 0.03, T + 0.85, 'metal_dark'); }
-    b.box(x0 + 0.35, railY - 0.035, T + 0.85, railX + 0.05, railY + 0.035, T + 0.9, 'metal_dark');
-    for (let i = 1; i <= 10; i++) { const py = railY + (i * (y1 - 0.4 - railY)) / 10; b.box(railX - 0.03, py - 0.03, T, railX + 0.03, py + 0.03, T + 0.85, 'metal_dark'); }
-    b.box(railX - 0.035, railY, T + 0.85, railX + 0.035, y1 - 0.35, T + 0.9, 'metal_dark');
-  });
   for (const kind of items) if (!placed.has(kind)) ctx.report(`家：${kind} 在房间里没有位置，先不摆`);
   ctx.report(`家：摆了 ${[...placed].join('、')}`);
 }
 
 // ---------------------------------------------------------------- 雪山
 
-function heightAt(x, y, x0, y0, w, d, peakH) {
+export function heightAt(x, y, x0, y0, w, d, peakH, { shelf: useShelf = true } = {}) {
   const peaks = [[x0 + w * 0.62, y0 + d * 0.86, peakH, w * 0.5], [x0 + w * 0.22, y0 + d * 0.92, peakH * 0.74, w * 0.38], [x0 + w * 0.94, y0 + d * 0.66, peakH * 0.5, w * 0.3]];
   let h = 0;
   for (const [px, py, ph, rad] of peaks) {
@@ -349,6 +357,7 @@ function heightAt(x, y, x0, y0, w, d, peakH) {
   const ridged = 1 - Math.abs(noise2(x * 0.55, y * 0.55, 37) * 2 - 1);
   const detail = noise2(x * 1.6, y * 1.6, 91) * 2 - 1;
   h = h * (0.86 + 0.2 * ridged) + detail * 0.16 * Math.min(1, h / 2);
+  if (!useShelf) return Math.max(0, h);
   let shelf = Math.max(0, Math.min(1, (y - (y0 + 5.8)) / 2));
   shelf = shelf * shelf * (3 - 2 * shelf);
   return Math.max(0, h * shelf);
