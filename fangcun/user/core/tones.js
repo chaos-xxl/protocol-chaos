@@ -179,6 +179,8 @@ export function shop(b, ctx, part, x0, y0, w, d, opts = {}) {
     }
   });
   b.object(() => { b.box(cx - 0.7, y0 + 0.98, z0, cx + 0.7, y0 + 1.52, z0 + 0.95, 'shop_green'); b.box(cx - 0.75, y0 + 0.94, z0 + 0.95, cx + 0.75, y0 + 1.56, z0 + 1.0, 'wood_light'); });
+  // 开咖啡店的那一处：柜台上一台咖啡机
+  if (hasItem(part, 'espresso_machine')) b.object(() => b.at(cx - 0.25, y0 + 1.25, z0 + 1.0, { scale: 1.5 }, () => L.espresso(b)));
   b.object(() => {   // 门头：深绿招牌上一个金色箭头，下面红白条纹雨棚
     b.box(cx - 0.65, y0 - 0.1, z0 + gh - 0.5, cx + 0.65, y0 - 0.03, z0 + gh - 0.06, 'shop_green');
     b.extrude([[-0.4, -0.05], [0.15, -0.05], [0.15, -0.14], [0.42, 0.04], [0.15, 0.22], [0.15, 0.13], [-0.4, 0.13]].map(([u, v]) => [cx + u, z0 + gh - 0.32 + v]), 'y', y0 - 0.13, y0 - 0.1, 'gold');
@@ -191,14 +193,16 @@ export function shop(b, ctx, part, x0, y0, w, d, opts = {}) {
     b.box(cx + w * 0.25 - 0.22, cy + d * 0.2 - 0.22, z0 + hgt + 0.2, cx + w * 0.25 + 0.22, cy + d * 0.2 + 0.22, z0 + hgt + 1.5, 'brick');
     b.box(cx + w * 0.25 - 0.28, cy + d * 0.2 - 0.28, z0 + hgt + 1.5, cx + w * 0.25 + 0.28, cy + d * 0.2 + 0.28, z0 + hgt + 1.58, 'stone_trim');
   });
+  // 窗跟着层高缩（层高 1.85 米时就是原来的 1.05 米高、离楼板 0.4 米）
+  const winH = Math.min(1.05, fh - 0.42), winZ = Math.min(0.4, (fh - winH) * 0.6);
   for (let f = 1; f < floors; f++) {
-    const zf = z0 + gh + (f - 1) * fh + 0.4;
+    const zf = z0 + gh + (f - 1) * fh + winZ;
     for (const [c, u] of [[0, -w * 0.24], [1, w * 0.24]]) b.object(() => b.at(cx + u, y0, zf, () => {
-      L.window(b, 0, 0, 0.85, 1.05, c === 0, { frame: 'white', sill: 'cream' });
+      L.window(b, 0, 0, 0.85, winH, c === 0, { frame: 'white', sill: 'cream' });
       L.flowerBox(b, 0, -0.02, 0.85, rand);
-      for (const s of [-1, 1]) b.box(s * 0.6 - 0.15, -0.06, 0, s * 0.6 + 0.15, -0.02, 1.05, 'shop_green');
+      for (const s of [-1, 1]) b.box(s * 0.6 - 0.15, -0.06, 0, s * 0.6 + 0.15, -0.02, winH, 'shop_green');
     }));
-    b.object(() => b.at(x1, cy, zf, { rot: 90 }, () => L.window(b, 0, 0, 0.8, 1.0, false, { frame: 'white', sill: 'cream' })));
+    b.object(() => b.at(x1, cy, zf, { rot: 90 }, () => L.window(b, 0, 0, 0.8, Math.min(1.0, winH), false, { frame: 'white', sill: 'cream' })));
   }
   b.object(() => b.at(x1, cy + 1.0, z0 + 1.0, { rot: 90 }, () => L.acUnit(b, 0.9)));
   b.object(() => b.at(x1 + 0.55, y0 - 0.6, z0, { rot: -20 }, () => L.aFrame(b)));

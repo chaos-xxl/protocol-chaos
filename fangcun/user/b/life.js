@@ -137,6 +137,27 @@ export function addLife(scene, meshes, world, { hd = false, lights = [] } = {}) 
           f.tail.rotation.y = Math.sin(t * 9 + f.ph) * 0.5;
         }
       });
+    } else if (a.kind === 'fish') {
+      // 海里的小鱼：各绕自己的小圈游，隔着水和剖面看得见
+      const colors = ['#F6C445', '#4FA3E0', '#F08A3C', '#F4EEE6', '#E85D75'], fish = [];
+      (a.paths || []).forEach(([x, y, z, r], i) => {
+        const g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ color: colors[i % colors.length], roughness: 0.5 });
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 5), mat);
+        body.scale.set(2.2, 0.8, 0.9);
+        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.1, 5), mat);
+        tail.rotation.z = Math.PI / 2; tail.position.x = -0.19;
+        g.add(body, tail); scene.add(g);
+        fish.push({ g, tail, c: toThree(x, y, z), r, ph: R(i, 22) * Math.PI * 2, sp: (0.5 + R(i, 23) * 0.4) * (i % 2 ? 1 : -1) });
+      });
+      updates.push((t) => {
+        for (const f of fish) {
+          const ang = f.ph + t * f.sp / Math.max(0.4, f.r);
+          f.g.position.set(f.c[0] + Math.cos(ang) * f.r, f.c[1] + Math.sin(t * 1.3 + f.ph) * 0.04, f.c[2] - Math.sin(ang) * f.r);
+          const s = Math.sign(f.sp);
+          f.g.rotation.y = Math.atan2(Math.cos(ang) * s, -Math.sin(ang) * s);
+          f.tail.rotation.y = Math.sin(t * 11 + f.ph) * 0.6;
+        }
+      });
     } else if (a.kind === 'birds') {
       const n = a.count || 3, [cx, cy, cz] = toThree(...a.at), birds = [];
       const mat = new THREE.MeshStandardMaterial({ color: '#3B3A44', roughness: 0.8, side: THREE.DoubleSide });

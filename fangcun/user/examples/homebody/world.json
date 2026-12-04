@@ -1,0 +1,21 @@
+{
+ "version": 1,
+ "source": {
+  "fictional": true,
+  "note": "虚构的人：日子都在家里，只有住的那一件大事"
+ },
+ "layout": "place",
+ "regions": [
+  {
+   "key": "home",
+   "tone": "room",
+   "count": 16,
+   "parts": [
+    { "key": "renovation", "count": 9, "items": [{ "kind": "window_wall" }, { "kind": "tall_cabinets" }, { "kind": "ceiling_light" }] },
+    { "key": "pets", "count": 5, "items": [{ "kind": "dog" }, { "kind": "cat" }] },
+    { "key": "plants", "count": 2, "items": [] }
+   ]
+  }
+ ],
+ "ground": { "count": 4 }
+}

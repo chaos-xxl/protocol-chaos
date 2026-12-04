@@ -82,7 +82,9 @@ export function samplePattern(pat, seed, x, y, z, nx, ny, nz, out) {
     case 'grass': {
       const fx = Math.floor(x * 10), fy = Math.floor(y * 10);
       out.off = (noise2(x * 1.2, y * 1.2, seed) - 0.5) * 1.3 + (rnd(fx, fy, 0, seed) - 0.5) * 0.75;
-      if (rnd(fx, fy, 1, seed) < 0.007) out.alt = FLOWERS[hash(fx, fy, 2, seed) % 3];
+      // 草里零星几朵花；花毯（pat.flowers 给了）是密的、只用 pat.palette 里的颜色
+      const pal = pat.palette || FLOWERS;
+      if (rnd(fx, fy, 1, seed) < (pat.flowers ?? 0.007)) out.alt = pal[hash(fx, fy, 2, seed) % pal.length];
       return out;
     }
     case 'leaves': {

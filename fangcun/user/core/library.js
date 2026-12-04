@@ -1,6 +1,7 @@
 // 内置物件库：常见的东西我们先做好，用户的模型只写库里没有的（地标、少见的物件）。
 // 每个函数在当前坐标系里画，原点在物件底面中心，正面朝 -y。尺寸参考早先的 Blender 宣传版，
 // 小物件按像素画的习惯放大了一些，免得只剩几个像素。
+import { rng } from './rng.js';
 
 // ---------------------------------------------------------------- 植物
 
@@ -12,7 +13,7 @@ export function tree(b, h = 2.4, spread = 1.0) {
 }
 
 /** 几种树：round 圆冠（默认）、cypress 柏树（细高）、blossom 开花的树、birch 白桦。 */
-export function treeOf(b, kind, h = 2.4, spread = 1.0, rand = Math.random) {
+export function treeOf(b, kind, h = 2.4, spread = 1.0, rand = rng(1)) {
   if (kind === 'cypress') {
     b.cyl(0, 0, 0, 0.08, h * 0.25, 'trunk', { sides: 6 });
     for (let k = 0; k < 4; k++) b.sphere(0, 0, h * (0.35 + k * 0.17), spread * (0.42 - k * 0.07), k % 2 ? 'cypress' : 'leaf_dark', { sz: 1.5, segs: 9, rings: 6 });
@@ -353,4 +354,124 @@ export function lounger(b) {
   b.box(-0.31, -0.9, 0.3, 0.31, 0.45, 0.38, 'lounger');
   b.extrude([[0.4, 0.3], [0.48, 0.3], [0.95, 0.85], [0.87, 0.9]], 'x', -0.31, 0.31, 'lounger');
   for (const [x, y] of [[-0.28, -0.8], [0.28, -0.8], [-0.28, 0.8], [0.28, 0.8]]) b.box(x - 0.03, y - 0.03, 0, x + 0.03, y + 0.03, 0.22, 'wood_dark');
+}
+
+// ---------------------------------------------------------------- 换人时补的物件
+
+/** 棕榈：往 +x 弯的树干（一节节短圆台叠起来），顶上一圈往下耷拉的叶片。lean 是树顶偏出去多少米。 */
+export function palm(b, h = 3.2, rand = rng(1), { lean = 0.5 + rand() * 0.3 } = {}) {
+  const n = 12;
+  for (let k = 0; k < n; k++) {
+    const t = k / n;
+    b.cyl(lean * t * t, 0, h * t, 0.13 - t * 0.04, h / n + 0.04, 'palm_trunk', { r2: 0.13 - (t + 1 / n) * 0.04, sides: 7 });
+  }
+  const top = [lean, 0, h];
+  // 叶片：每片四节，越往外越窄、越往下垂；在 x-z 立面上画侧面，沿 y 拉出宽度，再绕 z 转到各自的方向
+  const fronds = 8;
+  for (let k = 0; k < fronds; k++) {
+    const a = (k / fronds) * 360 + rand() * 25, len = 1.35 + rand() * 0.35, up = k % 2 ? 0.25 : 0.05;
+    b.at(top[0], top[1], top[2], { rot: a }, () => {
+      const seg = 4;
+      for (let j = 0; j < seg; j++) {
+        const t0 = j / seg, t1 = (j + 1) / seg;
+        const x0 = len * t0, x1 = len * t1, z0 = up * t0 * 4 * (1 - t0) - t0 * t0 * 0.95, z1 = up * t1 * 4 * (1 - t1) - t1 * t1 * 0.95;
+        const w = 0.3 * (1 - t0 * 0.75);
+        b.extrude([[x0, z0], [x1 + 0.02, z1], [x1 + 0.02, z1 + 0.05], [x0, z0 + 0.05]], 'y', -w, w, j % 2 ? 'palm' : 'leaf');
+      }
+    });
+  }
+  b.sphere(top[0], 0, top[2] - 0.05, 0.17, 'palm_trunk', { segs: 7, rings: 5 });
+  for (let k = 0; k < 3; k++) b.sphere(top[0] + Math.cos(k * 2.1) * 0.13, Math.sin(k * 2.1) * 0.13, top[2] - 0.2, 0.07, 'wood_dark', { segs: 6, rings: 4 });
+}
+
+export function surfboard(b) {
+  b.extrude([[-0.2, 0], [0.2, 0], [0.24, 1.2], [0.18, 1.7], [0, 1.95], [-0.18, 1.7], [-0.24, 1.2]], 'y', -0.04, 0.04, 'surf');
+  b.box(-0.03, -0.045, 0.1, 0.03, 0.045, 1.8, 'surf_stripe');
+}
+
+export function tent(b) {
+  b.extrude([[-0.9, 0], [0.9, 0], [0, 1.15]], 'y', -0.8, 0.8, 'tent', { cap: 'tent_dark' });
+  b.extrude([[-0.28, 0], [0.28, 0], [0, 0.62]], 'y', -0.82, -0.8, 'black');
+}
+
+export function tripod(b) {
+  for (const [dx, dy] of [[-0.3, -0.2], [0.3, -0.2], [0, 0.32]]) b.extrude([[dx, 0], [dx + 0.04, 0], [0.02, 1.2], [-0.02, 1.2]], dy > 0 ? 'x' : 'y', dy - 0.02, dy + 0.02, 'metal_dark');
+  b.at(0, 0, 1.2, { scale: 1.3 }, () => camera(b));
+}
+
+export function picnic(b, rand) {
+  b.box(-0.8, -0.6, 0, 0.8, 0.6, 0.02, 'red_stripes');
+  b.box(-0.3, -0.2, 0.02, 0.1, 0.1, 0.24, 'wicker');
+  b.cyl(0.4, 0.2, 0.02, 0.1, 0.08, 'ceramic', { sides: 8 });
+  for (let k = 0; k < 3; k++) b.sphere(0.35 + rand() * 0.2, -0.25 + k * 0.1, 0.07, 0.05, ['flower_red', 'flower_yellow', 'leaf'][k], { segs: 6, rings: 4 });
+}
+
+export function mushrooms(b, rand) {
+  for (let k = 0; k < 3; k++) {
+    const x = (rand() - 0.5) * 0.5, y = (rand() - 0.5) * 0.5, h = 0.12 + rand() * 0.12;
+    b.cyl(x, y, 0, 0.03, h, 'white', { sides: 6 });
+    b.sphere(x, y, h, 0.08 + rand() * 0.04, 'mushroom', { sz: 0.6, segs: 8, rings: 4 });
+  }
+}
+
+/** 风车：八角的塔身往上收，深色的帽，正面（-y）四片带格子的帆。 */
+export function windmill(b, h = 3.4) {
+  b.cyl(0, 0, 0, 0.78, h, 'cream', { r2: 0.5, sides: 8, start: 22.5 });
+  b.cyl(0, 0, h - 0.05, 0.58, 0.12, 'wood_dark', { sides: 8, start: 22.5 });
+  b.cyl(0, 0, h + 0.07, 0.56, 0.7, 'roof_grey', { r2: 0.08, sides: 8, start: 22.5 });
+  b.box(-0.24, -0.82, 0, 0.24, -0.7, 0.95, 'wood_dark');                                   // 门
+  for (const z of [1.5, 2.4]) b.box(-0.14, -0.66 + z * 0.075, z, 0.14, -0.6 + z * 0.075, z + 0.36, 'glass_warm');
+  const hub = [0, -0.78, h - 0.15];
+  b.cylY(-0.78, -0.4, 0, h - 0.15, 0.09, 'wood_dark', { sides: 8 });
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2 + 0.35, c = Math.cos(a), s = Math.sin(a);
+    const P = (r, o) => [hub[0] + c * r - s * o, hub[2] + s * r + c * o];
+    b.extrude([P(0, -0.05), P(2.0, -0.05), P(2.0, 0.05), P(0, 0.05)], 'y', hub[1] - 0.06, hub[1] - 0.01, 'wood_dark');   // 帆杆
+    b.extrude([P(0.4, 0.06), P(2.0, 0.06), P(2.0, 0.46), P(0.4, 0.38)], 'y', hub[1] - 0.04, hub[1] - 0.02, 'sail');      // 帆布
+    for (const r of [0.8, 1.2, 1.6]) b.extrude([P(r, 0.06), P(r + 0.04, 0.06), P(r + 0.04, 0.44), P(r, 0.43)], 'y', hub[1] - 0.06, hub[1] - 0.03, 'wood_dark');
+  }
+}
+
+export function cat(b, coat = 'cat_orange') {
+  b.sphere(0, 0, 0.14, 0.2, coat, { sx: 1.4, sy: 0.8, sz: 0.7, segs: 10, rings: 6 });
+  b.sphere(0.27, 0, 0.24, 0.12, coat, { segs: 9, rings: 6 });
+  for (const s of [-1, 1]) b.cyl(0.27, 0.07 * s, 0.32, 0.04, 0.08, coat, { r2: 0.005, sides: 5 });
+  for (const s of [-1, 1]) b.sphere(0.36, 0.045 * s, 0.26, 0.018, 'black', { segs: 5, rings: 3 });
+  for (let k = 0; k < 5; k++) b.sphere(-0.28 - k * 0.04, 0.05 + k * 0.05, 0.08 + k * 0.035, 0.04, coat, { segs: 6, rings: 4 });
+}
+
+export function crib(b) {
+  b.box(-0.7, -0.4, 0.3, 0.7, 0.4, 0.38, 'crib');
+  b.box(-0.6, -0.32, 0.38, 0.6, 0.32, 0.46, 'white');
+  for (const [x, y] of [[-0.7, -0.4], [0.7, -0.4], [-0.7, 0.4], [0.7, 0.4]]) b.box(x - 0.04, y - 0.04, 0, x + 0.04, y + 0.04, 0.95, 'crib');
+  for (let k = 0; k <= 8; k++) { const x = -0.7 + k * 0.175; b.box(x - 0.015, -0.42, 0.38, x + 0.015, -0.38, 0.9, 'crib'); b.box(x - 0.015, 0.38, 0.38, x + 0.015, 0.42, 0.9, 'crib'); }
+  b.box(-0.72, -0.42, 0.88, 0.72, -0.38, 0.93, 'crib'); b.box(-0.72, 0.38, 0.88, 0.72, 0.42, 0.93, 'crib');
+  b.sphere(0.3, 0, 0.55, 0.12, 'toy_yellow', { segs: 8, rings: 5 });
+}
+
+export function toys(b) {
+  b.box(-0.2, -0.2, 0, 0.0, 0.0, 0.2, 'toy_red');
+  b.box(0.05, -0.15, 0, 0.25, 0.05, 0.2, 'toy_blue');
+  b.box(-0.07, -0.1, 0.2, 0.13, 0.1, 0.4, 'toy_yellow');
+  b.sphere(0.35, 0.25, 0.12, 0.12, 'toy_blue', { segs: 8, rings: 5 });
+}
+
+export function stroller(b) {
+  for (const x of [-0.3, 0.3]) for (const y of [-0.25, 0.25]) b.cylY(y - 0.03, y + 0.03, x, 0.12, 0.12, 'black', { sides: 10 });
+  b.box(-0.35, -0.28, 0.25, 0.35, 0.28, 0.65, 'toy_blue');
+  b.extrude([[-0.35, 0.65], [0.1, 0.65], [-0.2, 1.0], [-0.35, 0.95]], 'y', -0.28, 0.28, 'shop_green');
+  b.box(0.35, -0.02, 0.6, 0.6, 0.02, 0.64, 'metal_dark'); b.box(0.56, -0.25, 0.6, 0.6, 0.25, 1.0, 'metal_dark');
+}
+
+export function guitar(b) {
+  b.sphere(0, 0, 0.32, 0.22, 'guitar', { sy: 0.35, segs: 10, rings: 6 });
+  b.sphere(0, 0, 0.6, 0.17, 'guitar', { sy: 0.35, segs: 10, rings: 6 });
+  b.box(-0.03, -0.03, 0.7, 0.03, 0.03, 1.2, 'wood_dark');
+  b.cylY(-0.09, -0.07, 0, 0.42, 0.06, 'black', { sides: 10 });
+}
+
+export function laptop(b) {
+  b.box(-0.22, -0.15, 0, 0.22, 0.15, 0.02, 'metal_light');
+  b.extrude([[-0.15, 0.02], [-0.13, 0.02], [0.17, 0.3], [0.15, 0.3]], 'x', -0.22, 0.22, 'metal_light');
+  b.extrude([[-0.12, 0.05], [-0.115, 0.05], [0.15, 0.28], [0.145, 0.28]], 'x', -0.2, 0.2, 'screen');
 }

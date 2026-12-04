@@ -2,14 +2,15 @@
 
 本地分支 `fangcun`，不推送。目标和两条路的实测结果见工作区文档 58 号，决策 D-221。
 
-用户版不装 Blender、不配 API：摆放由程序定，格子里的东西常见的来自内置物件库，少见的（地标等）由用户的代码模型照 `ITEMS.md` 现写。同一份场景有两种画法，正在比：
+用户版不装 Blender、不配 API：摆放由程序定，格子里的东西常见的来自内置物件库，少见的（地标等）由用户的代码模型照 `ITEMS.md` 现写。同一份场景有两种画法，用户的是 B（D-222）：
 
-- **A**（`a/`）：普通 JavaScript 逐像素画，不依赖任何库，Node 里不开浏览器就能出 PNG。
-- **B**（`b/`）：three.js r187（WebGL2）实时光照，官方 RenderPixelatedPass 像素化。
+- **B**（`b/`）：three.js r187（WebGL2）实时光照，带动态；默认按屏幕分辨率画，`?px=1` 是像素画。
+- **A**（`a/`）：普通 JavaScript 逐像素画，不依赖任何库，Node 里不开浏览器就能出 PNG，用来检查模型写的物件。
 
 ## 目录
 
-- `core/`：两条路共用。`world.js` 摆放和入口，`tones.js` 三种调性（街角、剖面房间、雪山），`library.js` 内置物件，`geom.js` 积木，`materials.js` 调色板，`patterns.js` 表面图案，`svg.js` 标志转格子，`check.js` 物件文件的检查，`rules.js` 世界规则里的常数。
+- `core/`：两条路共用。`world.js` 入口，`plan.js` 定每件大事放在这个地方的哪一部分，`place/` 按部分去画（0.2 的默认摆放，规则见 `COMPOSE.md`），`tones.js` 楼和 0.1 的切块摆放，`fuse.js` 0.2 第一稿，`library.js` 内置物件，`geom.js` 积木，`materials.js` 调色板，`patterns.js` 表面图案，`svg.js` 标志转格子，`check.js` 物件文件的检查，`rules.js` 世界规则里的常数。
+- `examples/`：虚构的人（只有虚构的数据），换人时验证规则用。每人一份 `world.json`，用到的地标物件在 `user/items/` 下。
 - `a/`：A 的画法（`render.js`）、PNG 编码、命令行、浏览器页面。
 - `b/`：B 的页面。
 - `web/load.js`：浏览器里读私人数据。
@@ -28,6 +29,8 @@ node fangcun/user/serve.mjs
 ```
 
 第一条把整个世界画成 `~/.protocol-chaos/fangcun/user/a.png`（另有 2 倍、3 倍）。第四条起服务后打开 http://127.0.0.1:5176/a/ 和 http://127.0.0.1:5176/b/ 。B 用宣传版查看器装好的 three（`fangcun/viewer/node_modules/three`）。
+
+虚构的人：B 加 `?world=<名字>`（比如 http://127.0.0.1:5176/b/?world=student ），A 用 `node fangcun/user/a/cli.mjs --world fangcun/user/examples/student/world.json --items fangcun/user/examples/student/user/items --out <目录>`。
 
 ## 许可
 

@@ -1,0 +1,78 @@
+{
+ "version": 1,
+ "source": {
+  "fictional": true,
+  "note": "虚构的人：开咖啡店的人，没有住的那件大事，两件户外的"
+ },
+ "layout": "place",
+ "regions": [
+  {
+   "key": "cafe",
+   "tone": "street",
+   "count": 25,
+   "parts": [
+    {
+     "key": "shop",
+     "count": 15,
+     "items": [
+      {
+       "kind": "espresso_machine"
+      }
+     ]
+    },
+    {
+     "key": "roasting",
+     "count": 7,
+     "items": []
+    },
+    {
+     "key": "delivery",
+     "count": 3,
+     "items": [
+      {
+       "kind": "bike"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "seaside",
+   "tone": "beach",
+   "count": 6,
+   "parts": [
+    {
+     "key": "surf",
+     "count": 6,
+     "items": [
+      {
+       "kind": "surfboard"
+      },
+      {
+       "kind": "umbrella"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "hiking",
+   "tone": "forest",
+   "count": 5,
+   "parts": [
+    {
+     "key": "trails",
+     "count": 5,
+     "items": [
+      {
+       "kind": "dog"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "ground": {
+  "count": 5
+ }
+}

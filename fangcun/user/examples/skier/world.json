@@ -1,0 +1,63 @@
+{
+ "version": 1,
+ "source": {
+  "fictional": true,
+  "note": "虚构的人：两件都是户外的大事，抢同一座山"
+ },
+ "layout": "place",
+ "regions": [
+  {
+   "key": "skiing",
+   "tone": "snow_mountain",
+   "count": 14,
+   "parts": [
+    {
+     "key": "resorts",
+     "count": 10,
+     "items": [
+      {
+       "kind": "ski_mountain"
+      },
+      {
+       "kind": "landmark",
+       "name": "torii_gate"
+      }
+     ]
+    },
+    {
+     "key": "gear",
+     "count": 4,
+     "items": []
+    }
+   ]
+  },
+  {
+   "key": "hiking",
+   "tone": "forest",
+   "count": 10,
+   "parts": [
+    {
+     "key": "national_parks",
+     "count": 7,
+     "items": [
+      {
+       "kind": "tent"
+      }
+     ]
+    },
+    {
+     "key": "birding",
+     "count": 3,
+     "items": [
+      {
+       "kind": "tripod"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "ground": {
+  "count": 5
+ }
+}

@@ -41,22 +41,28 @@ export function makeContext(b, seed, { logo = null, items = new Map() }, lines) 
   return ctx;
 }
 
-/** 底座：五层土，两个看得见的侧面嵌一些石子。 */
-export function plinth(b, ctx) {
+/** 底座最上面两层土的总厚度：有海的时候这两层不画，由地面的剖面接上，海水就能一直剖到这个深度。 */
+export const TOP_LAYERS = 1.25;
+/**
+ * 底座：五层土，两个看得见的侧面嵌一些石子。
+ * skipTop：不画最上面两层（有海时由地面的剖面接上）；skipPebble(side, u, z)：这颗石子不画（海的剖面里）。
+ */
+export function plinth(b, ctx, { skipTop = false, skipPebble = null } = {}) {
   b.object(() => {
     const layers = [[0.35, 'soil_top', 0], [0.9, 'soil_b', 0.02], [0.7, 'soil_a', 0], [0.9, 'soil_c', 0.03], [0.75, 'rock', 0.01]];
     let z = 0;
-    for (const [t, m, grow] of layers) {
+    layers.forEach(([t, m, grow], i) => {
       const h = SIDE / 2 + grow / 2;
-      b.box(-h, -h, z - t, h, h, z, m);
+      if (!(skipTop && i < 2)) b.box(-h, -h, z - t, h, h, z, m);
       z -= t;
-    }
+    });
   });
   const rp = ctx.rand('pebbles');
   b.object(() => {
     for (const side of ['front', 'right']) for (let k = 0; k < 26; k++) {
       const u = -SIDE / 2 + 0.8 + rp() * (SIDE - 1.6), zz = -BASE + 0.3 + rp() * (BASE - 0.8), r = 0.12 + rp() * 0.2;
       const m = k % 3 ? 'rock' : 'soil_top';
+      if (skipPebble?.(side, u, zz + r)) continue;
       if (side === 'front') b.sphere(u, -SIDE / 2 - 0.02, zz, r, m, { sx: 1.2, sy: 0.5, sz: 0.8, segs: 8, rings: 5 });
       else b.sphere(SIDE / 2 + 0.02, u, zz, r, m, { sx: 0.5, sy: 1.2, sz: 0.8, segs: 8, rings: 5 });
     }

@@ -1,0 +1,60 @@
+{
+ "version": 1,
+ "source": {
+  "fictional": true,
+  "note": "虚构的人：跑马拉松的人，没有盖楼的、也没有住的那件大事"
+ },
+ "layout": "place",
+ "regions": [
+  {
+   "key": "running",
+   "tone": "meadow",
+   "count": 20,
+   "parts": [
+    {
+     "key": "training",
+     "count": 14,
+     "items": [
+      {
+       "kind": "picnic"
+      }
+     ]
+    },
+    {
+     "key": "races",
+     "count": 6,
+     "items": []
+    }
+   ]
+  },
+  {
+   "key": "race_trips",
+   "tone": "snow_mountain",
+   "count": 8,
+   "parts": [
+    {
+     "key": "abroad",
+     "count": 5,
+     "items": [
+      {
+       "kind": "landmark",
+       "name": "torii_gate"
+      },
+      {
+       "kind": "landmark",
+       "name": "tower_bridge"
+      }
+     ]
+    },
+    {
+     "key": "trail",
+     "count": 3,
+     "items": []
+    }
+   ]
+  }
+ ],
+ "ground": {
+  "count": 4
+ }
+}

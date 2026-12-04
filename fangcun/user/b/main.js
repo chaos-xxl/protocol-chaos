@@ -124,7 +124,7 @@ function toMeshes(scene) {
       if (isMask) m.map = maskTexture(def, byId);
       if (isMountain) m.vertexColors = true;
       if (def.emissive) { m.emissive = new THREE.Color(def.c); m.emissiveIntensity = 0.9; m.color = new THREE.Color(def.c).multiplyScalar(0.4); }
-      if (def.water) { m.transparent = true; m.opacity = def.id === 'waterfall' ? 0.82 : 0.72; m.depthWrite = false; m.roughness = 0.25; }
+      if (def.water) { m.transparent = true; m.opacity = def.opacity ?? (def.id === 'waterfall' ? 0.82 : 0.72); m.depthWrite = false; m.roughness = 0.25; }
       m.shadowSide = THREE.DoubleSide;
     }
     const mesh = new THREE.Mesh(g, m);
@@ -137,7 +137,10 @@ function toMeshes(scene) {
 }
 
 const t0 = performance.now();
-const { scene: world, occluders, lines } = await loadWorld('/data/', { layout: params.get('layout') || 'place' });
+// ?world=<名字>：画仓库里 examples/<名字>/ 下的虚构的人（换人时验证规则用），不给就画本机的私人数据
+const who = params.get('world');
+const base = who && /^[a-z0-9_-]+$/.test(who) ? `/examples/${who}/` : '/data/';
+const { scene: world, occluders, lines } = await loadWorld(base, { layout: params.get('layout') || 'place' });
 const tBuild = performance.now();
 const F = frame(world, occluders, W, H, S);
 const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });

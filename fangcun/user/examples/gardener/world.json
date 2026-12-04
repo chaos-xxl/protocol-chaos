@@ -1,0 +1,38 @@
+{
+ "version": 1,
+ "source": {
+  "fictional": true,
+  "note": "虚构的人：退休了，只有一件大事"
+ },
+ "layout": "place",
+ "regions": [
+  {
+   "key": "garden",
+   "tone": "meadow",
+   "count": 12,
+   "parts": [
+    {
+     "key": "flowers",
+     "count": 8,
+     "items": [
+      {
+       "kind": "windmill"
+      }
+     ]
+    },
+    {
+     "key": "vegetables",
+     "count": 4,
+     "items": [
+      {
+       "kind": "picnic"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "ground": {
+  "count": 3
+ }
+}
