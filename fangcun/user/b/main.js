@@ -11,6 +11,7 @@ import { newSample, samplePattern } from '../core/patterns.js';
 import { hashString } from '../core/rng.js';
 import { VIEW, frame } from '../a/render.js';
 import { loadWorld } from '../web/load.js';
+import { addLife } from './life.js';
 
 const W = 480, H = 400, S = 12, PX = 2;
 const params = new URLSearchParams(location.search);
@@ -127,6 +128,7 @@ function toMeshes(scene) {
       m.shadowSide = THREE.DoubleSide;
     }
     const mesh = new THREE.Mesh(g, m);
+    mesh.userData.def = def;
     mesh.castShadow = !def.bg && !def.water; mesh.receiveShadow = true;
     if (def.water) mesh.renderOrder = 2;
     meshes.push(mesh);
@@ -147,7 +149,8 @@ renderer.toneMapping = params.get('tone') === 'agx' ? THREE.AgXToneMapping : THR
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(BG);
-for (const m of toMeshes(world)) scene.add(m);
+const meshes = toMeshes(world);
+for (const m of meshes) scene.add(m);
 const target = new THREE.Vector3(...toThree(...F.target));
 const sun = new THREE.DirectionalLight(0xffcf9a, Number(params.get('sun') || 2.4));
 sun.position.copy(target).add(new THREE.Vector3(...toThree(...VIEW.sun)).multiplyScalar(60));
@@ -158,23 +161,41 @@ Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, n
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
 scene.add(sun, sun.target);
 scene.add(new THREE.HemisphereLight(0xdfe8ff, 0xb59a80, Number(params.get('sky') || 1.9)));
+const lamps = [];
 for (const l of world.lights || []) {
   const p = new THREE.PointLight(l.color, l.intensity * Number(params.get('lamps') || 2.2), l.distance, 1.6);
   p.position.set(...toThree(...l.p));
-  scene.add(p);
+  scene.add(p); lamps.push(p);
 }
 const camera = new THREE.OrthographicCamera(-W / (2 * S), W / (2 * S), H / (2 * S), -H / (2 * S), 0.1, 400);
 const dir = new THREE.Vector3(...toThree(F.ce * Math.SQRT1_2, -F.ce * Math.SQRT1_2, F.se));
 camera.position.copy(target).add(dir.multiplyScalar(150));
 camera.up.set(0, 1, 0);
 camera.lookAt(target);
-// ?hd=1：不像素化，按画布的分辨率画，4 倍多重采样抗锯齿
-const HD = params.get('hd') === '1';
-const composer = HD ? new EffectComposer(renderer, new THREE.WebGLRenderTarget(W * PX, H * PX, { samples: 4, type: THREE.HalfFloatType })) : new EffectComposer(renderer);
-composer.setPixelRatio(1);
+// 默认不像素化：按屏幕分辨率画（视网膜屏最多两倍），4 倍多重采样抗锯齿。?px=1 改回像素画
+const HD = params.get('px') !== '1';
+if (HD) { renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(W * PX, H * PX); }
+const dpr = renderer.getPixelRatio();
+const composer = HD ? new EffectComposer(renderer, new THREE.WebGLRenderTarget(W * PX * dpr, H * PX * dpr, { samples: 4, type: THREE.HalfFloatType })) : new EffectComposer(renderer);
+composer.setPixelRatio(dpr);
 composer.setSize(W * PX, H * PX);
 composer.addPass(HD ? new RenderPass(scene, camera) : new RenderPixelatedPass(PX, scene, camera, { normalEdgeStrength: 0.3, depthEdgeStrength: 0.4 }));
 composer.addPass(new OutputPass());
+// 动态：?still=1 不动（截图、分享卡用），?t= 从某个时刻开始
+const update = addLife(scene, meshes, world, { hd: HD, lights: lamps });
+const tStart = Number(params.get('t') || 0);
+update(tStart, 0);
 composer.render();
 renderer.getContext().finish();
+if (params.get('still') !== '1') {
+  const t0 = performance.now();
+  let last = t0;
+  const loop = (now) => {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    update(tStart + (now - t0) / 1000, dt);
+    composer.render();
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
 window.__fcB = { ready: true, ms: { build: tBuild - t0, render: performance.now() - tBuild, total: performance.now() - t0 }, triangles: world.count, lines, gl: renderer.getContext().getParameter(renderer.getContext().VERSION) };

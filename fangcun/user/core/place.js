@@ -199,10 +199,11 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
   const rand = ctx.rand('place');
 
   // ---------------------------------------------------------------- 尺寸
-  const U = 2.8, zt = T + U;                       // 高台顶
+  const U = 2.6, zt = T + U;                       // 高台顶
+  const OG = 1.7, OF = 1.25;                       // 高台上的楼：首层高、每层高（压矮，免得压住整个画面）
   const room = { x0: -6.6, x1: 1.6, y0: -0.2, y1: 4.8, zf: T + 0.1, zc: zt - 0.32 };
   const peakPart = nature ? byCount(nature.parts).find((p) => has(p, 'ski_mountain')) || nature.parts[0] : null;
-  const peakH = peakPart ? 4.5 + floorsFor(peakPart.count) : 4;
+  const peakH = peakPart ? 6.0 + floorsFor(peakPart.count) : 4;
   const ledges = [   // 山上的平台：一个高、一个低
     { x: 7.4, y: 7.3, w: 3.8, d: 2.4, h: 2.4, slot: { w: 3.6, d: 2.2 } },
     { x: 5.0, y: 3.6, w: 3.4, d: 2.8, h: 1.0, slot: { w: 3.2, d: 2.6 } },
@@ -215,7 +216,7 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
   // ---------------------------------------------------------------- 地面：一张高度场，山、溪床、池塘都在上面
   const hill = (x, y) => {
     const g = (cx, cy, h, r) => h * Math.exp(-(((x - cx) ** 2 + (y - cy) ** 2) / (r * r)) * 1.6);
-    let h = Math.max(g(9.2, 9.6, peakH, 3.3), g(6.4, 10.6, peakH * 0.66, 2.8), g(10.8, 6.0, peakH * 0.36, 2.2), g(4.4, 11.0, peakH * 0.45, 2.4));
+    let h = Math.max(g(9.4, 9.8, peakH, 3.0), g(6.6, 10.8, peakH * 0.62, 2.6), g(10.8, 6.0, peakH * 0.32, 2.2), g(4.4, 11.0, peakH * 0.42, 2.4));
     h += (noise2(x * 0.7, y * 0.7, seed + 3) - 0.5) * 0.5 * smooth(0.5, 2, h);
     // 山只在右后：往左、往前收；贴着右侧的那一段压低，免得切出一面土墙
     h *= smooth(2.6, 5.0, x) * smooth(0.0, 3.6, y);
@@ -253,7 +254,7 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
     const hz = z - T, [dc] = polyDist(x, y, creek), pr = Math.hypot((x - pond.x) / pond.rx, (y - pond.y) / pond.ry);
     if (pr < 1.0 || dc < 0.28) return 'mrock';
     if (pr < 1.12 || dc < 0.42) return 'sand';
-    if (hz > peakH * 0.55 + (noise2(x * 0.8, y * 0.8, seed) - 0.5) * 0.8) return 'mountain_scene';
+    if (hz > peakH * 0.42 + (noise2(x * 0.8, y * 0.8, seed) - 0.5) * 0.9) return 'mountain_scene';
     if (nz < 0.75) return 'mrock';
     return noise2(x * 0.6, y * 0.6, seed + 11) > 0.7 ? 'leaf_light_ground' : 'grass';
   };
@@ -267,21 +268,21 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
   const zAt = (x, y) => T + heightFn(x, y);
 
   // ---------------------------------------------------------------- 高台：后左一整块，正面嵌着家；台面是铺地
-  const terrace = [[-11.9, -0.2], [room.x0, -0.2], [room.x0, room.y1], [room.x1, room.y1], [room.x1, -0.2], [2.9, -0.2], [2.9, 3.8], [3.4, 6.2], [3.1, 11.9], [-11.9, 11.9]];
+  const terrace = [[-11.9, -0.2], [room.x0, -0.2], [room.x0, room.y1], [room.x1, room.y1], [room.x1, 1.4], [2.9, 1.4], [2.9, 3.8], [3.4, 6.2], [3.1, 11.9], [-11.9, 11.9]];
   b.object(() => {
     b.extrude(terrace, 'z', 0, zt, 'stone_wall', { side: 'stone_wall', cap: 'grass' });
     b.box(room.x0, room.y0, room.zc, room.x1, room.y1, zt, 'stone_wall');
     b.box(room.x0, room.y0, zt - 0.01, room.x1, room.y1, zt + 0.02, 'grass');
     // 台面是草地，楼前一条铺地的街，接到台阶口和去山上的木桥
-    b.box(-11.4, 3.3, zt, 0.4, 4.5, zt + 0.05, 'paving_plaza');
-    b.box(-7.8, -0.2, zt, -6.6, 3.3, zt + 0.05, 'paving_plaza');
-    b.box(-0.8, 4.5, zt, 0.4, 7.9, zt + 0.05, 'paving_plaza');
+    b.box(-11.4, 3.9, zt, 0.4, 5.1, zt + 0.05, 'paving_plaza');
+    b.box(-7.8, -0.2, zt, -6.6, 3.9, zt + 0.05, 'paving_plaza');
+    b.box(-0.8, 5.1, zt, 0.4, 7.9, zt + 0.05, 'paving_plaza');
     b.box(0.4, 7.0, zt, 2.9, 7.9, zt + 0.05, 'paving_plaza');
   });
   // 楼：挨着站在高台上，楼层矮一点
   const lots = [
-    (p) => office(b, ctx, p, -11.2, 4.6, 5.8, 6.2, { gh: 1.8, fh: 1.35 }),
-    (p) => studio(b, ctx, p, -5.1, 6.4, 4.0, 4.9, { gh: 1.8, fh: 1.35 }),
+    (p) => office(b, ctx, p, -11.2, 5.2, 5.8, 5.8, { gh: OG, fh: OF }),
+    (p) => studio(b, ctx, p, -5.1, 6.9, 4.0, 4.5, { gh: OG, fh: OF }),
     (p) => shop(b, ctx, p, -11.6, -3.8, 3.6, 3.55),
   ];
   if (built) byCount(built.parts).slice(0, 3).forEach((p, i) => {
@@ -293,16 +294,36 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
   const stairX = -7.2;
   b.object(() => {
     railing(b, -11.8, -0.12, stairX - 0.6, -0.12, zt);
-    railing(b, stairX + 0.55, -0.12, 2.85, -0.12, zt);
-    railing(b, 2.85, -0.12, 2.85, 3.7, zt);
+    railing(b, stairX + 0.55, -0.12, room.x1, -0.12, zt);
+    railing(b, room.x1 + 0.05, 1.48, 2.85, 1.48, zt);
+    railing(b, 2.85, 1.48, 2.85, 3.7, zt);
   });
   b.object(() => {
     vineRow(b, -11.6, -0.25, stairX - 0.7, -0.25, zt + 0.05, rand, { max: 2.2 });
-    vineRow(b, stairX + 0.7, -0.25, 2.8, -0.25, zt + 0.05, rand, { min: 0.3, max: 0.9, every: 0.35 });
-    vineRow(b, 3.0, 0.0, 3.0, 3.6, zt + 0.05, rand, { out: [1, 0], max: 2.4 });
+    vineRow(b, stairX + 0.7, -0.25, room.x1, -0.25, zt + 0.05, rand, { min: 0.3, max: 0.9, every: 0.35 });
+    vineRow(b, 1.7, 1.35, 2.8, 1.35, zt + 0.05, rand, { max: 1.0 });
+    vineRow(b, 3.0, 1.6, 3.0, 3.6, zt + 0.05, rand, { out: [1, 0], max: 1.2, skip: (x, y) => Math.abs(y - 2.6) < 0.7 });
   });
   b.object(() => stairs(b, stairX, -4.4, -0.2, T, zt, 1.1));
-  for (const [x, y] of [[-9.0, 3.0], [-1.4, 3.0]]) b.object(() => b.at(x, y, zt, () => L.streetLamp(b, 2.4)));
+  // 右前角矮一级的花台：一棵开花的树
+  b.object(() => {
+    b.box(room.x1 + 0.12, -0.1, 0, 2.85, 1.35, T + 1.3, 'stone_wall');
+    b.box(room.x1 + 0.12, -0.1, T + 1.3, 2.85, 1.35, T + 1.36, 'grass');
+    b.at(2.3, 0.6, T + 1.36, () => L.treeOf(b, 'blossom', 2.2, 0.85, rand));
+    L.bush(b, 0.3, 4, rand);
+  });
+  // 右侧墙上一道拱门：木门、石拱、门上一盏灯
+  b.object(() => {
+    const y = 2.6, w = 1.0, h = 1.75, zb = T, xr = 2.9;
+    const arch = [];
+    for (let k = 0; k <= 10; k++) { const a = Math.PI * (k / 10); arch.push([y + Math.cos(a) * (w / 2 + 0.16), zb + h - w / 2 + Math.sin(a) * (w / 2 + 0.16)]); }
+    b.extrude([[y + w / 2 + 0.16, zb], ...arch, [y - w / 2 - 0.16, zb], [y - w / 2, zb], ...arch.map(([u, v]) => [y + (u - y) * (w / 2) / (w / 2 + 0.16), zb + h - w / 2 + (v - (zb + h - w / 2)) * (w / 2) / (w / 2 + 0.16)]).reverse(), [y + w / 2, zb]], 'x', xr, xr + 0.12, 'stp_col');
+    b.box(xr, y - w / 2, zb, xr + 0.04, y + w / 2, zb + h - w / 2, 'wood_dark');
+    b.extrude(arch.slice(0, 11).map(([u, v]) => [y + (u - y) * (w / 2) / (w / 2 + 0.16), zb + h - w / 2 + (v - (zb + h - w / 2)) * (w / 2) / (w / 2 + 0.16)]), 'x', xr, xr + 0.04, 'wood_dark');
+    b.box(xr, y - 0.12, zb + h + 0.15, xr + 0.2, y + 0.12, zb + h + 0.4, 'paper_lamp');
+    b.light(xr + 0.4, y, zb + h + 0.3, '#FFC07A', 0.8, 2.4);
+  });
+  for (const [x, y] of [[-9.0, 3.6], [-1.4, 3.6]]) b.object(() => b.at(x, y, zt, () => L.streetLamp(b, 2.4)));
   // 台面上的园子：几棵树、花架、桌椅、盆栽，铺地之外都是草
   for (const [x, y, h, s] of [[-10.4, 1.4, 2.3, 0.95], [-4.6, 2.0, 2.0, 0.85], [1.9, 5.4, 2.2, 0.9], [-2.6, 0.9, 1.8, 0.75]]) b.object(() => b.at(x, y, zt, () => L.tree(b, h, s)));
   b.object(() => {   // 花架：四根柱子、几根梁，藤爬满
@@ -317,8 +338,8 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
   for (const [x, y, k] of [[-11.2, 0.4, 'bush'], [-8.4, 0.4, 'flower'], [2.4, 0.4, 'monstera'], [-0.6, 0.4, 'snake'], [-6.0, 0.4, 'flower'], [-3.2, 0.4, 'bush']]) b.object(() => b.at(x, y, zt, () => L.potted(b, k, 1.2, rand)));
   // 女儿墙上也垂几串
   b.object(() => {
-    vineRow(b, -11.2, 4.5, -5.4, 4.5, zt + 1.8 + 4 * 1.35 + 0.5, rand, { every: 0.8, min: 0.6, max: 2.6 });
-    vineRow(b, -1.05, 6.4, -1.05, 11.2, zt + 1.8 + 4 * 1.35 + 0.6, rand, { every: 0.7, min: 0.5, max: 2.2, out: [1, 0] });
+    vineRow(b, -11.2, 5.1, -5.4, 5.1, zt + OG + 4 * OF + 0.5, rand, { every: 0.8, min: 0.6, max: 2.4 });
+    vineRow(b, -1.05, 6.9, -1.05, 11.3, zt + OG + 4 * OF + 0.6, rand, { every: 0.7, min: 0.5, max: 2.0, out: [1, 0] });
   });
   // 去山上的木桥：从高台右侧伸到高的那个平台
   b.object(() => {
@@ -388,6 +409,28 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
     }
   });
 
+  b.object(() => {
+    const rl = ctx.rand('pond');
+    for (let k = 0; k < 8; k++) {
+      const a = rl() * Math.PI * 2, d = 0.3 + rl() * 0.55;
+      const x = pond.x + Math.cos(a) * pond.rx * d, y = pond.y + Math.sin(a) * pond.ry * d;
+      if (y > -5.0 && x < 1.2) continue;   // 平台底下不放
+      b.cyl(x, y, T + pond.level + 0.02, 0.18 + rl() * 0.12, 0.02, 'lotus', { sides: 10 });
+      if (k % 3 === 0) b.sphere(x + 0.08, y, T + pond.level + 0.1, 0.08, 'lotus_pink', { segs: 6, rings: 4 });
+    }
+    for (let k = 0; k < 14; k++) {
+      const a = Math.PI * (0.55 + k * 0.08) + rl() * 0.05, x = pond.x + Math.cos(a) * pond.rx * 1.02, y = pond.y + Math.sin(a) * pond.ry * 1.02;
+      b.cyl(x, y, T + pond.level - 0.05, 0.025, 0.6 + rl() * 0.4, 'leaf_dark', { r2: 0.01, sides: 4 });
+    }
+    for (let k = 0; k < 18; k++) {
+      const a = (k / 18) * Math.PI * 2 + rl() * 0.2, x = pond.x + Math.cos(a) * pond.rx * 1.08, y = pond.y + Math.sin(a) * pond.ry * 1.08;
+      if (y > -5.4 && x < 1.3) continue;
+      if (Math.hypot(x - 1.4, y + 9.0) < 0.9) continue;   // 出水口
+      b.sphere(x, y, zAt(x, y) + 0.05, 0.16 + rl() * 0.14, 'rock_garden', { sx: 1.3, sz: 0.6, segs: 8, rings: 5 });
+    }
+  });
+  b.actor('koi', { at: [pond.x + 0.6, pond.y - 0.3, T + pond.level - 0.09], rx: pond.rx * 0.6, ry: pond.ry * 0.5, count: 4 });
+
   // ---------------------------------------------------------------- 山：平台、台阶、地标、松树、雪
   for (const l of ledges) b.object(() => {
     const x0 = l.x - l.w / 2, x1 = l.x + l.w / 2, y0 = l.y - l.d / 2, y1 = l.y + l.d / 2;
@@ -414,7 +457,8 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
   }
   b.object(() => { for (const [x, y, r] of [[4.3, 9.4, 0.7], [6.0, 5.6, 0.6], [11.2, 8.6, 0.8], [8.4, 9.6, 0.9]]) b.sphere(x, y, zAt(x, y) + r * 0.2, r, 'rock_garden', { sx: 1.1, sy: 1.0, sz: 0.85, segs: 10, rings: 7 }); });
   b.object(() => vineRow(b, ledges[0].x - ledges[0].w / 2, ledges[0].y - ledges[0].d / 2 - 0.16, ledges[0].x + ledges[0].w / 2, ledges[0].y - ledges[0].d / 2 - 0.16, T + ledges[0].h + 0.05, rand, { max: 1.1 }));
-  if (peakPart) lines.push(`山：${peakPart.key} ${peakPart.count} 件 → 山高 ${peakH} 米；地标在山上的两层平台和池塘边`);
+  if (peakPart && has(peakPart, 'ski_mountain')) b.actor('snow', { box: [6.2, 6.6, peakH * 0.45, 12.0, 12.2, peakH + 4.5], count: 280 });
+  if (peakPart) lines.push(`山：${peakPart.key} ${peakPart.count} 件 → 山高 ${peakH} 米；地标在山上的两层平台和池塘边${has(peakPart, 'ski_mountain') ? '；山顶下着雪（那件大事里有滑雪）' : ''}`);
 
   // ---------------------------------------------------------------- 园子、桥、小路
   b.object(() => archBridge(b, 5.0, 7.6, -2.6, zAt(6.3, -2.6) - 0.05, 0.95, 0.45));
@@ -423,7 +467,17 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
   const rg = ctx.rand('garden');
   for (const [x, y] of [[-3.0, -9.2], [5.6, -9.6], [-9.4, -9.2], [9.8, -3.6], [-2.4, -5.6]]) b.object(() => b.at(x, y, zAt(x, y) - 0.04, () => hydrangea(b, rg)));
   for (const [x, y] of [[-1.6, -9.4], [5.4, -4.2], [-8.2, -6.2]]) b.object(() => b.at(x, y, zAt(x, y), () => stoneLantern(b)));
-  for (const [x, y, s] of [[-10.2, -7.8, 1.0], [-8.6, -10.2, 0.9], [10.4, -9.6, 1.05], [9.8, -0.6, 0.95], [-5.6, -10.6, 0.85]]) b.object(() => b.at(x, y, zAt(x, y) - 0.04, () => L.tree(b, 2.2 + rg() * 0.5, s)));
+  const kinds = ['round', 'blossom', 'cypress', 'round', 'birch'];
+  [[-10.2, -7.8, 1.0], [-8.6, -10.2, 0.9], [10.4, -9.6, 1.05], [9.8, -0.6, 0.95], [-5.6, -10.6, 0.85]].forEach(([x, y, s], i) => b.object(() => b.at(x, y, zAt(x, y) - 0.04, () => L.treeOf(b, kinds[i % kinds.length], 2.2 + rg() * 0.5, s, rg))));
+  // 草地上的花丛和小石头
+  for (let k = 0; k < 12; k++) {
+    const x = -H + 1 + rg() * (SIDE - 2), y = -H + 1 + rg() * 9.5;
+    if (Math.hypot((x - pond.x) / pond.rx, (y - pond.y) / pond.ry) < 1.25 || (x > deck.x0 - 0.3 && x < deck.x1 + 0.3 && y > deck.y0 - 0.3) || (x < -7.8 && y > -4.2)) continue;
+    b.object(() => b.at(x, y, zAt(x, y), () => {
+      for (let j = 0; j < 5; j++) b.sphere((rg() - 0.5) * 0.4, (rg() - 0.5) * 0.4, 0.08, 0.06, ['flower_pink', 'flower_yellow', 'flower_white', 'hydrangea'][j % 4], { segs: 5, rings: 3 });
+      if (k % 3 === 0) b.sphere(0.4, 0.2, 0.05, 0.18, 'rock_garden', { sz: 0.6, segs: 7, rings: 4 });
+    }));
+  }
   b.object(() => b.at(-9.0, -4.6, T, () => L.bike(b)));
   b.object(() => b.at(-6.4, -8.6, T, { rot: 90 }, () => L.bench(b)));
   // 灌木：池边、台阶脚下、高台墙根
@@ -469,7 +523,14 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
   };
   rim('x', -H + 0.32, false);
   rim('y', H - 0.32, true);
-  for (const [x, y, s] of [[11.6, -1.8, 1.0], [-2.6, -11.7, 0.9], [4.2, -11.6, 1.0], [11.55, -6.8, 0.9]]) b.object(() => b.at(x, y, zAt(x, y) + 0.15, () => L.tree(b, 2.0 + rg() * 0.4, s)));
+  [[11.6, -1.8, 1.0, 'round'], [-2.6, -11.7, 0.9, 'blossom'], [4.2, -11.6, 1.0, 'round'], [11.55, -6.8, 0.9, 'cypress']].forEach(([x, y, s, kd]) => b.object(() => b.at(x, y, zAt(x, y) + 0.15, () => L.treeOf(b, kd, 2.0 + rg() * 0.4, s, rg))));
+  // 会动的东西：落叶和花瓣、瀑布的水花、天上的鸟、小铺子烟囱的烟、屋里的浮尘
+  b.actor('leaves', { box: [-11, -11, 0.6, 11, 7, 6.5], count: 60 });
+  b.actor('spray', { at: [1.35, -H - 0.5, -3.5], count: 26 });
+  b.actor('spray', { at: [H + 0.5, 3.6, -3.5], count: 20 });
+  b.actor('birds', { at: [2.0, 3.0, 15.0], r: 7.5, count: 3 });
+  b.actor('smoke', { at: [-8.9, -1.32, T + 3.95 + 1.6], count: 14 });
+  b.actor('motes', { box: [room.x0 + 0.3, room.y0 + 0.3, room.zf + 0.3, room.x1 - 0.3, room.y1 - 0.3, room.zc - 0.2], count: 36 });
   lines.push(`园子：${nb} 丛灌木；底座前沿、右沿一圈石块；两道瀑布从前沿和右侧泻下`);
   const occ = { min: [...b.min], max: [...b.max] };
   background(b);

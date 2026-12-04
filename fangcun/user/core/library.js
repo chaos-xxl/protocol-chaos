@@ -11,6 +11,27 @@ export function tree(b, h = 2.4, spread = 1.0) {
   for (const [x, y, z, r, m] of lobes) b.sphere(x * spread, y * spread, h * z, r * spread * 1.1, m, { segs: 10, rings: 7 });
 }
 
+/** 几种树：round 圆冠（默认）、cypress 柏树（细高）、blossom 开花的树、birch 白桦。 */
+export function treeOf(b, kind, h = 2.4, spread = 1.0, rand = Math.random) {
+  if (kind === 'cypress') {
+    b.cyl(0, 0, 0, 0.08, h * 0.25, 'trunk', { sides: 6 });
+    for (let k = 0; k < 4; k++) b.sphere(0, 0, h * (0.35 + k * 0.17), spread * (0.42 - k * 0.07), k % 2 ? 'cypress' : 'leaf_dark', { sz: 1.5, segs: 9, rings: 6 });
+    return;
+  }
+  if (kind === 'birch') {
+    b.cyl(0, 0, 0, 0.08, h * 0.7, 'birch', { r2: 0.05, sides: 7 });
+    for (let k = 0; k < 4; k++) { const a = k * 1.7 + rand(); b.sphere(Math.cos(a) * 0.35 * spread, Math.sin(a) * 0.35 * spread, h * (0.7 + 0.08 * k), spread * 0.42, k % 2 ? 'leaf_light' : 'leaf', { segs: 9, rings: 6 }); }
+    return;
+  }
+  if (kind === 'blossom') {
+    b.cyl(0, 0, 0, 0.1 * spread, h * 0.5, 'trunk', { r2: 0.06, sides: 8 });
+    for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2 + rand() * 0.5, d = 0.42 * spread; b.sphere(Math.cos(a) * d, Math.sin(a) * d, h * (0.72 + rand() * 0.15), spread * (0.42 + rand() * 0.1), k % 2 ? 'blossom' : 'blossom_light', { segs: 9, rings: 6 }); }
+    b.sphere(0, 0, h * 0.98, spread * 0.45, 'blossom', { segs: 9, rings: 6 });
+    return;
+  }
+  tree(b, h, spread);
+}
+
 export function pine(b, h = 1.8, snowy = true) {
   b.cyl(0, 0, 0, 0.07, h * 0.3, 'trunk', { sides: 6 });
   for (let k = 0; k < 3; k++) {

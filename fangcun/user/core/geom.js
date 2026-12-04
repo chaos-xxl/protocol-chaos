@@ -63,6 +63,7 @@ export class Builder {
     this.min = [Infinity, Infinity, Infinity]; this.max = [-Infinity, -Infinity, -Infinity];
     this.decals = 0;
     this.lights = [];
+    this.actors = [];
   }
 
   // ---------------------------------------------------------------- 材质与变换
@@ -328,9 +329,20 @@ export class Builder {
     this.lights.push({ p: this._v([x, y, z]), color, intensity, distance: distance * this.stack[this.stack.length - 1][5] });
   }
 
+  /** 会动的东西（只给 B 用）：锦鲤、雪、落叶、水花、鸟、烟、浮尘。位置按当前坐标系换成世界坐标。 */
+  actor(kind, params = {}) {
+    const k = this.stack[this.stack.length - 1][5], w = (p) => this._v(p);
+    const out = { kind, ...params };
+    if (params.at) out.at = w(params.at);
+    if (params.box) { const a = w(params.box.slice(0, 3)), c = w(params.box.slice(3)); out.box = [Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.min(a[2], c[2]), Math.max(a[0], c[0]), Math.max(a[1], c[1]), Math.max(a[2], c[2])]; }
+    if (params.r) out.r = params.r * k;
+    this.actors.push(out);
+  }
+
   finish() {
     return {
       lights: this.lights,
+      actors: this.actors,
       pos: Float32Array.from(this.P), nrm: Float32Array.from(this.N),
       mat: Uint16Array.from(this.M), obj: Uint32Array.from(this.O),
       materials: this.mats, count: this.M.length, min: this.min, max: this.max,

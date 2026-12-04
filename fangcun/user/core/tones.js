@@ -50,7 +50,7 @@ export function office(b, ctx, part, x0, y0, w, d, opts = {}) {
     }
     const signW = 2.7;
     for (let f = 1; f < floors; f++) {
-      const zf = z0 + gh + (f - 1) * fh + 0.5, wh = fh - 0.85, top = f === floors - 1;
+      const zf = z0 + gh + (f - 1) * fh + Math.min(0.5, fh * 0.3), wh = Math.max(0.45, fh - Math.min(0.85, fh * 0.55)), top = f === floors - 1;
       ribbon(b, rand, 'front', y0, x0 + 0.5, x1 - 0.5 - (top && ctx.logo ? signW + 0.3 : 0), zf, wh, 0.3);
       ribbon(b, rand, 'side', x1, y0 + 0.5, y1 - 0.5, zf, wh, 0.25);
     }
@@ -116,13 +116,14 @@ export function studio(b, ctx, part, x0, y0, w, d, opts = {}) {
     for (let f = 1; f < floors; f++) b.box(x0 - 0.05, y0 - 0.05, z0 + gh + (f - 1) * fh - 0.06, x1 + 0.05, y1 + 0.05, z0 + gh + (f - 1) * fh + 0.06, 'stone_trim');
     b.box(x0 - 0.12, y0 - 0.12, z0 + hgt - 0.05, x1 + 0.12, y1 + 0.12, z0 + hgt + 0.15, 'stone_trim');
   });
+  const winH = Math.min(1.08, fh - 0.42), winZ = Math.min(0.45, (fh - winH) * 0.6);
   for (let f = 1; f < floors; f++) {
-    const zf = z0 + gh + (f - 1) * fh + 0.45;
+    const zf = z0 + gh + (f - 1) * fh + winZ;
     for (let c = 0; c < 3; c++) {
       const u = -w / 2 + ((c + 0.5) * w) / 3, lit = rand() < 0.45;
       const tiny = hasItem(part, 'tiny_cube') && f === 1 && c === 1;
       b.object(() => b.at(cx + u, y0, zf, () => {
-        L.window(b, 0, 0, 0.82, 1.08, lit);
+        L.window(b, 0, 0, 0.82, winH, lit);
         if ((f + c) % 3 === 0 && !tiny) L.flowerBox(b, 0, -0.02, 0.8, rand);
       }));
       if (tiny) b.object(() => {   // 小方寸放在二楼中间那扇窗的窗台上，加一块小托板
@@ -132,7 +133,7 @@ export function studio(b, ctx, part, x0, y0, w, d, opts = {}) {
     }
     for (let c = 0; c < 3; c++) {
       const u = -d / 2 + ((c + 0.5) * d) / 3;
-      b.object(() => b.at(x1, y0 + d / 2 + u, zf, { rot: 90 }, () => L.window(b, 0, 0, 0.82, 1.08, rand() < 0.4)));
+      b.object(() => b.at(x1, y0 + d / 2 + u, zf, { rot: 90 }, () => L.window(b, 0, 0, 0.82, winH, rand() < 0.4)));
     }
   }
   b.object(() => b.at(x1, y0 + d / 2 - d / 6, z0 + gh + 0.1, { rot: 90 }, () => L.acUnit(b)));
