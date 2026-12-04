@@ -1,6 +1,7 @@
 // world.json → 积木。摆放在这里、tones.js（0.1 切块）和 fuse.js（0.2 融合）里定，同一份数据每次得到同一堆三角形。
 // 用户的模型写的物件（地标等）从外面传进来：loadItem(name) 返回 { default: build, meta }，没有就返回 null。
 import { buildFused } from './fuse.js';
+import { buildPlace } from './place.js';
 import { Builder } from './geom.js';
 import { MATERIALS } from './materials.js';
 import { rng } from './rng.js';
@@ -18,10 +19,11 @@ export function landmarkNames(world) {
  * world：world.json 的内容
  * logo：{ mask, hex }（公司标志的格子和颜色，本机取得；没有就只留白招牌）
  * items：Map(name → 物件模块)，事先用 loadItem 读好
- * layout：'fused'（0.2，一整片地）或 'tiles'（0.1，切成几块地）
+ * layout：'place'（0.2 第二稿，一个地方竖着叠）、'fused'（0.2 第一稿，一整片地）、'tiles'（0.1，切成几块地）
  */
-export function buildWorld(world, { logo = null, items = new Map(), layout = 'fused' } = {}) {
-  if (layout !== 'tiles') return buildFused(world, { logo, items });
+export function buildWorld(world, { logo = null, items = new Map(), layout = 'place' } = {}) {
+  if (layout === 'place') return buildPlace(world, { logo, items });
+  if (layout === 'fused') return buildFused(world, { logo, items });
   const seed = worldSeed(world);
   const b = new Builder({ seed });
   const lines = [];

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { RenderPixelatedPass } from 'three/addons/postprocessing/RenderPixelatedPass.js';
 import { BG, MATERIALS, hexToRgb } from '../core/materials.js';
 import { newSample, samplePattern } from '../core/patterns.js';
@@ -122,17 +123,19 @@ function toMeshes(scene) {
       if (isMask) m.map = maskTexture(def, byId);
       if (isMountain) m.vertexColors = true;
       if (def.emissive) { m.emissive = new THREE.Color(def.c); m.emissiveIntensity = 0.9; m.color = new THREE.Color(def.c).multiplyScalar(0.4); }
+      if (def.water) { m.transparent = true; m.opacity = def.id === 'waterfall' ? 0.82 : 0.72; m.depthWrite = false; m.roughness = 0.25; }
       m.shadowSide = THREE.DoubleSide;
     }
     const mesh = new THREE.Mesh(g, m);
-    mesh.castShadow = !def.bg; mesh.receiveShadow = true;
+    mesh.castShadow = !def.bg && !def.water; mesh.receiveShadow = true;
+    if (def.water) mesh.renderOrder = 2;
     meshes.push(mesh);
   });
   return meshes;
 }
 
 const t0 = performance.now();
-const { scene: world, occluders, lines } = await loadWorld('/data/', { layout: params.get('layout') || 'fused' });
+const { scene: world, occluders, lines } = await loadWorld('/data/', { layout: params.get('layout') || 'place' });
 const tBuild = performance.now();
 const F = frame(world, occluders, W, H, S);
 const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
@@ -155,15 +158,22 @@ Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, n
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
 scene.add(sun, sun.target);
 scene.add(new THREE.HemisphereLight(0xdfe8ff, 0xb59a80, Number(params.get('sky') || 1.9)));
+for (const l of world.lights || []) {
+  const p = new THREE.PointLight(l.color, l.intensity * Number(params.get('lamps') || 2.2), l.distance, 1.6);
+  p.position.set(...toThree(...l.p));
+  scene.add(p);
+}
 const camera = new THREE.OrthographicCamera(-W / (2 * S), W / (2 * S), H / (2 * S), -H / (2 * S), 0.1, 400);
 const dir = new THREE.Vector3(...toThree(F.ce * Math.SQRT1_2, -F.ce * Math.SQRT1_2, F.se));
 camera.position.copy(target).add(dir.multiplyScalar(150));
 camera.up.set(0, 1, 0);
 camera.lookAt(target);
-const composer = new EffectComposer(renderer);
+// ?hd=1：不像素化，按画布的分辨率画，4 倍多重采样抗锯齿
+const HD = params.get('hd') === '1';
+const composer = HD ? new EffectComposer(renderer, new THREE.WebGLRenderTarget(W * PX, H * PX, { samples: 4, type: THREE.HalfFloatType })) : new EffectComposer(renderer);
 composer.setPixelRatio(1);
 composer.setSize(W * PX, H * PX);
-composer.addPass(new RenderPixelatedPass(PX, scene, camera, { normalEdgeStrength: 0.3, depthEdgeStrength: 0.4 }));
+composer.addPass(HD ? new RenderPass(scene, camera) : new RenderPixelatedPass(PX, scene, camera, { normalEdgeStrength: 0.3, depthEdgeStrength: 0.4 }));
 composer.addPass(new OutputPass());
 composer.render();
 renderer.getContext().finish();

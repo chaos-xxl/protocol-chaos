@@ -3,7 +3,7 @@ import { checkItemSource } from '../core/check.js';
 import { svgMask } from '../core/svg.js';
 import { buildWorld, landmarkNames } from '../core/world.js';
 
-export async function loadWorld(base = '/data/', { layout = 'fused' } = {}) {
+export async function loadWorld(base = '/data/', { layout = 'place' } = {}) {
   const world = await (await fetch(`${base}world.json`)).json();
   let logo = null;
   const brand = world.regions.flatMap((r) => r.parts.flatMap((p) => p.items || [])).find((it) => it.kind === 'logo_sign')?.brand;

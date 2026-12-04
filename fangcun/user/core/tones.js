@@ -25,9 +25,9 @@ function ribbon(b, rand, face, at, a0, a1, z, h, litP) {
   }
 }
 
-export function office(b, ctx, part, x0, y0, w, d) {
+export function office(b, ctx, part, x0, y0, w, d, opts = {}) {
   const rand = ctx.rand('office');
-  const floors = floorsFor(part.count), gh = 2.3, fh = 2.05, hgt = gh + (floors - 1) * fh, z0 = TILE;
+  const floors = floorsFor(part.count), gh = opts.gh ?? 2.3, fh = opts.fh ?? 2.05, hgt = gh + (floors - 1) * fh, z0 = TILE;
   const x1 = x0 + w, y1 = y0 + d, cx = x0 + w / 2, cy = y0 + d / 2, ins = 0.45;
   const doorX = x0 + 2.4;
   b.object(() => {
@@ -81,9 +81,9 @@ export function office(b, ctx, part, x0, y0, w, d) {
   return hgt;
 }
 
-export function studio(b, ctx, part, x0, y0, w, d) {
+export function studio(b, ctx, part, x0, y0, w, d, opts = {}) {
   const rand = ctx.rand('studio');
-  const floors = floorsFor(part.count), gh = 2.25, fh = 1.9, hgt = gh + (floors - 1) * fh, z0 = TILE;
+  const floors = floorsFor(part.count), gh = opts.gh ?? 2.25, fh = opts.fh ?? 1.9, hgt = gh + (floors - 1) * fh, z0 = TILE;
   const x1 = x0 + w, y1 = y0 + d, cx = x0 + w / 2, pier = 0.35;
   b.object(() => {
     // 首层：两边砖墩，中间是敞开的工作室
@@ -154,9 +154,9 @@ export function studio(b, ctx, part, x0, y0, w, d) {
   return hgt;
 }
 
-export function shop(b, ctx, part, x0, y0, w, d) {
+export function shop(b, ctx, part, x0, y0, w, d, opts = {}) {
   const rand = ctx.rand('kiosk');
-  const floors = floorsFor(part.count), gh = 2.1, fh = 1.85, hgt = gh + (floors - 1) * fh, z0 = TILE;
+  const floors = floorsFor(part.count), gh = opts.gh ?? 2.1, fh = opts.fh ?? 1.85, hgt = gh + (floors - 1) * fh, z0 = TILE;
   const x1 = x0 + w, y1 = y0 + d, cx = x0 + w / 2, cy = y0 + d / 2, pier = 0.3;
   b.object(() => {
     b.box(x0, y0, z0, x0 + pier, y1, z0 + gh, 'pink');

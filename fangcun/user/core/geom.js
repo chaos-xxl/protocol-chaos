@@ -62,6 +62,7 @@ export class Builder {
     this.rand = rng(seed);
     this.min = [Infinity, Infinity, Infinity]; this.max = [-Infinity, -Infinity, -Infinity];
     this.decals = 0;
+    this.lights = [];
   }
 
   // ---------------------------------------------------------------- 材质与变换
@@ -322,8 +323,14 @@ export class Builder {
     this.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], id, [0, -1, 0]);
   }
 
+  /** 一盏暖光（只给 B 用，A 不画光源）：位置、颜色、强度、照多远。 */
+  light(x, y, z, color = '#FFB566', intensity = 1, distance = 4) {
+    this.lights.push({ p: this._v([x, y, z]), color, intensity, distance: distance * this.stack[this.stack.length - 1][5] });
+  }
+
   finish() {
     return {
+      lights: this.lights,
       pos: Float32Array.from(this.P), nrm: Float32Array.from(this.N),
       mat: Uint16Array.from(this.M), obj: Uint32Array.from(this.O),
       materials: this.mats, count: this.M.length, min: this.min, max: this.max,
