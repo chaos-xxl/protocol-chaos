@@ -1,5 +1,5 @@
-// 大屋：室内房间那件大事最大的人（61 号）。一栋两层的房子站在后左，正面整面剖开，像娃娃屋：
-// 一处一个房间（最多四间，楼下两间、楼上两间），房间是什么屋按那一处的物件定：
+// 大屋：室内房间那件大事最大的人（61 号）。一栋房子站在后左，正面整面剖开，像娃娃屋：
+// 一处一个房间，不设上限（D-229）：四间以内楼下两间、楼上两间，再多一层三间往上加；房间是什么屋按那一处的物件定：
 //   婴儿床、玩具、推车 → 婴儿房   画桌、笔记本、书架 → 画室   咖啡机 → 厨房   跑步机、奖牌 → 健身角
 //   猫、狗、柜子、窗帘这类 → 客厅   都没有 → 卧室或客厅
 // 房前一片院子，白色栅栏、小路、花坛，右前一个小池塘，水从底座右沿泻下去；房后一道长着树的坡。
@@ -28,6 +28,7 @@ export function roomTypes(pool, n) {
   const types = [];
   for (const it of pool) { const t = HOME_OF[it.kind]; if (t && !types.includes(t)) types.push(t); }
   for (const t of ['living', 'bedroom', 'kitchen', 'bedroom']) if (types.length < n && !(t !== 'bedroom' && types.includes(t))) types.push(t);
+  while (types.length < n) types.push('bedroom');
   return types.slice(0, n);
 }
 
@@ -98,18 +99,20 @@ export function buildHouse(world, plan, opts) {
   const { main, extras } = plan;
   const coastPre = extras.beach ? bay(0, 1) : null;
   const { seed, b, ctx, lines } = begin(world, opts, extras.beach ? { sea: true, seaAt: (side, u) => coastPre.seaAt(side, u) } : {});
-  lines.push(...plan.lines, '大屋 · 家里有孩子或狗：一栋带院子的两层房子');
+  lines.push(...plan.lines, '大屋 · 家里有孩子或狗：一栋带院子的房子');
   const rand = ctx.rand('house');
   const town = extras.street || null, snowy = !!extras.snow_mountain, wooded = !!extras.forest, flowery = !!extras.meadow;
   const coast = extras.beach ? bay(seed, floorsFor(byCount(extras.beach.parts || [])[0]?.count || 1)) : null;
   const inSea = (x, y, m = 0) => !!coast && coast.signed(x, y) < m;
   const j = (k) => (rand() - 0.5) * k;
   const parts = byCount(main.parts || []);
-  const rooms = parts.slice(0, 4);
-  const floors = rooms.length > 2 ? 2 : 1;
-  // 房子：宽按房间数，楼下两间、楼上两间
-  const RW = 5.6, HD = 4.8, FH = 2.55;
-  const perFloor = Math.min(2, rooms.length) || 1;
+  const rooms = parts;   // 一处一间，不设上限（D-229）
+  const nR = Math.max(1, rooms.length);
+  const perFloor = nR <= 4 ? Math.min(2, nR) : 3;
+  const floors = Math.ceil(nR / perFloor);
+  // 房子：宽按一层几间，四间以内每层两间，再多每层三间、每间窄一点
+  const RW = perFloor === 3 ? 4.2 : 5.6, HD = 4.8, FH = 2.55;
+  const onFloor = (f) => Math.min(perFloor, Math.max(1, rooms.length - f * perFloor));
   const hx0 = -10.6 + j(1.0), hx1 = hx0 + RW * perFloor, hy0 = 1.6 + j(0.8), hy1 = hy0 + HD;
   const zf0 = T + 0.35;
   const cl = claims(), pads = [];
@@ -198,20 +201,21 @@ export function buildHouse(world, plan, opts) {
   b.object(() => { b.box(hx0 - 0.2, hy0 - 0.5, T, hx1 + 0.2, hy1 + 0.2, zf0 - 0.12, 'stone_wall'); b.box(hx0 - 0.3, hy0 - 0.6, zf0 - 0.16, hx1 + 0.3, hy1 + 0.3, zf0 - 0.1, 'stone_trim'); });
   const zc = (f) => zf0 + (f + 1) * FH - 0.2;
   types.forEach((type, i) => {
-    const f = Math.floor(i / perFloor), c = i % perFloor;
-    const R = { x0: hx0 + c * RW, x1: hx0 + (c + 1) * RW, y0: hy0, y1: hy1, zf: zf0 + f * FH, zc: zf0 + f * FH + FH - 0.2 };
+    const f = Math.floor(i / perFloor), c = i % perFloor, k = onFloor(f), rw = (hx1 - hx0) / k;
+    const R = { x0: hx0 + c * rw, x1: hx0 + (c + 1) * rw, y0: hy0, y1: hy1, zf: zf0 + f * FH, zc: zf0 + f * FH + FH - 0.2 };
     const its = roomItems[i], from = [...new Set(its.map((it) => it.part))];
     const placed = furnish(b, ctx, R, type, its, WALLS[(i + Math.floor(seed % 4)) % 4]);
-    lines.push(`大屋 · ${f ? '楼上' : '楼下'}${c ? '右' : '左'}边是${TYPE_WORD[type]}${placed.length ? `，摆了 ${placed.join('、')}（来自 ${from.join('、')}）` : ''}`);
+    lines.push(`大屋 · ${f === 0 ? '楼下' : floors > 2 ? `${f + 1} 楼` : '楼上'}${k === 1 ? '' : c === 0 ? '左边' : c === k - 1 ? '右边' : '中间'}是${TYPE_WORD[type]}${placed.length ? `，摆了 ${placed.join('、')}（来自 ${from.join('、')}）` : ''}`);
     for (const it of its) lines.push(`大屋 · ${it.part}：${it.kind} 在${TYPE_WORD[type]}里没有位置，先不摆`);
   });
   b.object(() => {
     for (let f = 0; f < floors; f++) {
       const z = zc(f);
       b.box(hx0 - 0.08, hy0 - 0.08, z, hx1 + 0.08, hy1 + 0.08, z + 0.32, f < floors - 1 ? 'stone_trim' : 'cream');   // 楼板（最上一层是屋檐下的那圈）
-      for (let c = 1; c < perFloor; c++) b.box(hx0 + c * RW - 0.08, hy0, zf0 + f * FH, hx0 + c * RW + 0.08, hy1, z, 'cream');   // 两间屋之间的墙，正面看是一道白
+      const rw = (hx1 - hx0) / onFloor(f);
+      for (let c = 1; c < onFloor(f); c++) b.box(hx0 + c * rw - 0.08, hy0, zf0 + f * FH, hx0 + c * rw + 0.08, hy1, z, 'cream');   // 两间屋之间的墙，正面看是一道白
     }
-    if (floors > 1) railing(b, hx0 + 0.2, hy0 + 0.05, hx1 - 0.2, hy0 + 0.05, zf0 + FH, { h: 0.7, every: 0.6, mat: 'white' });
+    for (let f = 1; f < floors; f++) railing(b, hx0 + 0.2, hy0 + 0.05, hx1 - 0.2, hy0 + 0.05, zf0 + f * FH, { h: 0.7, every: 0.6, mat: 'white' });
     // 右墙：外面一面，几扇窗，藤爬上去
     const top = zc(floors - 1) + 0.32;
     b.box(hx1, hy0, zf0 - 0.12, hx1 + 0.14, hy1, top, 'cream');
@@ -283,6 +287,6 @@ export function buildHouse(world, plan, opts) {
   if (snowy && byCount(extras.snow_mountain.parts || []).some((p) => has(p, 'ski_mountain'))) b.actor('snow', { box: [-9, 6, peakH * 0.3, 4, 12, peakH + 4], count: 200 });
   b.actor('leaves', { box: [-11, -11, 0.6, 11, 9, 6], count: 46 });
   b.actor('birds', { at: [0, 0, 12], r: 7, count: 3 });
-  lines.push(`大屋：${label(main)} ${main.count} 件 → ${floors} 层、${types.length} 间屋（${types.map((t) => TYPE_WORD[t]).join('、')}，房间数按处数，最多四间）；${nEdge} 棵树探出底座${pondP ? '，池水从右沿泻下去' : ''}`);
+  lines.push(`大屋：${label(main)} ${main.count} 件 → ${floors} 层、${types.length} 间屋（${types.map((t) => TYPE_WORD[t]).join('、')}，一处一间）；${nEdge} 棵树探出底座${pondP ? '，池水从右沿泻下去' : ''}`);
   return end(b, lines);
 }

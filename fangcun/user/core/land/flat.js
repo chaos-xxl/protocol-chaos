@@ -1,5 +1,5 @@
 // 城里的一套：室内房间那件大事最大、家里没有孩子也没有狗的人（61 号）。一栋四五层的旧公寓楼站在后面那级台地上，
-// 她那一层的正面整面剖开，一处一间（最多两间），按物件摆；别的层是窗、阳台、空调外机、晾的衣服。
+// 她家的正面整面剖开，一处一间，不设上限（D-229）：一层最多三间，间数多了往上多剖几层；按物件摆；别的层是窗、阳台、空调外机、晾的衣服。
 // 一条石砌的河从右后弯到前面，河上一座石拱桥，水从底座前沿泻下去；河边一棵大榕树；左前一块街心小公园。
 // 另外两件：街角 → 公园后面一排楼    草地 → 公园里一片片花    森林 → 河对岸满是树    运动场 → 河边一条跑道
 //   雪山 → 右后升起一座雪山    海边 → 右前角换成一片海湾，河流进海里
@@ -37,10 +37,16 @@ export function buildFlat(world, plan, opts) {
   const terraceY = 1.4;
   // 后面那级台地：河的左边、terraceY 以后；贴着河的那一段留 1 米宽的石板路不抬高
   const upAt = (x, y) => smooth(terraceY - 0.12, terraceY + 0.12, y) * (1 - smooth(riverX(y) - RW2 / 2 - 1.3, riverX(y) - RW2 / 2 - 1.1, x));
-  const floorsN = 3 + Math.min(2, lv - 2 > 0 ? lv - 2 : 0);
-  const FH = 2.4, BW = 8.4, BD = 5.0;
+  // 一处一间（D-229）：三间以内一层，四间两层各两间，再多一层三间往上加；楼比剖开的层至少多两层（首层和顶上一层）
+  const nRooms = Math.max(1, parts.length);
+  const perFloor = nRooms <= 3 ? nRooms : nRooms === 4 ? 2 : 3;
+  const openN = Math.ceil(nRooms / perFloor);
+  const floorsN = Math.max(3 + Math.min(2, Math.max(0, lv - 2)), openN + 2);
+  const FH = 2.4, BW = Math.max(8.4, perFloor * 4.2), BD = 5.0;
   const bx0 = -8.6 + j(1.0), bx1 = bx0 + BW, by0 = 3.0 + j(0.4), by1 = by0 + BD;
-  const cutF = 1;   // 剖开第二层
+  const cutF = 1;   // 从第二层起剖开 openN 层
+  const isOpen = (f) => f >= cutF && f < cutF + openN;
+  const pos = (c, k) => (k === 1 ? '' : c === 0 ? '左边' : c === k - 1 ? '右边' : '中间');
   cl.add((bx0 + bx1) / 2, (by0 + by1) / 2 - 0.5, BW + 0.8, BD + 1.6, '公寓楼');
   cl.add((bx0 + bx1) / 2 + 1.4, by0 - 2.6, BW + 2, 2.4, '看进她家的那一片');
   const townSlot = town ? { x0: -11.4, x1: Math.min(1.2, riverX(-4) - RW2 - 1.2), y0: -3.6 } : null;
@@ -106,14 +112,15 @@ export function buildFlat(world, plan, opts) {
   // ---------------------------------------------------------------- 公寓楼
   const zb = T + G + UP, top = zb + floorsN * FH;
   const pool = parts.flatMap((p) => (p.items || []).filter((it) => IN_ROOM.has(it.kind)).map((it) => ({ ...it, part: label(p) })));
-  const types = roomTypes(pool, 2);
+  const types = roomTypes(pool, nRooms);
   const roomItems = types.map(() => []);
-  for (const it of pool) { const t = homeOf(it.kind, types); let i = t ? types.indexOf(t) : -1; if (i < 0) i = t === 'nursery' || t === 'gym' || t === 'kitchen' ? -1 : types.indexOf('living'); if (i < 0 && !t) i = roomItems[0].length <= roomItems[1]?.length ? 0 : 1; if (i >= 0) roomItems[i].push(it); else lines.push(`城里的一套 · ${it.part}：${it.kind} 在这套房子里没有位置，先不摆`); }
+  const fewest = () => roomItems.reduce((best, list, i) => (list.length < roomItems[best].length ? i : best), 0);
+  for (const it of pool) { const t = homeOf(it.kind, types); let i = t ? types.indexOf(t) : -1; if (i < 0) i = t === 'nursery' || t === 'gym' || t === 'kitchen' ? -1 : types.indexOf('living'); if (i < 0 && !t) i = fewest(); if (i >= 0) roomItems[i].push(it); else lines.push(`城里的一套 · ${it.part}：${it.kind} 在这套房子里没有位置，先不摆`); }
   b.object(() => {
     b.box(bx0, by0, zb - 0.1, bx1, by1, zb + 0.1, 'stone_trim');
     for (let f = 0; f < floorsN; f++) {
       const z0 = zb + f * FH, z1 = z0 + FH;
-      if (f !== cutF) b.box(bx0, by0, z0, bx1, by1, z1, f === 0 ? 'cream' : 'wall_side');
+      if (!isOpen(f)) b.box(bx0, by0, z0, bx1, by1, z1, f === 0 ? 'cream' : 'wall_side');
       else { b.box(bx0, by1 - 0.1, z0, bx1, by1, z1, 'wall_side'); b.box(bx1 - 0.14, by0, z0, bx1, by1, z1, 'wall_side'); b.box(bx0, by0, z0, bx0 + 0.14, by1, z1, 'wall_side'); }
       b.box(bx0 - 0.06, by0 - 0.06, z1 - 0.12, bx1 + 0.06, by1 + 0.06, z1 + 0.04, 'stone_trim');
     }
@@ -123,10 +130,10 @@ export function buildFlat(world, plan, opts) {
   });
   // 别的层：一排窗、两个小阳台、空调外机；首层是门洞和两扇亮着的窗
   for (let f = 0; f < floorsN; f++) {
-    if (f === cutF) continue;
-    const z0 = zb + f * FH;
-    for (let c = 0; c < 4; c++) {
-      const x = bx0 + (c + 0.5) * (BW / 4), lit = rand() < 0.45;
+    if (isOpen(f)) continue;
+    const z0 = zb + f * FH, nw = Math.round(BW / 2.1);
+    for (let c = 0; c < nw; c++) {
+      const x = bx0 + (c + 0.5) * (BW / nw), lit = rand() < 0.45;
       b.object(() => b.at(x, by0, z0 + 0.6, () => {
         L.window(b, 0, 0, 0.9, 1.1, lit, { frame: 'white', sill: 'stone_trim' });
         if (f > 0 && c % 2 === 0) { b.box(-0.8, -0.7, -0.1, 0.8, 0, 0, 'stone_trim'); railing(b, -0.75, -0.65, 0.75, -0.65, 0, { h: 0.55, every: 0.3, mat: 'metal_dark' }); L.potted(b, 'flower', 0.9, rand); }
@@ -140,18 +147,18 @@ export function buildFlat(world, plan, opts) {
   b.object(() => b.at(bx1 - 0.1, by0 + 0.3, zb, { rot: 90 }, () => L.downpipe(b, floorsN * FH)));
   // 楼顶：水箱、晾衣绳、几盆花
   b.object(() => { b.at(bx0 + 1.6, by1 - 1.4, top + 0.05, () => L.waterTank(b)); for (let k = 0; k < 4; k++) b.box(bx0 + 3.4 + k * 0.45, by0 + 1.6, top + 0.9, bx0 + 3.75 + k * 0.45, by0 + 1.64, top + 1.35, ['white', 'toy_yellow', 'bedding_blue', 'white'][k]); b.box(bx0 + 3.2, by0 + 1.6, top + 1.34, bx0 + 5.4, by0 + 1.62, top + 1.36, 'metal_dark'); for (const x of [bx1 - 1.0, bx1 - 1.8]) b.at(x, by0 + 0.6, top + 0.05, () => L.potted(b, 'monstera', 1.2, rand)); });
-  // 剖开的那一层：两间屋
-  const RWi = BW / types.length;
+  // 剖开的几层：一处一间，最后一层间数少时每间放宽
   types.forEach((type, i) => {
-    const R = { x0: bx0 + 0.14 + i * RWi, x1: bx0 + (i + 1) * RWi - (i === types.length - 1 ? 0.14 : 0), y0: by0, y1: by1 - 0.1, zf: zb + cutF * FH + 0.12, zc: zb + (cutF + 1) * FH - 0.12 };
+    const fl = Math.floor(i / perFloor), c = i % perFloor, k = Math.min(perFloor, types.length - fl * perFloor), RWi = BW / k, zf = zb + (cutF + fl) * FH;
+    const R = { x0: bx0 + 0.14 + c * RWi, x1: bx0 + (c + 1) * RWi - (c === k - 1 ? 0.14 : 0), y0: by0, y1: by1 - 0.1, zf: zf + 0.12, zc: zf + FH - 0.12 };
     const its = roomItems[i], from = [...new Set(its.map((it) => it.part))];
     const placed = furnish(b, ctx, R, type, its, WALLS[(i + 1 + (seed % 3)) % 4]);
-    lines.push(`城里的一套 · ${floorsN} 层公寓楼的第 ${cutF + 1} 层剖开，${i ? '右' : '左'}边是${TYPE_WORD[type]}${placed.length ? `，摆了 ${placed.join('、')}（来自 ${from.join('、')}）` : ''}`);
+    lines.push(`城里的一套 · ${floorsN} 层公寓楼的第 ${cutF + fl + 1} 层剖开，${pos(c, k)}是${TYPE_WORD[type]}${placed.length ? `，摆了 ${placed.join('、')}（来自 ${from.join('、')}）` : ''}`);
     for (const it of its) lines.push(`城里的一套 · ${it.part}：${it.kind} 在${TYPE_WORD[type]}里没有位置，先不摆`);
-    if (i) b.object(() => b.box(R.x0 - 0.07, by0, R.zf - 0.12, R.x0 + 0.07, by1, R.zc + 0.12, 'cream'));
+    if (c) b.object(() => b.box(R.x0 - 0.07, by0, R.zf - 0.12, R.x0 + 0.07, by1, R.zc + 0.12, 'cream'));
   });
-  b.object(() => railing(b, bx0 + 0.2, by0 + 0.04, bx1 - 0.2, by0 + 0.04, zb + cutF * FH + 0.12, { h: 0.6, every: 0.5, mat: 'white' }));
-  b.actor('motes', { box: [bx0 + 0.3, by0 + 0.3, zb + cutF * FH + 0.4, bx1 - 0.3, by0 + 2.6, zb + (cutF + 1) * FH - 0.4], count: 24 });
+  for (let fl = 0; fl < openN; fl++) b.object(() => railing(b, bx0 + 0.2, by0 + 0.04, bx1 - 0.2, by0 + 0.04, zb + (cutF + fl) * FH + 0.12, { h: 0.6, every: 0.5, mat: 'white' }));
+  b.actor('motes', { box: [bx0 + 0.3, by0 + 0.3, zb + cutF * FH + 0.4, bx1 - 0.3, by0 + 2.6, zb + (cutF + openN) * FH - 0.4], count: 24 * openN });
 
   // ---------------------------------------------------------------- 另外两件、地标
   if (townSlot) settlement(b, ctx, town, { ...townSlot, z: T + G }, { lines });
@@ -185,6 +192,6 @@ export function buildFlat(world, plan, opts) {
   rim(b, ctx.rand('rim'), zAt, (side, u) => (side === 'front' ? Math.abs(u - river[river.length - 1][0]) < RW2 * 0.7 + 0.4 : Math.abs(u - river[0][1]) < RW2 * 0.7 + 0.4) || (!!coast && coast.seaAt(side, u)));
   b.actor('leaves', { box: [-11, -11, 0.6, 11, 9, 6], count: 40 });
   b.actor('birds', { at: [0, 0, 13], r: 7, count: 3 });
-  lines.push(`城里的一套：${label(main)} ${main.count} 件 → ${floorsN} 层的公寓楼，第 ${cutF + 1} 层剖开，${types.length} 间屋（${types.map((t) => TYPE_WORD[t]).join('、')}）；河从前沿泻下去，${nEdge} 棵树探出底座`);
+  lines.push(`城里的一套：${label(main)} ${main.count} 件 → ${floorsN} 层的公寓楼，${openN > 1 ? `第 ${cutF + 1}–${cutF + openN} 层` : `第 ${cutF + 1} 层`}剖开，一处一间，${types.length} 间屋（${types.map((t) => TYPE_WORD[t]).join('、')}）；河从前沿泻下去，${nEdge} 棵树探出底座`);
   return end(b, lines);
 }
