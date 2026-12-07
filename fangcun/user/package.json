@@ -1,0 +1,30 @@
+{
+  "name": "protocol-chaos-fangcun",
+  "version": "0.4.0",
+  "private": true,
+  "description": "方寸：从你的事情库长出一个小世界，打成一个双击就能打开的网页",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "fangcun": "fangcun.mjs"
+  },
+  "files": [
+    "fangcun.mjs",
+    "grow.mjs",
+    "derive.mjs",
+    "core/",
+    "a/",
+    "dist/",
+    "JUDGE.md",
+    "ITEMS.md",
+    "README.md",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "prepack": "node build.mjs"
+  }
+}

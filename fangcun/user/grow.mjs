@@ -79,7 +79,9 @@ for (const l of lines) console.log('  ' + l);
 for (const r of world.regions) console.log(`  [${r.tone}] ${r.title} ${r.count}：${r.parts.map((p) => `${p.title} ${p.count}${p.items.length ? `〔${p.items.map((it) => it.name || it.kind).join('、')}〕` : ''}`).join('；')}`);
 if (checkOnly) process.exit(0);
 fs.writeFileSync(file('world.auto.json'), JSON.stringify(world, null, 1) + '\n');
-console.log(`写好了：${file('world.auto.json')}。B：http://127.0.0.1:5176/b/?auto=1`);
+// 在仓库里（有 serve.mjs）才提 B 的地址；装好的包用 fangcun 命令打成离线网页
+const inRepo = fs.existsSync(new URL('./serve.mjs', import.meta.url));
+console.log(`写好了：${file('world.auto.json')}。${inRepo ? 'B：http://127.0.0.1:5176/b/?auto=1' : ''}`);
 
 // ---------------------------------------------------------------- 和手工那份对照
 if (fs.existsSync(file('world.json'))) {

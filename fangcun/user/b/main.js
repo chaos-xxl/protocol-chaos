@@ -203,4 +203,16 @@ if (params.get('still') !== '1') {
   };
   requestAnimationFrame(loop);
 }
-window.__fcB = { ready: true, ms: { build: tBuild - t0, render: performance.now() - tBuild, total: performance.now() - t0 }, triangles: world.count, lines, gl: renderer.getContext().getParameter(renderer.getContext().VERSION) };
+// 分享卡（53 号）：按 scale 倍重画开头那一刻，没有文字，返回 PNG 的 data URL；画完恢复原样，动态接着走
+const card = (scale = 2) => {
+  const prev = renderer.getPixelRatio();
+  renderer.setPixelRatio(scale); composer.setPixelRatio(scale); composer.setSize(W * PX, H * PX);
+  update(tStart, 0); composer.render();
+  const url = renderer.domElement.toDataURL('image/png');
+  renderer.setPixelRatio(prev); composer.setPixelRatio(prev); composer.setSize(W * PX, H * PX);
+  composer.render();
+  return url;
+};
+// 场景指纹：和 hash.mjs 算法一样（顶点坐标的 FNV-1a），用来核对离线那一份和服务上的是同一堆三角形
+const hash = () => { let h = 2166136261 >>> 0; const u8 = new Uint8Array(Float32Array.from(world.pos).buffer); for (let i = 0; i < u8.length; i++) { h ^= u8[i]; h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); };
+window.__fcB = { ready: true, ms: { build: tBuild - t0, render: performance.now() - tBuild, total: performance.now() - t0 }, triangles: world.count, lines, gl: renderer.getContext().getParameter(renderer.getContext().VERSION), card, hash };

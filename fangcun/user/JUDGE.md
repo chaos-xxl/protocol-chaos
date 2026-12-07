@@ -16,14 +16,16 @@
 ## 二、跑命令
 
 ```
-node fangcun/user/grow.mjs
+node fangcun/user/fangcun.mjs --open
 ```
 
-- 退出码 0：写好了 `~/.protocol-chaos/fangcun/world.auto.json`。先起 `node fangcun/user/serve.mjs`，再打开 http://127.0.0.1:5176/b/?auto=1 。
+装好的包里是 `fangcun --open`。它先从快照长出世界（`grow.mjs`），再打出一个网页 `~/.protocol-chaos/fangcun/fangcun.html`，`--open` 会用默认浏览器打开。这个网页双击就能打开，不用联网、不用起服务，里面不带事情的标题。右下角「存图」存两张没有文字的分享卡（两倍、三倍）。
+
+- 退出码 0：写好了，把网页的路径告诉用户。
 - 退出码 2：有顶层大事还没有调性，列在 `~/.protocol-chaos/fangcun/judgement.todo.json`。照第三节判断，并进 `judgement.json`，再跑一次。
 - 退出码 1：快照或判断写错了，照提示改。
 
-命令还会把结果和以前手工归组的 `world.json`（有的话）逐条对照：三件大事、每一处的件数和层数、物件。
+命令会把结果和以前手工归组的 `world.json`（有的话）逐条对照：三件大事、每一处的件数和层数、物件。在仓库里开发时，也可以只跑 `node fangcun/user/grow.mjs`，再起 `node fangcun/user/serve.mjs`，用 http://127.0.0.1:5176/b/?auto=1 看。
 
 ## 三、判断
 
@@ -61,10 +63,10 @@ node fangcun/user/grow.mjs
 
 - 物件要有库里的依据：这件事讲的就是它，或者库里有别的事说明它在（比如有一件讲到家里的狗）。用户画像里有、库里没有的，不加。
 - 公司标志写成 `{ "kind": "logo_sign", "brand": "<品牌>" }`，本机要有 `~/.protocol-chaos/fangcun/assets/logos/<品牌>.svg` 和 `<品牌>.json`（颜色）。
-- 地标是去过或要去的、一眼认得出的建筑或景物，写成 `{ "kind": "landmark", "name": "<英文蛇形名>" }`，每件大事一到三个。每个地标要有 `~/.protocol-chaos/fangcun/user/items/<名字>.js`，照 `ITEMS.md` 写，用 `node fangcun/user/a/cli.mjs item <文件>` 检查；还没有的，画的时候先放一块石碑。
+- 地标是去过或要去的、一眼认得出的建筑或景物，写成 `{ "kind": "landmark", "name": "<英文蛇形名>" }`，每件大事一到三个。每个地标要有 `~/.protocol-chaos/fangcun/user/items/<名字>.js`，照 `ITEMS.md` 写，用 `node fangcun/user/fangcun.mjs item <文件>`（包里是 `fangcun item <文件>`）检查；还没有的，画的时候先放一块石碑。
 
 ## 四、以后再更新
 
 `judgement.json` 一直留着。库变了，重新导快照、重跑：判断照 id 复用，只有新出现的顶层大事要补调性；新的事要不要摆东西，看它是不是改了这个人的生活。
 
-`snapshot.json`、`judgement.json`、`world.auto.json` 都只在 `~/.protocol-chaos/fangcun/`，不进仓库、不发出去，也不往用户的库里写任何东西。
+`snapshot.json`、`judgement.json`、`world.auto.json`、`fangcun.html` 都只在 `~/.protocol-chaos/fangcun/`，不进仓库、不发出去，也不往用户的库里写任何东西。要分享，用「存图」存下来的分享卡，图上没有文字。

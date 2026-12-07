@@ -9,6 +9,8 @@ export function boundsOf(P, start) {
 }
 
 export function worldSeed(world) {
+  // 离线的那一份（fangcun.mjs）把标题去掉了，种子事先算好放在 seed 里，长得和有标题时一模一样
+  if (Number.isInteger(world.seed)) return world.seed >>> 0;
   // 有标题的（从事情库算出来的）把标题也算进去，免得 id 一样的两个人长得一样
   return hashString(JSON.stringify(world.regions.map((r) => (r.title ? [r.key, r.title, r.parts.map((p) => `${p.key}|${p.title || ''}`)] : [r.key, r.parts.map((p) => p.key)]))));
 }

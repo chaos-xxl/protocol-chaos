@@ -11,3 +11,5 @@ eval/external/
 
 # 方寸查看器的构建产物（会带上本机私人资产）
 fangcun/viewer/dist/
+# 方寸用户版的画法包（build.mjs 打的，npm pack 时自动重打）
+fangcun/user/dist/

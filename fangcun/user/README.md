@@ -13,6 +13,9 @@
 - `examples/`：虚构的人（只有虚构的数据），换人时验证规则用。每人一份生活小传 `life.md` 和事情库 `matters.json`，`world.json` 由 `derive.mjs` 算出来，用到的地标物件在 `user/items/` 下。写法见 `examples/README.md`。
 - `derive.mjs`：从事情库算 `world.json`：同调性的顶层大事先合在一起，按件数取前三，每件取件数最多的三处（或照判断的分法），物件归到它所在的那一处。虚构的人和用户自己的库用的是同一套。
 - `grow.mjs`：从用户自己的库长出方寸（0.3）。读本机的快照和助手的判断，写 `world.auto.json`，并和手工那份逐条对照。给助手的说明在 `JUDGE.md`。
+- `fangcun.mjs`：给用户的那一条命令（0.4）。先长（`grow.mjs`），再把画法、世界、地标物件、公司标志打进一个双击就能打开的 `fangcun.html`（不带事情的标题，种子事先算好），右下角「存图」存两倍、三倍的分享卡。
+- `build.mjs`：开发用，用宣传版查看器装好的 esbuild 把 B 和 three.js 打成 `dist/fangcun.js`（不进仓库；`fangcun.mjs` 发现源码更新会自动重打，`npm pack` 时也会重打）。
+- `package.json`：单独一个包 `protocol-chaos-fangcun`，`bin` 是 `fangcun`，没有依赖。先标成 private，发不发 npm 由用户定。
 - `a/`：A 的画法（`render.js`）、PNG 编码、命令行、浏览器页面。
 - `b/`：B 的页面。
 - `web/load.js`：浏览器里读私人数据。
@@ -32,7 +35,7 @@ node fangcun/user/serve.mjs
 
 第一条把整个世界画成 `~/.protocol-chaos/fangcun/user/a.png`（另有 2 倍、3 倍）。第四条起服务后打开 http://127.0.0.1:5176/a/ 和 http://127.0.0.1:5176/b/ 。
 
-从自己的库长出来：照 `JUDGE.md` 让助手导出快照、做判断，然后跑 `node fangcun/user/grow.mjs`，B 用 http://127.0.0.1:5176/b/?auto=1 打开。B 用宣传版查看器装好的 three（`fangcun/viewer/node_modules/three`）。
+从自己的库长出来：照 `JUDGE.md` 让助手导出快照、做判断，然后跑 `node fangcun/user/fangcun.mjs --open`，得到双击就能打开的 `~/.protocol-chaos/fangcun/fangcun.html`。只想在 B 里看，跑 `node fangcun/user/grow.mjs`，再打开 http://127.0.0.1:5176/b/?auto=1 。B 用宣传版查看器装好的 three（`fangcun/viewer/node_modules/three`）。
 
 虚构的人：B 加 `?world=<名字>`（比如 http://127.0.0.1:5176/b/?world=runner ），A 用 `node fangcun/user/a/cli.mjs --world fangcun/user/examples/runner/world.json --items fangcun/user/examples/runner/user/items --out <目录>`。改了某个人的事情库以后，`node fangcun/user/derive.mjs fangcun/user/examples/runner` 重算他的 `world.json`。
 
