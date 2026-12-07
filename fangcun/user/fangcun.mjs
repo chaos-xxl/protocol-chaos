@@ -2,9 +2,10 @@
 // 方寸：一条命令，从你的事情库得到一个双击就能打开的网页（0.4，59 号第五节）。私人数据在 ~/.protocol-chaos/fangcun/（或 FANGCUN_DATA）。
 //   fangcun                  有快照就先长一遍（grow.mjs），再打出 ~/.protocol-chaos/fangcun/fangcun.html
 //   fangcun --open           打完用默认浏览器打开
+//   fangcun guide            打出给助手的说明（JUDGE.md）
 //   fangcun --world <文件>    直接用指定的 world.json，不长（物件和公司标志从它旁边的 user/items/、assets/logos/ 找）
 //   fangcun --out <文件>      写到别处
-//   fangcun item <文件>       检查一个地标物件文件（照 ITEMS.md 写的）
+//   fangcun item <文件>       检查一个地标物件文件（照 ITEMS.md 写的）；fangcun materials 看调色板
 // 页面不用联网、不用起服务。里面不带事情的标题和 id（页面可能被转发），长相的种子事先算好，和带标题时一模一样。
 // 右下角「存图」存两倍、三倍两张没有文字的 PNG（分享卡）。
 import { spawnSync } from 'node:child_process';
@@ -20,8 +21,10 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const DATA = process.env.FANGCUN_DATA || path.join(os.homedir(), '.protocol-chaos', 'fangcun');
 const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
-// fangcun item <文件> …：检查一个地标物件文件（转给 a/cli.mjs item，JUDGE.md 第三节）
-if (args[0] === 'item') process.exit(spawnSync(process.execPath, [path.join(here, 'a/cli.mjs'), ...args], { stdio: 'inherit' }).status ?? 1);
+// fangcun item <文件> …：检查一个地标物件文件；fangcun materials：看调色板（都转给 a/cli.mjs，见 ITEMS.md）
+// fangcun guide：把给助手的说明（JUDGE.md）打出来，助手照着导快照、做判断
+if (args[0] === 'guide') { process.stdout.write(fs.readFileSync(path.join(here, 'JUDGE.md'), 'utf8')); process.exit(0); }
+if (args[0] === 'item' || args[0] === 'materials') process.exit(spawnSync(process.execPath, [path.join(here, 'a/cli.mjs'), ...args], { stdio: 'inherit' }).status ?? 1);
 const dist = path.join(here, 'dist/fangcun.js');
 // 在仓库里跑时，画法的源码比打好的包新就先重打一遍（装好的包里没有 build.mjs，用自带的 dist）
 const newest = (p) => { const s = fs.statSync(p); return s.isDirectory() ? Math.max(0, ...fs.readdirSync(p).map((n) => newest(path.join(p, n)))) : s.mtimeMs; };
@@ -38,7 +41,7 @@ if (!worldFile) {
     if (r.status !== 0) process.exit(r.status ?? 1);
   }
   worldFile = ['world.auto.json', 'world.json'].map((f) => path.join(DATA, f)).find((f) => fs.existsSync(f));
-  if (!worldFile) { console.error(`${DATA} 里既没有快照，也没有 world.json。照 JUDGE.md 第一步让助手导出一份快照。`); process.exit(1); }
+  if (!worldFile) { console.error(`${DATA} 里既没有快照，也没有 world.json。让助手照说明第一步导出一份快照（说明：npx protocol-chaos-fangcun guide）。`); process.exit(1); }
 }
 const world = JSON.parse(fs.readFileSync(worldFile, 'utf8'));
 const dir = path.dirname(path.resolve(worldFile));

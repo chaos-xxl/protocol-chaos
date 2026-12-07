@@ -21,7 +21,7 @@ const KINDS = new Set([...Object.keys(OUTDOOR), ...BUILDING_KINDS, ...IN_ROOM, '
 const checkOnly = process.argv.includes('--check');
 
 if (!fs.existsSync(file('snapshot.json'))) {
-  console.error(`没有快照：${file('snapshot.json')}。照 fangcun/user/JUDGE.md 第一步，让助手用 context_pack 导出一份目录快照存在那里。`);
+  console.error(`没有快照：${file('snapshot.json')}。让助手照说明第一步，用 context_pack 导出一份目录快照存在那里（说明：npx protocol-chaos-fangcun guide）。`);
   process.exit(1);
 }
 const snap = JSON.parse(fs.readFileSync(file('snapshot.json'), 'utf8'));
@@ -65,12 +65,12 @@ if (problems.length) process.exit(1);
 if (needTone.length) {
   const todo = {
     repositoryVersion: snap.version,
-    说明: '照 fangcun/user/JUDGE.md 判断，把结果并进 judgement.json（tones 必填；groups、items 可选），再跑一次 grow.mjs',
+    说明: '照说明第三节判断（npx protocol-chaos-fangcun guide），把结果并进 judgement.json（tones 必填；groups、items 可选），再跑一次',
     tones: Object.fromEntries(needTone.map((r) => [r.id, null])),
     要判断的顶层大事: needTone.map((r) => ({ id: r.id, title: r.title || '', 件数: tree.size(r.id), 下级: tree.children(r.id).slice(0, 12).map((c) => c.title || c.id) })),
   };
   fs.writeFileSync(file('judgement.todo.json'), JSON.stringify(todo, null, 1) + '\n');
-  console.log(`还有 ${needTone.length} 件顶层大事没有调性，写在 ${file('judgement.todo.json')}。判断完并进 judgement.json 再跑一次。`);
+  console.log(`还有 ${needTone.length} 件顶层大事没有调性，写在 ${file('judgement.todo.json')}。照说明第三节判断（npx protocol-chaos-fangcun guide），并进 judgement.json 再跑一次。`);
   for (const l of lines) console.log('  ' + l);
   process.exit(2);
 }

@@ -16,10 +16,10 @@
 ## 二、跑命令
 
 ```
-node fangcun/user/fangcun.mjs --open
+npx protocol-chaos-fangcun --open
 ```
 
-装好的包里是 `fangcun --open`。它先从快照长出世界（`grow.mjs`），再打出一个网页 `~/.protocol-chaos/fangcun/fangcun.html`，`--open` 会用默认浏览器打开。这个网页双击就能打开，不用联网、不用起服务，里面不带事情的标题。右下角「存图」存两张没有文字的分享卡（两倍、三倍）。
+在仓库里开发时是 `node fangcun/user/fangcun.mjs --open`。它先从快照长出世界（`grow.mjs`），再打出一个网页 `~/.protocol-chaos/fangcun/fangcun.html`，`--open` 会用默认浏览器打开。这个网页双击就能打开，不用联网、不用起服务，里面不带事情的标题。右下角「存图」存两张没有文字的分享卡（两倍、三倍）。
 
 - 退出码 0：写好了，把网页的路径告诉用户。
 - 退出码 2：有顶层大事还没有调性，列在 `~/.protocol-chaos/fangcun/judgement.todo.json`。照第三节判断，并进 `judgement.json`，再跑一次。
@@ -59,11 +59,17 @@ node fangcun/user/fangcun.mjs --open
 
 **groups（可选）。** 一件大事的下级是平铺的一堆单件事时（比如装修下面二十件收尾和维修），按讲的是什么分成两三处，每一处列几件事的 id（列一件就连同它的下级）。几件顶层事合成一件大事时，也可以把每件顶层事当一处，`groups` 的键用件数最多那件的 id。没列进去的事不单独占地方，物件归到最小的一处；写在顶层那件大事自己身上的物件，归到件数最多的一处。不给分法，就用件数最多的三个直接下级，合进来的别的顶层事各当一处。
 
-**items（可选）。** 只给确实涉及那样东西的事，用 `examples/README.md` 里 `items` 那张词表，再加四样楼里和屋里的：`logo_sign` 公司标志、`mini_pc` 小主机、`tiny_cube` 小方寸、`network_cabinet` 网络机柜。
+**items（可选）。** 只给确实涉及那样东西的事，只能用这张词表：
+
+- 屋里：`crib` 婴儿床、`toys` 玩具、`stroller` 推车、`cat` 猫、`dog` 狗、`guitar` 吉他、`laptop` 笔记本、`camera` 相机、`tripod` 三脚架、`espresso_machine` 咖啡机、`window_wall` 落地窗、`curtains` 窗帘、`tall_cabinets` 到顶的柜子、`bookshelf` 书架、`treadmill` 跑步机、`medals` 奖牌墙、`drawing_desk` 画桌、`ceiling_light` 吸顶灯、`network_cabinet` 网络机柜
+- 楼里：`logo_sign` 公司标志、`mini_pc` 小主机、`tiny_cube` 小方寸
+- 户外：`tent` 帐篷、`picnic` 野餐垫、`windmill` 风车、`palm` 棕榈、`surfboard` 冲浪板、`umbrella` 遮阳伞、`lounger` 躺椅、`bike` 自行车、`mushrooms` 蘑菇、`boat` 小船、`greenhouse` 温室、`vegetable_bed` 菜畦、`dive_gear` 潜水装备
+- 地形的一部分：`track` 跑道、`finish_arch` 终点拱门、`ski_lift` 缆车，只在对应的地形里画得出来，画不出来的会报出来；`ski_mountain` 只写在滑雪的事情上，雪山上会下雪
+- 地标：见下面
 
 - 物件要有库里的依据：这件事讲的就是它，或者库里有别的事说明它在（比如有一件讲到家里的狗）。用户画像里有、库里没有的，不加。
 - 公司标志写成 `{ "kind": "logo_sign", "brand": "<品牌>" }`，本机要有 `~/.protocol-chaos/fangcun/assets/logos/<品牌>.svg` 和 `<品牌>.json`（颜色）。
-- 地标是去过或要去的、一眼认得出的建筑或景物，写成 `{ "kind": "landmark", "name": "<英文蛇形名>" }`，每件大事一到三个。每个地标要有 `~/.protocol-chaos/fangcun/user/items/<名字>.js`，照 `ITEMS.md` 写，用 `node fangcun/user/fangcun.mjs item <文件>`（包里是 `fangcun item <文件>`）检查；还没有的，画的时候先放一块石碑。
+- 地标是去过或要去的、一眼认得出的建筑或景物，写成 `{ "kind": "landmark", "name": "<英文蛇形名>" }`，每件大事一到三个。每个地标要有 `~/.protocol-chaos/fangcun/user/items/<名字>.js`，照 `ITEMS.md` 写，用 `npx protocol-chaos-fangcun item <文件>`（仓库里是 `node fangcun/user/fangcun.mjs item <文件>`）检查；还没有的，画的时候先放一块石碑。
 
 ## 四、以后再更新
 

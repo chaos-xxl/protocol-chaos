@@ -1,10 +1,18 @@
 {
   "name": "protocol-chaos-fangcun",
   "version": "0.4.0",
-  "private": true,
-  "description": "方寸：从你的事情库长出一个小世界，打成一个双击就能打开的网页",
-  "type": "module",
+  "description": "Grow a tiny 3D world from your Protocol Chaos matter repository, packed into one HTML page that opens offline. 方寸：从你的事情库长出一个小世界。",
+  "keywords": [
+    "protocol-chaos",
+    "mcp",
+    "personal-data",
+    "three.js",
+    "diorama",
+    "visualization"
+  ],
+  "author": "Xue Xinglong",
   "license": "Apache-2.0",
+  "type": "module",
   "engines": {
     "node": ">=20"
   },
@@ -16,11 +24,12 @@
     "grow.mjs",
     "derive.mjs",
     "core/",
-    "a/",
+    "a/cli.mjs",
+    "a/png.js",
+    "a/render.js",
     "dist/",
     "JUDGE.md",
     "ITEMS.md",
-    "README.md",
     "NOTICE"
   ],
   "scripts": {

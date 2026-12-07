@@ -50,7 +50,7 @@ export default function build(b, { rand }) {
 只能用内置的材质。完整的表（颜色、图案、图案尺寸）用这条命令打出来：
 
 ```sh
-node fangcun/user/a/cli.mjs materials
+npx protocol-chaos-fangcun materials
 ```
 
 常用的：
@@ -82,7 +82,7 @@ node fangcun/user/a/cli.mjs materials
 ## 怎么检查
 
 ```sh
-node fangcun/user/a/cli.mjs item <你的文件.js> --scale <格子的放大倍数> --ground <格子下面的地面>
+npx protocol-chaos-fangcun item <你的文件.js> --scale <格子的放大倍数> --ground <格子下面的地面>
 ```
 
 - `--scale`：按上面的写法，一般是 1。

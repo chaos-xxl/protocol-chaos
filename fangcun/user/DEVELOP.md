@@ -1,0 +1,44 @@
+# 方寸用户版（内部开发说明，未公开）
+
+本地分支 `fangcun`，不推送。目标和两条路的实测结果见工作区文档 58 号，决策 D-221。
+
+用户版不装 Blender、不配 API：摆放由程序定，格子里的东西常见的来自内置物件库，少见的（地标等）由用户的代码模型照 `ITEMS.md` 现写。同一份场景有两种画法，用户的是 B（D-222）：
+
+- **B**（`b/`）：three.js r187（WebGL2）实时光照，带动态；默认按屏幕分辨率画，`?px=1` 是像素画。
+- **A**（`a/`）：普通 JavaScript 逐像素画，不依赖任何库，Node 里不开浏览器就能出 PNG，用来检查模型写的物件。
+
+## 目录
+
+- `core/`：两条路共用。`world.js` 入口，`land/` 按件数最多的那件大事定地形（海岛、大雪山、田园、大屋、城里的一套、环湖、港口小镇），另外两件改它的一部分；街角最大的是山城，由 `plan.js` 定每件大事放在哪一部分、`place/` 去画（规则都在 `COMPOSE.md`），`tones.js` 楼和 0.1 的切块摆放，`fuse.js` 0.2 第一稿，`library.js` 内置物件，`geom.js` 积木，`materials.js` 调色板，`patterns.js` 表面图案，`svg.js` 标志转格子，`check.js` 物件文件的检查，`rules.js` 世界规则里的常数。
+- `examples/`：虚构的人（只有虚构的数据），换人时验证规则用。每人一份生活小传 `life.md` 和事情库 `matters.json`，`world.json` 由 `derive.mjs` 算出来，用到的地标物件在 `user/items/` 下。写法见 `examples/README.md`。
+- `derive.mjs`：从事情库算 `world.json`：同调性的顶层大事先合在一起，按件数取前三，每件取件数最多的三处（或照判断的分法），物件归到它所在的那一处。虚构的人和用户自己的库用的是同一套。
+- `grow.mjs`：从用户自己的库长出方寸（0.3）。读本机的快照和助手的判断，写 `world.auto.json`，并和手工那份逐条对照。给助手的说明在 `JUDGE.md`。
+- `fangcun.mjs`：给用户的那一条命令（0.4）。先长（`grow.mjs`），再把画法、世界、地标物件、公司标志打进一个双击就能打开的 `fangcun.html`（不带事情的标题，种子事先算好），右下角「存图」存两倍、三倍的分享卡。
+- `build.mjs`：开发用，用宣传版查看器装好的 esbuild 把 B 和 three.js 打成 `dist/fangcun.js`（不进仓库；`fangcun.mjs` 发现源码更新会自动重打，`npm pack` 时也会重打）。
+- `package.json`：单独一个包 `protocol-chaos-fangcun`，`bin` 是 `fangcun`，没有依赖。用户 12-07 定了发 npm（D-232）。给外部用户看的说明是 `README.md`，这份开发说明不进包。
+- `a/`：A 的画法（`render.js`）、PNG 编码、命令行、浏览器页面。
+- `b/`：B 的页面。
+- `web/load.js`：浏览器里读私人数据。
+- `serve.mjs`：本机预览服务，只听 127.0.0.1。
+- `ITEMS.md`：给写物件的模型看的规范。
+
+私人数据不进仓库，都在 `~/.protocol-chaos/fangcun/`：`world.json`（手工归组的那份）、`snapshot.json`（库的目录快照）、`judgement.json`（助手的判断）、`world.auto.json`（从库长出来的那份）、`assets/logos/<品牌>.svg` 和 `<品牌>.json`（标志的颜色）、`user/items/<物件>.js`（模型写的物件）、`user/` 下的出图。
+
+## 跑法
+
+```
+node fangcun/user/a/cli.mjs
+node fangcun/user/a/cli.mjs item ~/.protocol-chaos/fangcun/user/items/ruins_of_st_paul.js
+node fangcun/user/a/cli.mjs materials
+node fangcun/user/serve.mjs
+```
+
+第一条把整个世界画成 `~/.protocol-chaos/fangcun/user/a.png`（另有 2 倍、3 倍）。第四条起服务后打开 http://127.0.0.1:5176/a/ 和 http://127.0.0.1:5176/b/ 。
+
+从自己的库长出来：照 `JUDGE.md` 让助手导出快照、做判断，然后跑 `node fangcun/user/fangcun.mjs --open`，得到双击就能打开的 `~/.protocol-chaos/fangcun/fangcun.html`。只想在 B 里看，跑 `node fangcun/user/grow.mjs`，再打开 http://127.0.0.1:5176/b/?auto=1 。B 用宣传版查看器装好的 three（`fangcun/viewer/node_modules/three`）。
+
+虚构的人：B 加 `?world=<名字>`（比如 http://127.0.0.1:5176/b/?world=runner ），A 用 `node fangcun/user/a/cli.mjs --world fangcun/user/examples/runner/world.json --items fangcun/user/examples/runner/user/items --out <目录>`。改了某个人的事情库以后，`node fangcun/user/derive.mjs fangcun/user/examples/runner` 重算他的 `world.json`。
+
+## 许可
+
+A 的着色规则（五档色阶的配法、抖色、描边）借自 Pixel Plays，MIT，版权声明见 `NOTICE`；它的画风参考了 shawn. 的 Small plays。其余代码是自己写的。
