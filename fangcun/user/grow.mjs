@@ -74,6 +74,7 @@ if (needTone.length) {
   for (const l of lines) console.log('  ' + l);
   process.exit(2);
 }
+if (fs.existsSync(file('judgement.todo.json'))) fs.unlinkSync(file('judgement.todo.json'));   // 判断齐了，上次列的待办作废
 for (const l of lines) console.log('  ' + l);
 for (const r of world.regions) console.log(`  [${r.tone}] ${r.title} ${r.count}：${r.parts.map((p) => `${p.title} ${p.count}${p.items.length ? `〔${p.items.map((it) => it.name || it.kind).join('、')}〕` : ''}`).join('；')}`);
 if (checkOnly) process.exit(0);
