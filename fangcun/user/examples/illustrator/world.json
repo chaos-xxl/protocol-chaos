@@ -1,0 +1,152 @@
+{
+ "version": 1,
+ "source": {
+  "fictional": true,
+  "derived": "matters.json",
+  "note": "莫芷晴，在广州的出租屋里接稿的插画师，白天睡觉、夜里画画，自己的漫画每周六更新"
+ },
+ "layout": "place",
+ "regions": [
+  {
+   "key": "m001",
+   "title": "自由接稿画插画（2023 年 6 月辞职后在家接稿）",
+   "eventIds": [
+    "m001"
+   ],
+   "tone": "room",
+   "count": 43,
+   "parts": [
+    {
+     "key": "m002",
+     "title": "给出版社画书封（2026 年画了二十一张）",
+     "eventIds": [
+      "m002"
+     ],
+     "count": 7,
+     "items": []
+    },
+    {
+     "key": "m009",
+     "title": "给游戏公司画角色立绘",
+     "eventIds": [
+      "m009"
+     ],
+     "count": 5,
+     "items": []
+    },
+    {
+     "key": "m027",
+     "title": "自己的约稿合同模板（改稿次数、版权、付款时间）",
+     "eventIds": [
+      "m027"
+     ],
+     "count": 5,
+     "items": []
+    }
+   ]
+  },
+  {
+   "key": "m046",
+   "title": "自己的连载漫画《回南天》（2025 年 3 月开连，每周六晚上更新）",
+   "eventIds": [
+    "m046"
+   ],
+   "tone": "street",
+   "count": 18,
+   "parts": [
+    {
+     "key": "m047",
+     "title": "每周六晚上更新一话（12 页）",
+     "eventIds": [
+      "m047"
+     ],
+     "count": 4,
+     "items": []
+    },
+    {
+     "key": "m052",
+     "title": "2027 年自费印第一卷单行本（500 本）",
+     "eventIds": [
+      "m052"
+     ],
+     "count": 4,
+     "items": []
+    },
+    {
+     "key": "m056",
+     "title": "2027 年五一在广州的同人展第一次自己出摊",
+     "eventIds": [
+      "m056"
+     ],
+     "count": 3,
+     "items": [
+      {
+       "kind": "landmark",
+       "name": "tokyo_big_sight"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "m064",
+   "title": "海珠区昌岗的一室一厅出租屋（2023 年 7 月搬进来，客厅改成了工作室）",
+   "eventIds": [
+    "m064"
+   ],
+   "tone": "room",
+   "count": 13,
+   "parts": [
+    {
+     "key": "m066",
+     "title": "2027 年春天搬去带阳台的房子",
+     "eventIds": [
+      "m066"
+     ],
+     "count": 4,
+     "items": [
+      {
+       "kind": "landmark",
+       "name": "canton_tower"
+      },
+      {
+       "kind": "cat"
+      }
+     ]
+    },
+    {
+     "key": "m071",
+     "title": "布置工作台（2026 年 10 月换了电动升降桌）",
+     "eventIds": [
+      "m071"
+     ],
+     "count": 2,
+     "items": [
+      {
+       "kind": "drawing_desk"
+      }
+     ]
+    },
+    {
+     "key": "m065",
+     "title": "2027 年 3 月续租（房东要从 2,800 涨到 3,300）",
+     "eventIds": [
+      "m065"
+     ],
+     "count": 1,
+     "items": [
+      {
+       "kind": "curtains"
+      },
+      {
+       "kind": "bookshelf"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "ground": {
+  "count": 40
+ }
+}

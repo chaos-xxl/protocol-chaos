@@ -158,6 +158,34 @@ export function addLife(scene, meshes, world, { hd = false, lights = [] } = {}) 
           f.tail.rotation.y = Math.sin(t * 11 + f.ph) * 0.6;
         }
       });
+    } else if (a.kind === 'lift') {
+      // 缆车：吊椅沿缆绳一侧上山、另一侧下山，循环
+      const pts = (a.pts || []).map((p) => new THREE.Vector3(...toThree(...p)));
+      if (pts.length < 2) continue;
+      const seg = [], total = pts.slice(1).reduce((s, p, i) => { const l = p.distanceTo(pts[i]); seg.push(l); return s + l; }, 0);
+      const side = new THREE.Vector3().subVectors(pts[pts.length - 1], pts[0]).setY(0).normalize().cross(new THREE.Vector3(0, 1, 0)).multiplyScalar(a.off || 0.62);
+      const mat = new THREE.MeshStandardMaterial({ color: '#D9483A', roughness: 0.6 }), rod = new THREE.MeshStandardMaterial({ color: '#3B3A44', roughness: 0.7 });
+      const n = a.count || 12, chairs = [];
+      for (let i = 0; i < n; i++) {
+        const g = new THREE.Group();
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.34), mat); seat.position.y = -0.78;
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.05), mat); back.position.set(0, -0.62, -0.15);
+        const hang = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.75, 0.03), rod); hang.position.y = -0.38;
+        g.add(seat, back, hang); scene.add(g); chairs.push({ g, s: i / n });
+      }
+      const at = (d) => {
+        let k = 0;
+        while (k < seg.length - 1 && d > seg[k]) { d -= seg[k]; k++; }
+        return new THREE.Vector3().lerpVectors(pts[k], pts[k + 1], Math.min(1, d / seg[k]));
+      };
+      const ang = Math.atan2(side.x, side.z);
+      updates.push((t) => {
+        for (const c of chairs) {
+          const u = (c.s + t * 0.012) % 1, up = u < 0.5, d = (up ? u * 2 : (1 - u) * 2) * total;
+          const p = at(d).add(up ? side : side.clone().negate());
+          c.g.position.copy(p); c.g.rotation.y = ang;
+        }
+      });
     } else if (a.kind === 'birds') {
       const n = a.count || 3, [cx, cy, cz] = toThree(...a.at), birds = [];
       const mat = new THREE.MeshStandardMaterial({ color: '#3B3A44', roughness: 0.8, side: THREE.DoubleSide });

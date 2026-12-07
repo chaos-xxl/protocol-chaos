@@ -2,37 +2,161 @@
  "version": 1,
  "source": {
   "fictional": true,
-  "note": "虚构的人：退休了，只有一件大事"
+  "derived": "matters.json",
+  "note": "何玉兰，退休八年的语文老师，日子跟着院子里的花期走"
  },
  "layout": "place",
  "regions": [
   {
-   "key": "garden",
+   "key": "m001",
+   "title": "打理北郊老房子的院子",
+   "eventIds": [
+    "m001"
+   ],
    "tone": "meadow",
-   "count": 12,
+   "count": 48,
    "parts": [
     {
-     "key": "flowers",
-     "count": 8,
+     "key": "m002",
+     "title": "院子里的四十多棵月季",
+     "eventIds": [
+      "m002"
+     ],
+     "count": 13,
+     "items": []
+    },
+    {
+     "key": "m015",
+     "title": "小温室和里面的多肉",
+     "eventIds": [
+      "m015"
+     ],
+     "count": 10,
      "items": [
       {
-       "kind": "windmill"
+       "kind": "greenhouse"
       }
      ]
     },
     {
-     "key": "vegetables",
+     "key": "m025",
+     "title": "院子东边的半块菜地",
+     "eventIds": [
+      "m025"
+     ],
+     "count": 10,
+     "items": [
+      {
+       "kind": "vegetable_bed"
+      },
+      {
+       "kind": "mushrooms"
+      },
+      {
+       "kind": "cat"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "m049",
+   "title": "照顾一家人：老周、上海的儿子一家、陆良的姐姐",
+   "eventIds": [
+    "m049"
+   ],
+   "tone": "room",
+   "count": 22,
+   "parts": [
+    {
+     "key": "m057",
+     "title": "上海的儿子一家",
+     "eventIds": [
+      "m057"
+     ],
+     "count": 9,
+     "items": [
+      {
+       "kind": "curtains"
+      },
+      {
+       "kind": "toys"
+      },
+      {
+       "kind": "bookshelf"
+      }
+     ]
+    },
+    {
+     "key": "m050",
+     "title": "老周前年放支架以后的吃药和复查",
+     "eventIds": [
+      "m050"
+     ],
+     "count": 7,
+     "items": []
+    },
+    {
+     "key": "m067",
+     "title": "陆良老家姐姐的身体",
+     "eventIds": [
+      "m067"
+     ],
+     "count": 4,
+     "items": []
+    }
+   ]
+  },
+  {
+   "key": "m072",
+   "title": "退休以后出门旅行",
+   "eventIds": [
+    "m072"
+   ],
+   "tone": "snow_mountain",
+   "count": 15,
+   "parts": [
+    {
+     "key": "m073",
+     "title": "2027 年 3 月底老年团去日本看樱花（大阪进、东京出）",
+     "eventIds": [
+      "m073"
+     ],
+     "count": 9,
+     "items": [
+      {
+       "kind": "landmark",
+       "name": "osaka_castle"
+      }
+     ]
+    },
+    {
+     "key": "m083",
+     "title": "这辈子去一次拉萨看布达拉宫",
+     "eventIds": [
+      "m083"
+     ],
      "count": 4,
      "items": [
       {
-       "kind": "picnic"
+       "kind": "landmark",
+       "name": "potala_palace"
       }
      ]
+    },
+    {
+     "key": "m087",
+     "title": "2026 年 2 月底和老同事去罗平看油菜花",
+     "eventIds": [
+      "m087"
+     ],
+     "count": 1,
+     "items": []
     }
    ]
   }
  ],
  "ground": {
-  "count": 3
+  "count": 29
  }
 }

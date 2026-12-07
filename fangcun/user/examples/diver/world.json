@@ -1,0 +1,164 @@
+{
+ "version": 1,
+ "source": {
+  "fictional": true,
+  "derived": "matters.json",
+  "note": "谭溪，在三亚后海村教人潜水、和合伙人撑着一家小潜店的湖南姑娘"
+ },
+ "layout": "place",
+ "regions": [
+  {
+   "key": "m001",
+   "title": "潜水：在后海教课、考教练培训官、带团出境和种珊瑚",
+   "eventIds": [
+    "m001"
+   ],
+   "tone": "beach",
+   "count": 45,
+   "parts": [
+    {
+     "key": "m017",
+     "title": "每年五一和九月带团出境潜水（挣淡季的钱）",
+     "eventIds": [
+      "m017"
+     ],
+     "count": 10,
+     "items": [
+      {
+       "kind": "landmark",
+       "name": "lempuyang_gate"
+      },
+      {
+       "kind": "landmark",
+       "name": "chocolate_hills"
+      }
+     ]
+    },
+    {
+     "key": "m008",
+     "title": "2027 年考下教练培训官（以后改教教练，不用天天扛瓶下水）",
+     "eventIds": [
+      "m008"
+     ],
+     "count": 9,
+     "items": []
+    },
+    {
+     "key": "m002",
+     "title": "教课：开放水域到救援潜水员（2021 年考下教练）",
+     "eventIds": [
+      "m002"
+     ],
+     "count": 6,
+     "items": [
+      {
+       "kind": "dive_gear"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "m047",
+   "title": "和老韩合开的后海村潜店（2024 年 10 月开业）",
+   "eventIds": [
+    "m047"
+   ],
+   "tone": "street",
+   "count": 22,
+   "parts": [
+    {
+     "key": "m062",
+     "title": "租来的那条潜水船（船租每月 1.2 万，淡季也照付）",
+     "eventIds": [
+      "m062"
+     ],
+     "count": 6,
+     "items": [
+      {
+       "kind": "boat"
+      }
+     ]
+    },
+    {
+     "key": "m048",
+     "title": "和老韩的账和利润分成",
+     "eventIds": [
+      "m048"
+     ],
+     "count": 5,
+     "items": []
+    },
+    {
+     "key": "m053",
+     "title": "客源：出境游恢复后，潜水客回了东南亚",
+     "eventIds": [
+      "m053"
+     ],
+     "count": 5,
+     "items": [
+      {
+       "kind": "dive_gear"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "m069",
+   "title": "家里：后海村的小屋、海带、和符明买房、湖南的爸妈",
+   "eventIds": [
+    "m069"
+   ],
+   "tone": "room",
+   "count": 19,
+   "parts": [
+    {
+     "key": "m070",
+     "title": "后海村租的老平房（离海一百米，月租 3500）",
+     "eventIds": [
+      "m070"
+     ],
+     "count": 5,
+     "items": [
+      {
+       "kind": "ceiling_light"
+      },
+      {
+       "kind": "palm"
+      }
+     ]
+    },
+    {
+     "key": "m078",
+     "title": "和符明在海南买房（符明家愿意出 30 万首付）",
+     "eventIds": [
+      "m078"
+     ],
+     "count": 5,
+     "items": [
+      {
+       "kind": "window_wall"
+      }
+     ]
+    },
+    {
+     "key": "m083",
+     "title": "湖南岳阳的爸妈和弟弟",
+     "eventIds": [
+      "m083"
+     ],
+     "count": 5,
+     "items": [
+      {
+       "kind": "dog"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "ground": {
+  "count": 28
+ }
+}

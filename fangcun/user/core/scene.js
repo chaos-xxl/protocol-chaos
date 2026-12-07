@@ -9,7 +9,8 @@ export function boundsOf(P, start) {
 }
 
 export function worldSeed(world) {
-  return hashString(JSON.stringify(world.regions.map((r) => [r.key, r.parts.map((p) => p.key)])));
+  // 有标题的（从事情库算出来的）把标题也算进去，免得 id 一样的两个人长得一样
+  return hashString(JSON.stringify(world.regions.map((r) => (r.title ? [r.key, r.title, r.parts.map((p) => `${p.key}|${p.title || ''}`)] : [r.key, r.parts.map((p) => p.key)]))));
 }
 
 /** ctx 给调性和摆放用：带标签的随机数、一行行的报告、公司标志、放地标。 */
@@ -19,6 +20,7 @@ export function makeContext(b, seed, { logo = null, items = new Map() }, lines) 
     logo: logo?.mask || null,
     rand: (tag) => rng(seed ^ hashString(tag)),
     report: (s) => lines.push(s),
+    itemMeta: (name) => items.get(name)?.meta || null,
     placeLandmark(name, slot, partKey) {
       const mod = items.get(name);
       const start = b.P.length;

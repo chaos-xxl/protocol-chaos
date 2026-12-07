@@ -2,55 +2,170 @@
  "version": 1,
  "source": {
   "fictional": true,
-  "note": "虚构的人：两件都是户外的大事，抢同一座山"
+  "derived": "matters.json",
+  "note": "隋峰，在北京写结算系统的哈尔滨人，雪季的周末几乎都在崇礼教人滑单板"
  },
  "layout": "place",
  "regions": [
   {
-   "key": "skiing",
+   "key": "m001",
+   "title": "单板滑雪：崇礼的雪季、指导员考证和周末带学员",
+   "eventIds": [
+    "m001"
+   ],
    "tone": "snow_mountain",
-   "count": 14,
+   "count": 50,
    "parts": [
     {
-     "key": "resorts",
+     "key": "m002",
+     "title": "2026–27 雪季在崇礼（几乎每个周末都去）",
+     "eventIds": [
+      "m002"
+     ],
      "count": 10,
      "items": [
       {
        "kind": "ski_mountain"
       },
       {
+       "kind": "ski_lift"
+      },
+      {
        "kind": "landmark",
-       "name": "torii_gate"
+       "name": "snow_ruyi"
       }
      ]
     },
     {
-     "key": "gear",
+     "key": "m012",
+     "title": "单板指导员中级证（2027 年 3 月考）",
+     "eventIds": [
+      "m012"
+     ],
+     "count": 9,
+     "items": []
+    },
+    {
+     "key": "m021",
+     "title": "2027 年春节北海道二世谷粉雪行（和林冉）",
+     "eventIds": [
+      "m021"
+     ],
+     "count": 8,
+     "items": [
+      {
+       "kind": "ski_mountain"
+      },
+      {
+       "kind": "ski_lift"
+      },
+      {
+       "kind": "camera"
+      },
+      {
+       "kind": "tripod"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "m072",
+   "title": "家：备孕、给爸妈翻新老房、换车和林冉换工作",
+   "eventIds": [
+    "m072"
+   ],
+   "tone": "room",
+   "count": 21,
+   "parts": [
+    {
+     "key": "m073",
+     "title": "给爸妈翻新哈尔滨道里区的老房子（2026 年 10 月开工）",
+     "eventIds": [
+      "m073"
+     ],
+     "count": 7,
+     "items": [
+      {
+       "kind": "landmark",
+       "name": "saint_sophia_cathedral"
+      },
+      {
+       "kind": "tall_cabinets"
+      },
+      {
+       "kind": "curtains"
+      },
+      {
+       "kind": "ceiling_light"
+      }
+     ]
+    },
+    {
+     "key": "m080",
+     "title": "备孕（2026 年 7 月开始）",
+     "eventIds": [
+      "m080"
+     ],
+     "count": 5,
+     "items": []
+    },
+    {
+     "key": "m085",
+     "title": "换车（2027 年上半年：雪天能开上崇礼，也装得下安全座椅）",
+     "eventIds": [
+      "m085"
+     ],
      "count": 4,
      "items": []
     }
    ]
   },
   {
-   "key": "hiking",
-   "tone": "forest",
-   "count": 10,
+   "key": "m052",
+   "title": "工作：商家结算系统重构、2027 年晋升和去留",
+   "eventIds": [
+    "m052"
+   ],
+   "tone": "street",
+   "count": 18,
    "parts": [
     {
-     "key": "national_parks",
-     "count": 7,
+     "key": "m053",
+     "title": "商家结算系统重构（从老单体里拆出来）",
+     "eventIds": [
+      "m053"
+     ],
+     "count": 6,
      "items": [
       {
-       "kind": "tent"
+       "kind": "laptop"
       }
      ]
     },
     {
-     "key": "birding",
+     "key": "m059",
+     "title": "2027 年 4 月晋升资深工程师的答辩",
+     "eventIds": [
+      "m059"
+     ],
+     "count": 5,
+     "items": [
+      {
+       "kind": "laptop"
+      }
+     ]
+    },
+    {
+     "key": "m068",
+     "title": "组里的人员变动（2026 年下半年）",
+     "eventIds": [
+      "m068"
+     ],
      "count": 3,
      "items": [
       {
-       "kind": "tripod"
+       "kind": "laptop"
       }
      ]
     }
@@ -58,6 +173,6 @@
   }
  ],
  "ground": {
-  "count": 5
+  "count": 25
  }
 }

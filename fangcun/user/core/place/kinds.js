@@ -20,9 +20,14 @@ export const OUTDOOR = {
   laptop: { size: 'small', build: (b) => b.at(0, 0, 0, () => { b.box(-0.35, -0.3, 0, 0.35, 0.3, 0.5, 'wood'); b.at(0, 0, 0.5, { scale: 1.3 }, () => L.laptop(b)); }) },
   umbrella: { size: 'big', build: (b, r) => L.umbrellaSet(b, r) },
   lounger: { size: 'big', build: (b) => L.lounger(b) },
+  dive_gear: { size: 'small', build: (b) => b.at(0, 0, 0, { rot: -20 }, () => L.diveGear(b)) },
+  greenhouse: { size: 'big', build: (b, r) => L.greenhouse(b, 3.0, 2.2, r) },
+  vegetable_bed: { size: 'big', build: (b, r) => { b.at(0, -0.55, 0, () => L.vegetableBed(b, 2.2, 0.9, r)); b.at(0, 0.6, 0, () => L.vegetableBed(b, 2.2, 0.9, r)); } },
+  medals: { size: 'small', build: (b) => L.medals(b) },
+  boat: { size: 'water', build: (b) => L.boat(b, { big: true }) },
 };
 /** 楼里画的物件（tones.js），不进户外。 */
 export const BUILDING_KINDS = new Set(['logo_sign', 'mini_pc', 'tiny_cube', 'espresso_machine']);
 /** 物件放得进哪几档空位。 */
-export const FIT = { small: ['small', 'big', 'tall'], big: ['big', 'tall'], tall: ['tall'] };
+export const FIT = { small: ['small', 'big', 'tall'], big: ['big', 'tall'], tall: ['tall'], water: ['water'] };
 

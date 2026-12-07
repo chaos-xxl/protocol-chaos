@@ -9,8 +9,9 @@
 
 ## 目录
 
-- `core/`：两条路共用。`world.js` 入口，`plan.js` 定每件大事放在这个地方的哪一部分，`place/` 按部分去画（0.2 的默认摆放，规则见 `COMPOSE.md`），`tones.js` 楼和 0.1 的切块摆放，`fuse.js` 0.2 第一稿，`library.js` 内置物件，`geom.js` 积木，`materials.js` 调色板，`patterns.js` 表面图案，`svg.js` 标志转格子，`check.js` 物件文件的检查，`rules.js` 世界规则里的常数。
-- `examples/`：虚构的人（只有虚构的数据），换人时验证规则用。每人一份 `world.json`，用到的地标物件在 `user/items/` 下。
+- `core/`：两条路共用。`world.js` 入口，`land/` 按件数最多的那件大事定地形（海岛、大雪山、田园、大屋、城里的一套、环湖、港口小镇），另外两件改它的一部分；街角最大的是山城，由 `plan.js` 定每件大事放在哪一部分、`place/` 去画（规则都在 `COMPOSE.md`），`tones.js` 楼和 0.1 的切块摆放，`fuse.js` 0.2 第一稿，`library.js` 内置物件，`geom.js` 积木，`materials.js` 调色板，`patterns.js` 表面图案，`svg.js` 标志转格子，`check.js` 物件文件的检查，`rules.js` 世界规则里的常数。
+- `examples/`：虚构的人（只有虚构的数据），换人时验证规则用。每人一份生活小传 `life.md` 和事情库 `matters.json`，`world.json` 由 `derive.mjs` 算出来，用到的地标物件在 `user/items/` 下。写法见 `examples/README.md`。
+- `derive.mjs`：从事情库算 `world.json`：件数最多的三件顶层大事是三件大事，每件取件数最多的三处，物件归到它所在的那一处。
 - `a/`：A 的画法（`render.js`）、PNG 编码、命令行、浏览器页面。
 - `b/`：B 的页面。
 - `web/load.js`：浏览器里读私人数据。
@@ -30,7 +31,7 @@ node fangcun/user/serve.mjs
 
 第一条把整个世界画成 `~/.protocol-chaos/fangcun/user/a.png`（另有 2 倍、3 倍）。第四条起服务后打开 http://127.0.0.1:5176/a/ 和 http://127.0.0.1:5176/b/ 。B 用宣传版查看器装好的 three（`fangcun/viewer/node_modules/three`）。
 
-虚构的人：B 加 `?world=<名字>`（比如 http://127.0.0.1:5176/b/?world=student ），A 用 `node fangcun/user/a/cli.mjs --world fangcun/user/examples/student/world.json --items fangcun/user/examples/student/user/items --out <目录>`。
+虚构的人：B 加 `?world=<名字>`（比如 http://127.0.0.1:5176/b/?world=runner ），A 用 `node fangcun/user/a/cli.mjs --world fangcun/user/examples/runner/world.json --items fangcun/user/examples/runner/user/items --out <目录>`。改了某个人的事情库以后，`node fangcun/user/derive.mjs fangcun/user/examples/runner` 重算他的 `world.json`。
 
 ## 许可
 

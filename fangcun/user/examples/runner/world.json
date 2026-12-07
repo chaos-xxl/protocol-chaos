@@ -2,59 +2,170 @@
  "version": 1,
  "source": {
   "fictional": true,
-  "note": "虚构的人：跑马拉松的人，没有盖楼的、也没有住的那件大事"
+  "derived": "matters.json",
+  "note": "俞晓雯，杭州一家三甲医院倒班的药师，跑了七年马拉松"
  },
  "layout": "place",
  "regions": [
   {
-   "key": "running",
-   "tone": "meadow",
-   "count": 20,
+   "key": "m001",
+   "title": "跑马拉松（2019 年起）",
+   "eventIds": [
+    "m001"
+   ],
+   "tone": "track",
+   "count": 48,
    "parts": [
     {
-     "key": "training",
-     "count": 14,
+     "key": "m002",
+     "title": "全马破 3 小时 15 分、拿到波士顿资格",
+     "eventIds": [
+      "m002"
+     ],
+     "count": 12,
      "items": [
       {
-       "kind": "picnic"
+       "kind": "finish_arch"
+      },
+      {
+       "kind": "medals"
+      },
+      {
+       "kind": "landmark",
+       "name": "kaminarimon"
+      },
+      {
+       "kind": "landmark",
+       "name": "brandenburg_gate"
       }
      ]
     },
     {
-     "key": "races",
-     "count": 6,
+     "key": "m016",
+     "title": "带西湖周末跑团（四十多人，2023 年起）",
+     "eventIds": [
+      "m016"
+     ],
+     "count": 10,
+     "items": [
+      {
+       "kind": "landmark",
+       "name": "leifeng_pagoda"
+      }
+     ]
+    },
+    {
+     "key": "m026",
+     "title": "跟线上教练练（2025 年 3 月起）",
+     "eventIds": [
+      "m026"
+     ],
+     "count": 8,
+     "items": [
+      {
+       "kind": "track"
+      },
+      {
+       "kind": "treadmill"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "m050",
+   "title": "在三甲医院药剂科当药师（2014 年入职）",
+   "eventIds": [
+    "m050"
+   ],
+   "tone": "street",
+   "count": 17,
+   "parts": [
+    {
+     "key": "m051",
+     "title": "2027 年 4 月主管药师职称考试",
+     "eventIds": [
+      "m051"
+     ],
+     "count": 5,
+     "items": [
+      {
+       "kind": "laptop"
+      }
+     ]
+    },
+    {
+     "key": "m056",
+     "title": "科室轮岗：2026 年 9 月起在急诊药房",
+     "eventIds": [
+      "m056"
+     ],
+     "count": 5,
+     "items": [
+      {
+       "kind": "espresso_machine"
+      }
+     ]
+    },
+    {
+     "key": "m061",
+     "title": "带 2026 级两个药学实习生",
+     "eventIds": [
+      "m061"
+     ],
+     "count": 3,
      "items": []
     }
    ]
   },
   {
-   "key": "race_trips",
-   "tone": "snow_mountain",
-   "count": 8,
+   "key": "m067",
+   "title": "绍兴老家的爸妈和弟弟",
+   "eventIds": [
+    "m067"
+   ],
+   "tone": "room",
+   "count": 15,
    "parts": [
     {
-     "key": "abroad",
-     "count": 5,
+     "key": "m068",
+     "title": "爸妈的身体（爸爸高血压、妈妈膝盖）",
+     "eventIds": [
+      "m068"
+     ],
+     "count": 4,
+     "items": []
+    },
+    {
+     "key": "m072",
+     "title": "爸妈住的五楼老房子（没电梯）",
+     "eventIds": [
+      "m072"
+     ],
+     "count": 3,
      "items": [
       {
-       "kind": "landmark",
-       "name": "torii_gate"
-      },
-      {
-       "kind": "landmark",
-       "name": "tower_bridge"
+       "kind": "ceiling_light"
       }
      ]
     },
     {
-     "key": "trail",
+     "key": "m075",
+     "title": "爸妈的超市以后怎么办（店面租约 2028 年到期）",
+     "eventIds": [
+      "m075"
+     ],
      "count": 3,
-     "items": []
+     "items": [
+      {
+       "kind": "cat"
+      }
+     ]
     }
    ]
   }
  ],
  "ground": {
-  "count": 4
+  "count": 31
  }
 }

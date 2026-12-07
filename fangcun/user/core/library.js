@@ -475,3 +475,128 @@ export function laptop(b) {
   b.extrude([[-0.15, 0.02], [-0.13, 0.02], [0.17, 0.3], [0.15, 0.3]], 'x', -0.22, 0.22, 'metal_light');
   b.extrude([[-0.12, 0.05], [-0.115, 0.05], [0.15, 0.28], [0.145, 0.28]], 'x', -0.2, 0.2, 'screen');
 }
+
+// ---------------------------------------------------------------- 千人千面时补的物件
+
+export function treadmill(b) {
+  b.box(-0.85, -0.32, 0, 0.85, 0.32, 0.16, 'metal_dark');
+  b.box(-0.78, -0.24, 0.16, 0.7, 0.24, 0.19, 'black');
+  for (const s of [-1, 1]) b.box(0.62, s * 0.28 - 0.03, 0.16, 0.68, s * 0.28 + 0.03, 1.15, 'metal_light');
+  b.box(0.55, -0.32, 1.05, 0.8, 0.32, 1.2, 'metal_dark');
+  b.box(0.56, -0.2, 1.2, 0.62, 0.2, 1.36, 'screen');
+}
+
+/** 奖牌墙：一块立着的木板，正面（-y）挂一排排奖牌和挂带。 */
+export function medals(b) {
+  for (const s of [-1, 1]) b.box(s * 0.48 - 0.03, -0.03, 0, s * 0.48 + 0.03, 0.03, 1.7, 'wood_dark');
+  b.box(-0.55, -0.02, 0.75, 0.55, 0.04, 1.65, 'wood');
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) {
+    const x = -0.36 + c * 0.24, z = 1.5 - r * 0.42;
+    b.box(x - 0.05, -0.05, z - 0.18, x - 0.015, -0.02, z, c % 2 ? 'ribbon_blue' : 'ribbon_red');
+    b.box(x + 0.015, -0.05, z - 0.18, x + 0.05, -0.02, z, c % 2 ? 'ribbon_red' : 'ribbon_blue');
+    b.cylY(-0.07, -0.04, x, z - 0.24, 0.075, (r + c) % 3 ? 'medal_gold' : 'medal_silver', { sides: 12 });
+  }
+}
+
+/** 画桌：桌面上一块斜着的画板（数位屏），台灯，椅子，几张纸。 */
+export function drawingDesk(b) {
+  b.box(-0.75, -0.38, 0.72, 0.75, 0.38, 0.77, 'wood_light');
+  for (const [x, y] of [[-0.7, -0.33], [0.7, -0.33], [-0.7, 0.33], [0.7, 0.33]]) b.box(x - 0.025, y - 0.025, 0, x + 0.025, y + 0.025, 0.72, 'metal_dark');
+  b.extrude([[-0.2, 0.77], [0.18, 0.77], [0.22, 1.08], [0.18, 1.1]], 'x', -0.38, 0.32, 'black');   // 斜着的画板，沿 x 宽
+  b.extrude([[-0.17, 0.79], [0.17, 0.79], [0.2, 1.06], [0.17, 1.07]], 'x', -0.35, 0.29, 'screen');
+  b.box(0.42, -0.25, 0.77, 0.66, 0.05, 0.775, 'white'); b.box(0.45, -0.2, 0.775, 0.69, 0.1, 0.78, 'bedding');
+  b.cyl(-0.6, 0.25, 0.77, 0.06, 0.03, 'metal_dark', { sides: 8 });
+  b.extrude([[-0.62, 0.8], [-0.58, 0.8], [-0.42, 1.25], [-0.46, 1.27]], 'y', 0.23, 0.27, 'metal_dark');
+  b.sphere(-0.38, 0.2, 1.2, 0.08, 'lamp', { sz: 0.7, segs: 8, rings: 5 });
+  b.at(0, -0.72, 0, () => { b.box(-0.24, -0.22, 0.42, 0.24, 0.22, 0.48, 'black'); b.cyl(0, 0, 0, 0.04, 0.42, 'metal_dark', { sides: 6 }); b.box(-0.24, -0.28, 0.48, 0.24, -0.22, 0.95, 'black'); });
+}
+
+export function bed(b, w = 1.6, d = 2.0) {
+  b.box(-w / 2, -d / 2, 0, w / 2, d / 2, 0.32, 'wood');
+  b.box(-w / 2 + 0.04, -d / 2 + 0.04, 0.32, w / 2 - 0.04, d / 2 - 0.04, 0.48, 'bedding');
+  b.box(-w / 2 + 0.06, -d / 2 + 0.06, 0.48, w / 2 - 0.06, d * 0.12, 0.52, 'bedding_blue');
+  for (const s of [-1, 1]) b.box(s * w * 0.25 - 0.3, d / 2 - 0.5, 0.48, s * w * 0.25 + 0.3, d / 2 - 0.12, 0.62, 'white');
+  b.box(-w / 2, d / 2 - 0.08, 0, w / 2, d / 2, 0.95, 'wood_dark');
+}
+
+/** 温室：白框玻璃房，两坡玻璃顶，里面两排花台。w 沿 x，d 沿 y，正面朝 -y。 */
+export function greenhouse(b, w = 3.0, d = 2.2, rand) {
+  const h = 1.7, rise = 0.75;
+  b.box(-w / 2, -d / 2, 0, w / 2, d / 2, 0.12, 'stone_trim');
+  for (const y of [-d / 2 + 0.55, d / 2 - 0.55]) {
+    b.box(-w / 2 + 0.3, y - 0.28, 0.12, w / 2 - 0.3, y + 0.28, 0.75, 'wood_light');
+    for (let k = 0; k < 6; k++) { const x = -w / 2 + 0.5 + (k * (w - 1.0)) / 5; b.cyl(x, y, 0.75, 0.09, 0.14, 'pot', { r2: 0.11, sides: 8 }); b.sphere(x, y, 0.98, 0.15 + rand() * 0.06, k % 3 ? 'leaf' : 'flower_pink', { segs: 7, rings: 5 }); }
+  }
+  b.box(-w / 2 + 0.05, -d / 2 + 0.05, 0.12, w / 2 - 0.05, d / 2 - 0.05, h, 'greenhouse_glass');
+  b.gable(-w / 2, -d / 2, w / 2, d / 2, h, rise, 'greenhouse_glass', { ridge: 'x', over: 0.04, end: 'greenhouse_glass' });
+  for (let k = 0; k <= 4; k++) {
+    const x = -w / 2 + (k * w) / 4;
+    for (const y of [-d / 2, d / 2]) b.box(x - 0.03, y - 0.03, 0.12, x + 0.03, y + 0.03, h, 'white');
+    b.extrude([[-d / 2, h], [0, h + rise], [d / 2, h], [d / 2 - 0.05, h], [0, h + rise - 0.06], [-d / 2 + 0.05, h]], 'x', x - 0.03, x + 0.03, 'white');
+  }
+  for (const s of [-1, 1]) b.box(s * w / 2 - 0.03, -d / 2, 0.12, s * w / 2 + 0.03, d / 2, 0.16, 'white');
+  b.box(-w / 2, -d / 2 - 0.02, h - 0.04, w / 2, d / 2 + 0.02, h + 0.02, 'white');
+  b.box(-0.35, -d / 2 - 0.03, 0.12, 0.35, -d / 2 + 0.02, 1.5, 'white');
+}
+
+/** 菜畦：一个木框，里面几行菜。 */
+export function vegetableBed(b, w = 2.4, d = 1.1, rand) {
+  b.box(-w / 2, -d / 2, 0, w / 2, d / 2, 0.28, 'wood');
+  b.box(-w / 2 + 0.06, -d / 2 + 0.06, 0.28, w / 2 - 0.06, d / 2 - 0.06, 0.3, 'soil_bed');
+  const rows = Math.max(2, Math.round(d / 0.34));
+  for (let r = 0; r < rows; r++) {
+    const y = -d / 2 + ((r + 0.5) * d) / rows, kind = r % 3;
+    for (let x = -w / 2 + 0.22; x < w / 2 - 0.15; x += 0.3) {
+      if (kind === 0) b.sphere(x, y, 0.36, 0.11 + rand() * 0.03, 'cabbage', { sz: 0.75, segs: 7, rings: 4 });
+      else if (kind === 1) for (let j = 0; j < 3; j++) b.cyl(x + (j - 1) * 0.05, y, 0.3, 0.015, 0.18 + rand() * 0.08, 'leaf', { r2: 0, sides: 4 });
+      else { b.sphere(x, y, 0.38, 0.09, 'leaf_dark', { segs: 6, rings: 4 }); if (rand() < 0.4) b.sphere(x + 0.05, y - 0.06, 0.34, 0.04, 'fruit_red', { segs: 5, rings: 3 }); }
+    }
+  }
+}
+
+/** 小船：船头朝 +x，船身白色带一道蓝，船尾一台舷外机。big 是潜水船（带船舱、顶棚）。 */
+export function boat(b, { big = false } = {}) {
+  const L2 = big ? 2.3 : 1.4, W = big ? 0.85 : 0.55, Hh = big ? 0.55 : 0.38;
+  const prof = [[-L2, Hh], [-L2, 0.08], [-L2 * 0.6, 0], [L2 * 0.55, 0], [L2, Hh * 0.9], [L2 * 0.98, Hh]];
+  b.extrude(prof, 'y', -W, W, 'hull');
+  b.extrude([[-L2, Hh - 0.12], [L2 * 0.98, Hh - 0.12], [L2 * 0.99, Hh - 0.04], [-L2, Hh - 0.04]], 'y', -W - 0.01, W + 0.01, 'hull_stripe');
+  b.box(-L2 + 0.08, -W + 0.08, Hh - 0.1, L2 * 0.8, W - 0.08, Hh - 0.06, 'deck');
+  b.box(-L2 - 0.22, -0.1, Hh - 0.3, -L2 - 0.02, 0.1, Hh + 0.25, 'black');
+  if (big) {
+    b.box(-0.6, -0.55, Hh - 0.06, 0.5, 0.55, Hh + 0.75, 'white');
+    b.box(-0.58, -0.56, Hh + 0.3, 0.48, 0.56, Hh + 0.6, 'glass');
+    b.box(-1.9, -0.8, Hh + 1.2, 0.6, 0.8, Hh + 1.27, 'hull_stripe');
+    for (const [x, y] of [[-1.85, -0.75], [-1.85, 0.75]]) b.box(x - 0.03, y - 0.03, Hh - 0.06, x + 0.03, y + 0.03, Hh + 1.2, 'metal_light');
+    for (let k = 0; k < 4; k++) b.cyl(-1.6 + k * 0.28, 0.62, Hh - 0.06, 0.09, 0.55, 'tank_yellow', { sides: 8 });
+  } else for (const x of [-0.5, 0.35]) b.box(x - 0.1, -W + 0.06, Hh - 0.2, x + 0.1, W - 0.06, Hh - 0.14, 'wood_light');
+}
+
+/** 潜水装备：一个架子，挂着两套浮力背心和气瓶，地上一双脚蹼。 */
+export function diveGear(b) {
+  b.box(-0.6, -0.05, 1.25, 0.6, 0.05, 1.3, 'wood_dark');
+  for (const s of [-1, 1]) b.box(s * 0.58 - 0.03, -0.25, 0, s * 0.58 + 0.03, 0.25, 1.3, 'wood_dark');
+  for (const x of [-0.27, 0.27]) {
+    b.cyl(x, 0.12, 0.18, 0.11, 0.7, 'tank_yellow', { sides: 10 });
+    b.sphere(x, 0.12, 0.88, 0.1, 'tank_yellow', { segs: 8, rings: 5 });
+    b.box(x - 0.2, -0.1, 0.4, x + 0.2, 0.02, 1.15, 'bc_black');
+  }
+  for (const x of [-0.15, 0.15]) b.at(x, -0.55, 0, () => b.extrude([[-0.08, -0.22], [0.08, -0.22], [0.11, 0.22], [-0.11, 0.22]], 'z', 0, 0.03, 'ribbon_blue'));
+}
+
+/** 终点拱门：两根圆柱撑一道横幅，横幅两色。w 是两柱之间的宽，正面朝 -y。 */
+export function finishArch(b, w = 2.6) {
+  for (const s of [-1, 1]) {
+    b.cyl(s * w / 2, 0, 0, 0.2, 2.5, 'banner', { sides: 12 });
+    b.cyl(s * w / 2, 0, 0, 0.26, 0.18, 'banner_blue', { sides: 12 });
+  }
+  b.cylX(-w / 2 - 0.2, w / 2 + 0.2, 0, 2.55, 0.26, 'banner', { sides: 12 });
+  b.box(-w / 2 + 0.25, -0.28, 2.25, w / 2 - 0.25, -0.2, 2.85, 'banner_blue');
+  for (let k = 0; k < 8; k++) { const x = -w / 2 + 0.45 + (k * (w - 0.9)) / 7; b.box(x - 0.06, -0.29, 2.47, x + 0.06, -0.28, 2.63, k % 2 ? 'white' : 'black'); }
+}
+
+/** 缆车的一根塔：钢柱、横梁、两只滑轮。h 是塔高，横梁沿 x。 */
+export function liftTower(b, h = 3.6) {
+  b.cyl(0, 0, 0, 0.12, h, 'steel', { r2: 0.09, sides: 8 });
+  b.box(-0.75, -0.06, h, 0.75, 0.06, h + 0.12, 'steel');
+  for (const s of [-1, 1]) b.cylY(-0.1, 0.1, s * 0.62, h + 0.02, 0.1, 'black', { sides: 10 });
+}

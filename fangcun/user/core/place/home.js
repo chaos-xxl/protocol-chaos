@@ -5,10 +5,10 @@ import { TILE } from '../rules.js';
 
 const T = TILE;
 /** 屋里放得下的物件。其余的（帐篷、风车……）交给户外。 */
-export const ROOM_KINDS = new Set(['window_wall', 'curtains', 'tall_cabinets', 'network_cabinet', 'ceiling_light', 'espresso_machine', 'camera', 'dog', 'cat', 'laptop', 'guitar', 'crib', 'toys', 'stroller', 'tripod']);
+export const ROOM_KINDS = new Set(['window_wall', 'curtains', 'tall_cabinets', 'network_cabinet', 'ceiling_light', 'espresso_machine', 'camera', 'dog', 'cat', 'laptop', 'guitar', 'crib', 'toys', 'stroller', 'tripod', 'bookshelf', 'drawing_desk', 'treadmill', 'medals']);
 
 /** 返回 { placed, left }：放进屋里的 kind，和屋里的物件里没有位置的（交给门口的平台）。 */
-export function homeRoom(b, ctx, region, R, rand) {
+export function homeRoom(b, ctx, region, R, rand, { report = true } = {}) {
   const all = region.parts.flatMap((p) => (p.items || []).map((it) => ({ ...it, part: p.key })));
   const items = new Set(all.map((it) => it.kind));
   const placed = new Set();
@@ -73,6 +73,10 @@ export function homeRoom(b, ctx, region, R, rand) {
     ['cat', 'small', (b) => b.at(0, 0, 0.04, { rot: -120, scale: 1.4 }, () => L.cat(b, 'cat_orange'))],
     ['guitar', 'small', (b) => b.at(0, 0, 0, { rot: -20, scale: 1.3 }, () => { b.box(-0.2, -0.2, 0, 0.2, 0.2, 0.06, 'wood_dark'); L.guitar(b); })],
     ['tripod', 'small', (b) => b.at(0, 0, 0, { rot: -40, scale: 1.2 }, () => L.tripod(b))],
+    ['drawing_desk', 'big', (b) => b.at(0, 0, 0, { rot: 0, scale: 1.25 }, () => L.drawingDesk(b))],
+    ['treadmill', 'big', (b) => b.at(0, 0, 0, { rot: 0, scale: 1.2 }, () => L.treadmill(b))],
+    ['bookshelf', 'small', (b) => b.at(0, 0.2, 0, { scale: 1.15 }, () => L.bookshelf(b, 0.9, ctx.rand('shelf')))],
+    ['medals', 'small', (b) => b.at(0, 0, 0, { scale: 1.1 }, () => L.medals(b))],
   ];
   for (const [kind, size, draw] of NEW) put(kind, () => {
     const s = take(size);
@@ -82,6 +86,6 @@ export function homeRoom(b, ctx, region, R, rand) {
   // 笔记本放在茶几上靠前的一角
   put('laptop', () => b.object(() => b.at(sx + 0.65, sy - 0.75, zf + 0.47, { rot: 15, scale: 1.4 }, () => L.laptop(b))));
   const left = all.filter((it) => ROOM_KINDS.has(it.kind) && !placed.has(it.kind));
-  ctx.report(`家：剖面房间嵌在高台里，摆了 ${[...placed].join('、') || '（大事里没有屋里的物件）'}`);
+  if (report) ctx.report(`家：剖面房间嵌在高台里，摆了 ${[...placed].join('、') || '（大事里没有屋里的物件）'}`);
   return { placed, left };
 }

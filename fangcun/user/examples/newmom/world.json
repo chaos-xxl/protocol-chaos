@@ -1,0 +1,168 @@
+{
+ "version": 1,
+ "source": {
+  "fictional": true,
+  "derived": "matters.json",
+  "note": "罗佳宁，女儿九个月、产假后刚回去上班的设计师，一家四口挤在租的两室里等新房装好"
+ },
+ "layout": "place",
+ "regions": [
+  {
+   "key": "m001",
+   "title": "女儿汤圆（2026 年 3 月 3 日元宵节出生）",
+   "eventIds": [
+    "m001"
+   ],
+   "tone": "room",
+   "count": 48,
+   "parts": [
+    {
+     "key": "m002",
+     "title": "汤圆的吃：母乳、冻奶和辅食",
+     "eventIds": [
+      "m002"
+     ],
+     "count": 9,
+     "items": []
+    },
+    {
+     "key": "m011",
+     "title": "汤圆的睡眠：夜醒和睡眠训练",
+     "eventIds": [
+      "m011"
+     ],
+     "count": 6,
+     "items": [
+      {
+       "kind": "crib"
+      }
+     ]
+    },
+    {
+     "key": "m027",
+     "title": "汤圆的湿疹（两个月大起反反复复）",
+     "eventIds": [
+      "m027"
+     ],
+     "count": 6,
+     "items": [
+      {
+       "kind": "landmark",
+       "name": "chengdu_panda_base"
+      },
+      {
+       "kind": "camera"
+      },
+      {
+       "kind": "bookshelf"
+      },
+      {
+       "kind": "toys"
+      },
+      {
+       "kind": "stroller"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "m049",
+   "title": "装修望江楼公园对面那套二手房，2027 年夏天搬进去",
+   "eventIds": [
+    "m049"
+   ],
+   "tone": "room",
+   "count": 16,
+   "parts": [
+    {
+     "key": "m051",
+     "title": "新房装修半包给朋友介绍的工长（预算 25 万）",
+     "eventIds": [
+      "m051"
+     ],
+     "count": 3,
+     "items": []
+    },
+    {
+     "key": "m056",
+     "title": "新房里汤圆的房间（朝南那间小卧室）",
+     "eventIds": [
+      "m056"
+     ],
+     "count": 3,
+     "items": [
+      {
+       "kind": "curtains"
+      },
+      {
+       "kind": "ceiling_light"
+      }
+     ]
+    },
+    {
+     "key": "m054",
+     "title": "新房全屋定制柜子做到顶（2026 年 12 月下单）",
+     "eventIds": [
+      "m054"
+     ],
+     "count": 2,
+     "items": [
+      {
+       "kind": "tall_cabinets"
+      },
+      {
+       "kind": "landmark",
+       "name": "wangjiang_tower"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "m065",
+   "title": "在互联网公司做产品设计师（2019 年入职，2026 年 10 月产假后返岗）",
+   "eventIds": [
+    "m065"
+   ],
+   "tone": "street",
+   "count": 14,
+   "parts": [
+    {
+     "key": "m069",
+     "title": "要不要转去设计规范组（不跟版本、几乎不加班）",
+     "eventIds": [
+      "m069"
+     ],
+     "count": 5,
+     "items": []
+    },
+    {
+     "key": "m066",
+     "title": "返岗后接手的会员系统改版（2027 年 1 月 14 日上线）",
+     "eventIds": [
+      "m066"
+     ],
+     "count": 3,
+     "items": [
+      {
+       "kind": "laptop"
+      }
+     ]
+    },
+    {
+     "key": "m074",
+     "title": "2026 年下半年绩效（只上了三个月班）",
+     "eventIds": [
+      "m074"
+     ],
+     "count": 2,
+     "items": []
+    }
+   ]
+  }
+ ],
+ "ground": {
+  "count": 37
+ }
+}

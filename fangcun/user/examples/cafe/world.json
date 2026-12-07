@@ -2,18 +2,27 @@
  "version": 1,
  "source": {
   "fictional": true,
-  "note": "虚构的人：开咖啡店的人，没有住的那件大事，两件户外的"
+  "derived": "matters.json",
+  "note": "郑屿，住在自己咖啡馆楼上、天亮先下海再开门，开店第三年，女朋友想去上海"
  },
  "layout": "place",
  "regions": [
   {
-   "key": "cafe",
+   "key": "m001",
+   "title": "沙坡尾的咖啡馆（2023 年 10 月开业，自己烘豆）",
+   "eventIds": [
+    "m001"
+   ],
    "tone": "street",
-   "count": 25,
+   "count": 51,
    "parts": [
     {
-     "key": "shop",
-     "count": 15,
+     "key": "m002",
+     "title": "店里每天的出品、菜单和设备",
+     "eventIds": [
+      "m002"
+     ],
+     "count": 9,
      "items": [
       {
        "kind": "espresso_machine"
@@ -21,14 +30,87 @@
      ]
     },
     {
-     "key": "roasting",
-     "count": 7,
-     "items": []
+     "key": "m018",
+     "title": "第二家店还是做烘豆批发（2027 年上半年定）",
+     "eventIds": [
+      "m018"
+     ],
+     "count": 8,
+     "items": [
+      {
+       "kind": "landmark",
+       "name": "oriental_pearl_tower"
+      }
+     ]
     },
     {
-     "key": "delivery",
+     "key": "m011",
+     "title": "店里的选豆和烘焙（每周二、五下午烘）",
+     "eventIds": [
+      "m011"
+     ],
+     "count": 7,
+     "items": [
+      {
+       "kind": "laptop"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "m053",
+   "title": "冲浪（几乎每天早上在黄厝下水）",
+   "eventIds": [
+    "m053"
+   ],
+   "tone": "beach",
+   "count": 16,
+   "parts": [
+    {
+     "key": "m058",
+     "title": "2027 年 1 月巴厘岛仓古冲浪营（10 日到 20 日）",
+     "eventIds": [
+      "m058"
+     ],
+     "count": 5,
+     "items": [
+      {
+       "kind": "landmark",
+       "name": "tanah_lot"
+      }
+     ]
+    },
+    {
+     "key": "m054",
+     "title": "换板：9 尺 2 的长板换一块 7 尺 6 的中长板",
+     "eventIds": [
+      "m054"
+     ],
      "count": 3,
      "items": [
+      {
+       "kind": "surfboard"
+      }
+     ]
+    },
+    {
+     "key": "m063",
+     "title": "带朋友入门冲浪（老蔡和阿禾的同事小鹿）",
+     "eventIds": [
+      "m063"
+     ],
+     "count": 3,
+     "items": [
+      {
+       "kind": "surfboard"
+      },
+      {
+       "kind": "camera"
+      },
+      {
+       "kind": "tripod"
+      },
       {
        "kind": "bike"
       }
@@ -37,35 +119,49 @@
    ]
   },
   {
-   "key": "seaside",
-   "tone": "beach",
-   "count": 6,
+   "key": "m070",
+   "title": "家里（和阿禾、橘猫麦芽住在店楼上）",
+   "eventIds": [
+    "m070"
+   ],
+   "tone": "room",
+   "count": 16,
    "parts": [
     {
-     "key": "surf",
-     "count": 6,
-     "items": [
-      {
-       "kind": "surfboard"
-      },
-      {
-       "kind": "umbrella"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "key": "hiking",
-   "tone": "forest",
-   "count": 5,
-   "parts": [
-    {
-     "key": "trails",
+     "key": "m075",
+     "title": "2027 年向阿禾求婚",
+     "eventIds": [
+      "m075"
+     ],
      "count": 5,
      "items": [
       {
-       "kind": "dog"
+       "kind": "camera"
+      }
+     ]
+    },
+    {
+     "key": "m071",
+     "title": "阿禾想去上海工作（一家消费品牌的品牌岗）",
+     "eventIds": [
+      "m071"
+     ],
+     "count": 4,
+     "items": []
+    },
+    {
+     "key": "m080",
+     "title": "橘猫麦芽的尿结晶（2026 年 10 月急诊过一次）",
+     "eventIds": [
+      "m080"
+     ],
+     "count": 4,
+     "items": [
+      {
+       "kind": "cat"
+      },
+      {
+       "kind": "curtains"
       }
      ]
     }
@@ -73,6 +169,6 @@
   }
  ],
  "ground": {
-  "count": 5
+  "count": 29
  }
 }
