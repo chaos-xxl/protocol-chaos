@@ -1,5 +1,5 @@
 // 两种摆放（0.1 切块、0.2 融合）共用的部分：上下文（随机数、报告、放地标）、底座、背景板。
-import { hashString, rng } from './rng.js';
+import { hashString, noise2, rng } from './rng.js';
 import { BASE, SIDE } from './rules.js';
 
 export function boundsOf(P, start) {
@@ -47,6 +47,15 @@ export function makeContext(b, seed, { logo = null, items = new Map() }, lines) 
 
 /** 底座最上面两层土的总厚度：有海的时候这两层不画，由地面的剖面接上，海水就能一直剖到这个深度。 */
 export const TOP_LAYERS = 1.25;
+/** 剖面的岩层：底座顶面往上一米二以内照原来的（土），再往上是一层层的岩石，层厚七十厘米上下、略有起伏。 */
+export const strata = (cut, top) => (x, y, z) => {
+  const h = z - top;
+  if (h < 1.2) return cut(x, y, z);
+  const k = Math.floor(h / 0.7 + (noise2(x * 0.18, y * 0.18, 5) - 0.5) * 0.9);
+  const m = cut(x, y, z);
+  if (m !== 'mrock_cut' && m !== 'soil_top' && m !== 'soil_b') return m;
+  return k % 3 === 1 ? 'rock' : 'mrock_cut';
+};
 /**
  * 底座：五层土，两个看得见的侧面嵌一些石子。
  * skipTop：不画最上面两层（有海时由地面的剖面接上）；skipPebble(side, u, z)：这颗石子不画（海的剖面里）。

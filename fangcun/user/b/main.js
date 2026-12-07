@@ -12,6 +12,7 @@ import { hashString } from '../core/rng.js';
 import { VIEW, frame } from '../a/render.js';
 import { loadWorld } from '../web/load.js';
 import { addLife } from './life.js';
+import { makeSound } from './sound.js';
 
 const W = 480, H = 400, S = 12, PX = 2;
 const params = new URLSearchParams(location.search);
@@ -126,6 +127,7 @@ function toMeshes(scene) {
       if (def.emissive) { m.emissive = new THREE.Color(def.c); m.emissiveIntensity = 0.9; m.color = new THREE.Color(def.c).multiplyScalar(0.4); }
       if (def.water) { m.transparent = true; m.opacity = def.opacity ?? (def.id === 'waterfall' ? 0.82 : 0.72); m.depthWrite = false; m.roughness = 0.25; }
       m.shadowSide = THREE.DoubleSide;
+      if (!def.water) m.side = THREE.DoubleSide;   // 世界能转，薄片从背面看也要在
     }
     const mesh = new THREE.Mesh(g, m);
     mesh.userData.def = def;
@@ -158,7 +160,6 @@ const meshes = toMeshes(world);
 for (const m of meshes) scene.add(m);
 const target = new THREE.Vector3(...toThree(...F.target));
 const sun = new THREE.DirectionalLight(0xffcf9a, Number(params.get('sun') || 2.4));
-sun.position.copy(target).add(new THREE.Vector3(...toThree(...VIEW.sun)).multiplyScalar(60));
 sun.target.position.copy(target);
 sun.castShadow = true;
 sun.shadow.mapSize.set(4096, 4096);
@@ -173,10 +174,18 @@ for (const l of world.lights || []) {
   scene.add(p); lamps.push(p);
 }
 const camera = new THREE.OrthographicCamera(-W / (2 * S), W / (2 * S), H / (2 * S), -H / (2 * S), 0.1, 400);
-const dir = new THREE.Vector3(...toThree(F.ce * Math.SQRT1_2, -F.ce * Math.SQRT1_2, F.se));
-camera.position.copy(target).add(dir.multiplyScalar(150));
 camera.up.set(0, 1, 0);
-camera.lookAt(target);
+// 转动（D-233）：拖动绕着底座转，松手有一点惯性，双击回到正面，左右方向键也能转；?az=<度> 从某个角度开始。
+// 太阳跟着镜头一起转：从哪个方向看，光都是调好的那样（从左前方低低地照过来）。
+const UP = new THREE.Vector3(0, 1, 0);
+const dir0 = new THREE.Vector3(...toThree(F.ce * Math.SQRT1_2, -F.ce * Math.SQRT1_2, F.se)), sun0 = new THREE.Vector3(...toThree(...VIEW.sun));
+let az = ((Number(params.get('az')) || 0) * Math.PI) / 180, vel = 0, dragging = false, goal = null;
+const place = () => {
+  camera.position.copy(target).add(dir0.clone().applyAxisAngle(UP, az).multiplyScalar(150));
+  camera.lookAt(target);
+  sun.position.copy(target).add(sun0.clone().applyAxisAngle(UP, az).multiplyScalar(60));
+};
+place();
 // 默认不像素化：按屏幕分辨率画（视网膜屏最多两倍），4 倍多重采样抗锯齿。?px=1 改回像素画
 const HD = params.get('px') !== '1';
 if (HD) { renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(W * PX, H * PX); }
@@ -192,27 +201,76 @@ const tStart = Number(params.get('t') || 0);
 update(tStart, 0);
 composer.render();
 renderer.getContext().finish();
-if (params.get('still') !== '1') {
+const still = params.get('still') === '1';
+const spin = (dt) => {
+  if (dragging) return;
+  if (goal !== null) { az += (goal - az) * Math.min(1, dt * 6); vel = 0; if (Math.abs(goal - az) < 1e-3) { az = goal; goal = null; } }
+  else if (Math.abs(vel) > 1e-3) { az += vel * dt; vel *= Math.exp(-dt * 4); } else vel = 0;
+  place();
+};
+if (!still) {
   const t0 = performance.now();
   let last = t0;
   const loop = (now) => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     update(tStart + (now - t0) / 1000, dt);
+    spin(dt);
     composer.render();
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
 }
+{
+  const el = renderer.domElement;
+  el.style.cursor = 'grab'; el.style.touchAction = 'none';
+  let lastX = 0, lastT = 0;
+  const redraw = () => { if (still) { place(); composer.render(); } };
+  el.addEventListener('pointerdown', (e) => { dragging = true; goal = null; vel = 0; lastX = e.clientX; lastT = performance.now(); el.setPointerCapture(e.pointerId); el.style.cursor = 'grabbing'; });
+  el.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const now = performance.now(), d = -(e.clientX - lastX) * 0.006;
+    az += d; vel = d / Math.max(0.008, (now - lastT) / 1000); lastX = e.clientX; lastT = now;
+    if (!still) place(); redraw();
+  });
+  const release = () => { if (!dragging) return; dragging = false; el.style.cursor = 'grab'; vel = performance.now() - lastT > 80 ? 0 : Math.max(-3, Math.min(3, vel)); };
+  el.addEventListener('pointerup', release); el.addEventListener('pointercancel', release);
+  el.addEventListener('dblclick', () => { goal = Math.round(az / (2 * Math.PI)) * 2 * Math.PI + 0; vel = 0; if (still) { az = goal; goal = null; redraw(); } });
+  addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') vel += 1.2; if (e.key === 'ArrowRight') vel -= 1.2; if (still && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { az += e.key === 'ArrowLeft' ? 0.2 : -0.2; vel = 0; redraw(); } });
+}
 // 分享卡（53 号）：按 scale 倍重画开头那一刻，没有文字，返回 PNG 的 data URL；画完恢复原样，动态接着走
 const card = (scale = 2) => {
-  const prev = renderer.getPixelRatio();
+  const prev = renderer.getPixelRatio(), keep = az;
+  az = 0; place();   // 分享卡总是正面那一眼
   renderer.setPixelRatio(scale); composer.setPixelRatio(scale); composer.setSize(W * PX, H * PX);
   update(tStart, 0); composer.render();
   const url = renderer.domElement.toDataURL('image/png');
   renderer.setPixelRatio(prev); composer.setPixelRatio(prev); composer.setSize(W * PX, H * PX);
-  composer.render();
+  az = keep; place(); composer.render();
   return url;
 };
 // 场景指纹：和 hash.mjs 算法一样（顶点坐标的 FNV-1a），用来核对离线那一份和服务上的是同一堆三角形
 const hash = () => { let h = 2166136261 >>> 0; const u8 = new Uint8Array(Float32Array.from(world.pos).buffer); for (let i = 0; i < u8.length; i++) { h ^= u8[i]; h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); };
-window.__fcB = { ready: true, ms: { build: tBuild - t0, render: performance.now() - tBuild, total: performance.now() - t0 }, triangles: world.count, lines, gl: renderer.getContext().getParameter(renderer.getContext().VERSION), card, hash };
+// 环境声和右下角的两个按钮：开声音（浏览器要点一下才能出声）、存图（分享卡）；?ui=0 不要按钮（截图用）
+const sound = makeSound(world.actors || [], { seed: hashString((world.actors || []).map((a) => a.kind).join(',')) });
+if (params.get('ui') !== '0') {
+  const bar = document.createElement('div');
+  bar.style.cssText = 'position:fixed;right:16px;bottom:16px;display:flex;gap:8px;z-index:2';
+  const button = (label, title, fn) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = label; b.title = title; b.onclick = fn;
+    b.style.cssText = 'font:13px/1 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding:8px 14px;border:1px solid #d3cbbd;border-radius:16px;background:rgba(255,253,248,.85);color:#5f5b53;cursor:pointer';
+    bar.appendChild(b); return b;
+  };
+  const sb = button('开声音', '风声、水声、浪声和鸟叫，跟着世界里的动态走', () => { sb.textContent = sound.toggle() ? '关声音' : '开声音'; });
+  button('存图', '存两张图：两倍和三倍大小，正面那一眼，图上没有文字', async () => {
+    for (const k of [2, 3]) {
+      const blob = await (await fetch(card(k))).blob(), a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = `fangcun@${k}x.png`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }
+  });
+  document.body.appendChild(bar);
+}
+const view = (deg) => { az = (deg * Math.PI) / 180; vel = 0; goal = null; place(); composer.render(); };
+window.__fcB = { ready: true, ms: { build: tBuild - t0, render: performance.now() - tBuild, total: performance.now() - t0 }, triangles: world.count, lines, gl: renderer.getContext().getParameter(renderer.getContext().VERSION), card, hash, view, sound, az: () => (az * 180) / Math.PI };

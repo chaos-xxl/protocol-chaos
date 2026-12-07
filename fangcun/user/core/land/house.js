@@ -221,6 +221,13 @@ export function buildHouse(world, plan, opts) {
     b.box(hx1, hy0, zf0 - 0.12, hx1 + 0.14, hy1, top, 'cream');
     for (let f = 0; f < floors; f++) for (const yy of [hy0 + 1.3, hy0 + 3.3]) { b.box(hx1 + 0.12, yy - 0.5, zf0 + f * FH + 0.8, hx1 + 0.16, yy + 0.5, zf0 + f * FH + 1.9, 'glass_warm'); b.box(hx1 + 0.12, yy - 0.6, zf0 + f * FH + 0.72, hx1 + 0.2, yy + 0.6, zf0 + f * FH + 0.8, 'white'); }
     b.box(hx0 - 0.14, hy0, zf0 - 0.12, hx0, hy1, top, 'cream');
+    // 背面和左墙（转过来才看得见）：背面一整面外墙，每层一排窗；左墙每层两扇窗
+    b.box(hx0 - 0.14, hy1, zf0 - 0.12, hx1 + 0.14, hy1 + 0.14, top, 'cream');
+    const nBack = Math.max(2, Math.round((hx1 - hx0) / 2.8));
+    for (let f = 0; f < floors; f++) {
+      for (let k = 0; k < nBack; k++) { const xx = hx0 + ((k + 0.5) * (hx1 - hx0)) / nBack; b.box(xx - 0.5, hy1 + 0.12, zf0 + f * FH + 0.8, xx + 0.5, hy1 + 0.16, zf0 + f * FH + 1.9, (k + f) % 3 ? 'glass' : 'glass_warm'); b.box(xx - 0.6, hy1 + 0.12, zf0 + f * FH + 0.72, xx + 0.6, hy1 + 0.2, zf0 + f * FH + 0.8, 'white'); }
+      for (const yy of [hy0 + 1.3, hy0 + 3.3]) { b.box(hx0 - 0.16, yy - 0.5, zf0 + f * FH + 0.8, hx0 - 0.12, yy + 0.5, zf0 + f * FH + 1.9, 'glass'); b.box(hx0 - 0.2, yy - 0.6, zf0 + f * FH + 0.72, hx0 - 0.12, yy + 0.6, zf0 + f * FH + 0.8, 'white'); }
+    }
     b.gable(hx0 - 0.3, hy0 - 0.25, hx1 + 0.3, hy1 + 0.3, top, 1.9, 'roof_red', { ridge: 'x', over: 0.28, end: 'cream' });
     b.box(hx1 - 1.8, hy0 + 2.6, top + 0.6, hx1 - 1.2, hy0 + 3.2, top + 2.4, 'brick');
     b.box(hx1 - 1.88, hy0 + 2.52, top + 2.4, hx1 - 1.12, hy0 + 3.28, top + 2.5, 'stone_trim');

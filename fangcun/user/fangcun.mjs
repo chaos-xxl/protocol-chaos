@@ -7,7 +7,7 @@
 //   fangcun --out <文件>      写到别处
 //   fangcun item <文件>       检查一个地标物件文件（照 ITEMS.md 写的）；fangcun materials 看调色板
 // 页面不用联网、不用起服务。里面不带事情的标题和 id（页面可能被转发），长相的种子事先算好，和带标题时一模一样。
-// 右下角「存图」存两倍、三倍两张没有文字的 PNG（分享卡）。
+// 拖动可以转，双击回正面；右下角「开声音」放环境声，「存图」存两倍、三倍两张没有文字的 PNG（分享卡）。
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -82,26 +82,11 @@ const html = `<!doctype html>
   html, body { margin: 0; height: 100%; background: #EFE9E1; }
   body { display: grid; place-items: center; overflow: hidden; }
   canvas { width: auto !important; height: auto !important; max-width: min(960px, 100vw); max-height: min(800px, 100vh); }
-  #card { position: fixed; right: 16px; bottom: 16px; font: 13px/1 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; padding: 8px 14px; border: 1px solid #d3cbbd; border-radius: 16px; background: rgba(255, 253, 248, 0.85); color: #5f5b53; cursor: pointer; }
-  #card:hover { background: #fff; }
 </style>
 </head>
 <body>
-<button id="card" type="button" title="存两张图：两倍和三倍大小，图上没有文字">存图</button>
 <script id="fangcun-data" type="application/json">${json}</script>
 <script type="module">${code}</script>
-<script>
-document.getElementById('card').addEventListener('click', async () => {
-  if (!window.__fcB) return;
-  for (const s of [2, 3]) {
-    const blob = await (await fetch(window.__fcB.card(s))).blob();
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'fangcun@' + s + 'x.png';
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  }
-});
-</script>
 </body>
 </html>
 `;

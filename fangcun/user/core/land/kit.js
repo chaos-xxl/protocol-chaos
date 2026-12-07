@@ -5,7 +5,7 @@ import * as L from '../library.js';
 import { MATERIALS } from '../materials.js';
 import { noise2 } from '../rng.js';
 import { SIDE, TILE } from '../rules.js';
-import { background, makeContext, plinth, TOP_LAYERS, worldSeed } from '../scene.js';
+import { background, makeContext, plinth, strata, TOP_LAYERS, worldSeed } from '../scene.js';
 import { makeCoast } from '../place/coast.js';
 import { polyDist, resample, ribbon, segDist, smooth } from '../place/util.js';
 
@@ -46,8 +46,8 @@ export const grassAt = (x, y, seed) => (noise2(x * 0.6, y * 0.6, seed + 11) > 0.
 export function terrain(b, { height, ground, cut, base = 0, mats = [], n = 96 }) {
   const lookup = (id) => b.custom[id] || MATERIALS[id];
   b.custom.terrain = { id: 'terrain', c: '#8CC26A', pat: { t: 'terrain', fn: ground, lookup }, ground: true };
-  b.custom.terrain_cut = { id: 'terrain_cut', c: '#9A6440', pat: { t: 'terrain', fn: cut, lookup } };
-  for (const id of new Set(mats)) b.mat(id);
+  b.custom.terrain_cut = { id: 'terrain_cut', c: '#9A6440', pat: { t: 'terrain', fn: strata(cut, T), lookup } };
+  for (const id of new Set([...mats, 'rock', 'mrock_cut'])) b.mat(id);
   b.object(() => b.heightfield(-H, -H, H, H, n, n, (x, y) => T + height(x, y), 'terrain', { base, skirt: 'terrain_cut' }));
   return (x, y) => T + height(x, y);
 }
@@ -210,13 +210,15 @@ export function blob(seed, cx, cy, rx, ry, { wob = 0.14, tag = 61 } = {}) {
 
 /** 前沿（y = -H）和右沿（x = H）一圈大小不一的石块，有的上面长灌木。skip(side, u) 为真的地方空出来（瀑布、海）。 */
 export function rim(b, rand, zAt, skip = () => false) {
-  for (const side of ['front', 'right']) {
+  // 前、右两边照各个地形的规矩留缺口（瀑布、海）；后、左两边是世界转过来才看得见的，地在水下的地方不放
+  for (const side of ['front', 'right', 'back', 'left']) {
     let u = -H + 0.3;
     while (u < H - 0.3) {
       const w = 0.6 + rand() * 0.6, c = u + w / 2;
-      if (!skip(side, c)) {
-        const x = side === 'right' ? H - 0.32 : c, y = side === 'right' ? c : -H + 0.32, zz = zAt(x, y);
-        b.object(() => b.at(x, y, zz - 0.15, { rot: (side === 'right' ? 90 : 0) + (rand() - 0.5) * 16 }, () => {
+      const x = side === 'right' ? H - 0.32 : side === 'left' ? -H + 0.32 : c, y = side === 'front' ? -H + 0.32 : side === 'back' ? H - 0.32 : c;
+      if (side === 'front' || side === 'right' ? !skip(side, c) : zAt(x, y) - T > -0.02) {
+        const zz = zAt(x, y);
+        b.object(() => b.at(x, y, zz - 0.15, { rot: (side === 'right' || side === 'left' ? 90 : 0) + (rand() - 0.5) * 16 }, () => {
           b.box(-w / 2, -0.32, 0, w / 2, 0.32, 0.35 + rand() * 0.3, 'stone_rim');
           if (rand() < 0.55) L.bush(b, 0.2 + rand() * 0.12, 3, rand);
         }));

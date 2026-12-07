@@ -2,6 +2,11 @@
 
 用户说「看看我的方寸」「更新一下我的方寸」时，照下面四步做。命令只读本机的文件，判断由你来做；结果只存在本机，不写回用户的库。
 
+先要有两样：用户的 Protocol Chaos 连在你这里（你能调它的 `context_pack`），你能在用户的电脑上跑命令（Node.js 20 以上）。方寸的命令有两种拿法：
+
+- npm 上有的时候：`npx protocol-chaos-fangcun`，下面写的 `npx protocol-chaos-fangcun …` 直接用。
+- 从 GitHub 拿：`git clone https://github.com/chaos-xxl/protocol-chaos`，再 `npm install --prefix protocol-chaos/fangcun/viewer`（只为第一次把画法打包，装 three.js 和 esbuild），以后把 `npx protocol-chaos-fangcun` 换成 `node protocol-chaos/fangcun/user/fangcun.mjs`。
+
 ## 一、导出快照（只读）
 
 1. 用 Protocol Chaos 的 MCP 工具 `context_pack`，`limit` 给大一些（比如 500）；返回里有 `next` 就带上 `cursor` 接着取，直到没有 `next`。

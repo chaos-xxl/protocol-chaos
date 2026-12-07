@@ -17,7 +17,7 @@
 - `build.mjs`：开发用，用宣传版查看器装好的 esbuild 把 B 和 three.js 打成 `dist/fangcun.js`（不进仓库；`fangcun.mjs` 发现源码更新会自动重打，`npm pack` 时也会重打）。
 - `package.json`：单独一个包 `protocol-chaos-fangcun`，`bin` 是 `fangcun`，没有依赖。用户 12-07 定了发 npm（D-232）。给外部用户看的说明是 `README.md`，这份开发说明不进包。
 - `a/`：A 的画法（`render.js`）、PNG 编码、命令行、浏览器页面。
-- `b/`：B 的页面。
+- `b/`：B 的页面。`main.js` 画和转（拖动绕着转、光跟着镜头、`?az=<度>`）、右下角的按钮（`?ui=0` 不要）；`life.js` 动态的循环；`sound.js` 环境声（WebAudio 现场合成，跟着动态走）。
 - `web/load.js`：浏览器里读私人数据。
 - `serve.mjs`：本机预览服务，只听 127.0.0.1。
 - `ITEMS.md`：给写物件的模型看的规范。

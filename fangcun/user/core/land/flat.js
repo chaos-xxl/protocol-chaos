@@ -143,6 +143,13 @@ export function buildFlat(world, plan, opts) {
     }
     for (const yy of [by0 + 1.4, by0 + 3.4]) b.object(() => b.at(bx1, yy, z0 + 0.6, { rot: 90 }, () => L.window(b, 0, 0, 0.8, 1.1, rand() < 0.4, { frame: 'white', sill: 'stone_trim' })));
   }
+  // 背面和左面（转过来才看得见）：每层一排窗、左面两扇，另一串随机数；剖开的层背面也有窗（从屋里看不见）
+  const rbk = ctx.rand('flat-back');
+  for (let f = 0; f < floorsN; f++) {
+    const z0 = zb + f * FH, nw = Math.round(BW / 2.1);
+    for (let c = 0; c < nw; c++) b.object(() => b.at(bx0 + (c + 0.5) * (BW / nw), by1, z0 + 0.6, { rot: 180 }, () => L.window(b, 0, 0, 0.9, 1.1, rbk() < 0.4, { frame: 'white', sill: 'stone_trim' })));
+    for (const yy of [by0 + 1.4, by0 + 3.4]) b.object(() => b.at(bx0, yy, z0 + 0.6, { rot: -90 }, () => L.window(b, 0, 0, 0.8, 1.1, rbk() < 0.4, { frame: 'white', sill: 'stone_trim' })));
+  }
   b.object(() => { b.box((bx0 + bx1) / 2 - 1.9, by0 - 0.04, zb, (bx0 + bx1) / 2 - 0.9, by0 + 0.02, zb + 2.0, 'frame_dark'); b.box((bx0 + bx1) / 2 - 1.8, by0 - 0.05, zb + 0.05, (bx0 + bx1) / 2 - 1.0, by0 - 0.04, zb + 1.9, 'glass_warm'); });
   b.object(() => b.at(bx1 - 0.1, by0 + 0.3, zb, { rot: 90 }, () => L.downpipe(b, floorsN * FH)));
   // 楼顶：水箱、晾衣绳、几盆花

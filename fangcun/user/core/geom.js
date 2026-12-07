@@ -301,10 +301,16 @@ export class Builder {
       this.tri(P(i, j), P(i + 1, j), P(i + 1, j + 1), m, N(i, j), N(i + 1, j), N(i + 1, j + 1));
       this.tri(P(i, j), P(i + 1, j + 1), P(i, j + 1), m, N(i, j), N(i + 1, j + 1), N(i, j + 1));
     }
+    // 四边的剖面：高的地方按半米一条切开，剖面的颜色（岩层）才能一层层地变（世界能转，背面的山也会被看见）
     const edge = (pts, n) => {
       for (let k = 0; k + 1 < pts.length; k++) {
-        const a = pts[k], b = pts[k + 1];
-        this.quad([a[0], a[1], base], [b[0], b[1], base], b, a, ms, n);
+        const a = pts[k], b = pts[k + 1], top = Math.max(a[2], b[2]), steps = Math.max(1, Math.ceil((top - base) / 0.5));
+        for (let s = 0; s < steps; s++) {
+          const z0 = base + ((top - base) * s) / steps, z1 = base + ((top - base) * (s + 1)) / steps;
+          const a0 = Math.min(a[2], z0), a1 = Math.min(a[2], z1), b0 = Math.min(b[2], z0), b1 = Math.min(b[2], z1);
+          if (a1 - a0 < 1e-6 && b1 - b0 < 1e-6) continue;
+          this.quad([a[0], a[1], a0], [b[0], b[1], b0], [b[0], b[1], b1], [a[0], a[1], a1], ms, n);
+        }
       }
     };
     edge(Array.from({ length: nx + 1 }, (_, i) => P(i, 0)), [0, -1, 0]);

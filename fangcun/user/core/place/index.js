@@ -12,7 +12,7 @@ import * as L from '../library.js';
 import { MATERIALS } from '../materials.js';
 import { noise2 } from '../rng.js';
 import { floorsFor, SIDE, TILE } from '../rules.js';
-import { background, makeContext, plinth, TOP_LAYERS, worldSeed } from '../scene.js';
+import { background, makeContext, plinth, strata, TOP_LAYERS, worldSeed } from '../scene.js';
 import { office, shop, studio } from '../tones.js';
 import { planPlace, STATIONS } from '../plan.js';
 import { makeCoast } from './coast.js';
@@ -250,7 +250,8 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
   const cutFn = coast
     ? (x, y, z) => (z > 1.2 ? 'mrock_cut' : coast.signed(x, y) < 0.3 ? 'sea_floor_mid' : z > -0.35 ? 'soil_top' : 'soil_b')
     : (x, y, z) => (z > 1.2 ? 'mrock_cut' : 'soil_top');
-  b.custom.terrain_cut = { id: 'terrain_cut', c: '#9A6440', pat: { t: 'terrain', fn: cutFn, lookup } };
+  b.custom.terrain_cut = { id: 'terrain_cut', c: '#9A6440', pat: { t: 'terrain', fn: strata(cutFn, T), lookup } };
+  b.mat('rock'); b.mat('mrock_cut');
   for (const id of ['grass', 'sand', 'mrock', 'mrock_cut', 'soil_top', 'leaf_light_ground', ...(snowy ? ['mountain_scene'] : []), 'forest_floor', 'leaf_litter', 'meadow', 'carpet_yellow', 'carpet_pink', 'carpet_blue', 'path', ...(coast ? ['sea_floor', 'sea_floor_mid', 'sea_floor_deep', 'soil_b'] : [])]) b.mat(id);
   b.object(() => b.heightfield(-H, -H, H, H, 96, 96, (x, y) => T + heightFn(x, y), 'terrain', { base: coast ? -TOP_LAYERS : 0, skirt: 'terrain_cut' }));
   const zAt = (x, y) => T + heightFn(x, y);
@@ -571,6 +572,21 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
   };
   rim(-H + 0.32, false);
   rim(H - 0.32, true);
+  // 后、左两边（世界转过来才看得见）：用另一串随机数，前、右两边和后面的树都不受影响；地在水下的地方不放
+  {
+    const rb = ctx.rand('rim-back');
+    for (const sideX of [false, true]) {
+      let u = -H + 0.3;
+      while (u < H - 0.3) {
+        const w = 0.6 + rb() * 0.6, c = u + w / 2, x = sideX ? -H + 0.32 : c, y = sideX ? c : H - 0.32;
+        if (zAt(x, y) - T > -0.02) b.object(() => b.at(x, y, zAt(x, y) - 0.15, { rot: (sideX ? 90 : 0) + (rb() - 0.5) * 16 }, () => {
+          b.box(-w / 2, -0.32, 0, w / 2, 0.32, 0.35 + rb() * 0.3, 'stone_rim');
+          if (rb() < 0.55) L.bush(b, 0.2 + rb() * 0.12, 3, rb);
+        }));
+        u += w + 0.04;
+      }
+    }
+  }
   [[11.6, -1.8, 1.0, 'round'], [-2.6, -11.7, 0.9, 'blossom'], [4.2, -11.6, 1.0, 'round'], [11.55, -6.8, 0.9, 'cypress']].forEach(([x, y, s, kd]) => { if (!inSea(x, y, 0.8)) b.object(() => b.at(x, y, zAt(x, y) + 0.15, () => L.treeOf(b, kd, 2.0 + rg() * 0.4, s, rg))); });
   // 会动的东西：落叶和花瓣、瀑布的水花、天上的鸟、小铺子烟囱的烟、屋里的浮尘
   b.actor('leaves', { box: [-11, -11, 0.6, 11, 7, 6.5], count: 60 });

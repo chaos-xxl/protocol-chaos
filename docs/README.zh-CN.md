@@ -91,6 +91,18 @@ Protocol Chaos 为这些内容提供可以持续维护的结构。每件事有�
 
 从 <code>context_pack</code> 返回的目录开始，用 <code>event_get_protocol</code> 读取所需事情，用 <code>event_note</code> 记下新的原话。[接入指引](agent-guide.md)说明怎样维护，[协议规格](../PROTOCOL.md)定义共同遵守的约定。
 
+## 把你的事情长成一个小世界
+
+**方寸**从你的库里长出一个小小的三维世界。件数最多的那件事决定这是一个什么样的地方：山城、港口小镇、海岛、大雪山、田园、大屋、城里的一套，或者一圈跑道绕着的湖。另外两件改这个地方的一部分。世界只表达你的生活是怎么组成的，不显示文字、进度和状态；同一个库每次长出来都一样。
+
+把下面这份说明交给一个连着 Protocol Chaos、能在你电脑上跑命令的助手（Claude Code、Codex、Hermes、Kiro 这类），跟它说「看看我的方寸」：
+
+~~~text
+https://github.com/chaos-xxl/protocol-chaos/blob/main/fangcun/user/JUDGE.md
+~~~
+
+它会导出一份只读的快照，判断每件最上层的事属于哪种地方，再写出一个网页 `~/.protocol-chaos/fangcun/fangcun.html`，双击就能打开，不用联网。网页里可以把世界转一圈、开环境声、存一张没有文字的分享卡。不上传任何东西，也不往你的库里写。[方寸的说明](../fangcun/user/README.md)
+
 ## 记忆怎样维护
 
 - **当前状态与历史分开。** 可以读一件事现在到哪了，也可以追溯谁依据哪句话修改过它。
@@ -130,6 +142,7 @@ flowchart LR
 | [server/](../server/README.md) | 参考服务端，从 Core 到远程全部级别都支持：一台电脑上用 stdio，几台电脑共用时用 HTTP。 |
 | [docs/agent-guide.md](agent-guide.md) | 助手怎么用好一个库：先回答，后记录，晚点整理。不是规范。 |
 | [integrations/hermes/](../integrations/hermes/protocol-chaos/README.md) | [Hermes Agent](https://github.com/NousResearch/hermes-agent) 的插件：会话概览、后台记录与整理，以及可选的逐轮上下文选择。 |
+| [fangcun/user/](../fangcun/user/README.md) | 方寸：从库里长出一个小小的三维世界，打成一个离线就能打开的网页。给助手的说明是 [JUDGE.md](../fangcun/user/JUDGE.md)。 |
 
 ## 实现这份协议
 

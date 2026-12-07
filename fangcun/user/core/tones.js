@@ -12,10 +12,14 @@ const hasItem = (part, kind) => !!part?.items?.some((it) => it.kind === kind);
 
 // ---------------------------------------------------------------- 街角
 
-/** 横向一排带框的窗。face 'front' 在 y = at 的朝 -y 立面上沿 x 排；'side' 在 x = at 的朝 +x 立面上沿 y 排。 */
+/** 横向一排带框的窗。face 'front' 在 y = at 的朝 -y 立面上沿 x 排；'side' 在 x = at 的朝 +x 立面上沿 y 排；
+ *  'back' 朝 +y、'left' 朝 -x（世界能转以后，背面和左面也要有窗）。 */
 function ribbon(b, rand, face, at, a0, a1, z, h, litP) {
   const n = Math.max(1, Math.round((a1 - a0) / 0.95)), step = (a1 - a0) / n;
-  const put = (p0, p1, q0, q1, z0, z1, m) => face === 'front' ? b.box(p0, at + q0, z0, p1, at + q1, z1, m) : b.box(at - q1, p0, z0, at - q0, p1, z1, m);
+  const put = (p0, p1, q0, q1, z0, z1, m) => face === 'front' ? b.box(p0, at + q0, z0, p1, at + q1, z1, m)
+    : face === 'side' ? b.box(at - q1, p0, z0, at - q0, p1, z1, m)
+    : face === 'back' ? b.box(p0, at - q1, z0, p1, at - q0, z1, m)
+    : b.box(at + q0, p0, z0, at + q1, p1, z1, m);
   put(a0 - 0.05, a1 + 0.05, -0.07, 0.01, z - 0.08, z, 'frame_white');
   put(a0 - 0.05, a1 + 0.05, -0.07, 0.01, z + h, z + h + 0.06, 'frame_white');
   for (let i = 0; i < n; i++) {
@@ -53,6 +57,13 @@ export function office(b, ctx, part, x0, y0, w, d, opts = {}) {
       const zf = z0 + gh + (f - 1) * fh + Math.min(0.5, fh * 0.3), wh = Math.max(0.45, fh - Math.min(0.85, fh * 0.55)), top = f === floors - 1;
       ribbon(b, rand, 'front', y0, x0 + 0.5, x1 - 0.5 - (top && ctx.logo ? signW + 0.3 : 0), zf, wh, 0.3);
       ribbon(b, rand, 'side', x1, y0 + 0.5, y1 - 0.5, zf, wh, 0.25);
+    }
+    // 背面和左面（转过来才看得见）：另一串随机数，正面和右面不受影响
+    const rb = ctx.rand('office-back');
+    for (let f = 1; f < floors; f++) {
+      const zf = z0 + gh + (f - 1) * fh + Math.min(0.5, fh * 0.3), wh = Math.max(0.45, fh - Math.min(0.85, fh * 0.55));
+      ribbon(b, rb, 'back', y1, x0 + 0.5, x1 - 0.5, zf, wh, 0.25);
+      ribbon(b, rb, 'left', x0, y0 + 0.5, y1 - 0.5, zf, wh, 0.25);
     }
     // 招牌：顶层正面右侧，白色板上是公司标志
     if (ctx.logo && hasItem(part, 'logo_sign') && floors > 1) {
@@ -138,6 +149,15 @@ export function studio(b, ctx, part, x0, y0, w, d, opts = {}) {
   }
   b.object(() => b.at(x1, y0 + d / 2 - d / 6, z0 + gh + 0.1, { rot: 90 }, () => L.acUnit(b)));
   b.object(() => b.at(x1, y0 + 0.2, z0, { rot: 90 }, () => L.downpipe(b, hgt - 0.1)));
+  // 背面和左面的窗（转过来才看得见），另一串随机数
+  const rbk = ctx.rand('studio-back');
+  for (let f = 1; f < floors; f++) {
+    const zf = z0 + gh + (f - 1) * fh + winZ;
+    for (let c = 0; c < 3; c++) {
+      b.object(() => b.at(cx - w / 2 + ((c + 0.5) * w) / 3, y1, zf, { rot: 180 }, () => L.window(b, 0, 0, 0.82, winH, rbk() < 0.4)));
+      b.object(() => b.at(x0, y0 + ((c + 0.5) * d) / 3, zf, { rot: -90 }, () => L.window(b, 0, 0, 0.82, winH, rbk() < 0.4)));
+    }
+  }
   // 屋顶花园
   const zr = z0 + hgt + 0.15;
   b.object(() => {
@@ -203,6 +223,9 @@ export function shop(b, ctx, part, x0, y0, w, d, opts = {}) {
       for (const s of [-1, 1]) b.box(s * 0.6 - 0.15, -0.06, 0, s * 0.6 + 0.15, -0.02, winH, 'shop_green');
     }));
     b.object(() => b.at(x1, cy, zf, { rot: 90 }, () => L.window(b, 0, 0, 0.8, Math.min(1.0, winH), false, { frame: 'white', sill: 'cream' })));
+    // 背面两扇、左面一扇（转过来才看得见）
+    for (const u of [-w * 0.24, w * 0.24]) b.object(() => b.at(cx + u, y1, zf, { rot: 180 }, () => L.window(b, 0, 0, 0.85, winH, false, { frame: 'white', sill: 'cream' })));
+    b.object(() => b.at(x0, cy, zf, { rot: -90 }, () => L.window(b, 0, 0, 0.8, Math.min(1.0, winH), false, { frame: 'white', sill: 'cream' })));
   }
   b.object(() => b.at(x1, cy + 1.0, z0 + 1.0, { rot: 90 }, () => L.acUnit(b, 0.9)));
   b.object(() => b.at(x1 + 0.55, y0 - 0.6, z0, { rot: -20 }, () => L.aFrame(b)));
