@@ -2,7 +2,8 @@
  "version": 1,
  "source": {
   "fictional": true,
-  "derived": "matters.json",
+  "from": "matters.json",
+  "derived": true,
   "note": "隋峰，在北京写结算系统的哈尔滨人，雪季的周末几乎都在崇礼教人滑单板"
  },
  "layout": "place",
@@ -73,10 +74,11 @@
    "key": "m072",
    "title": "家：备孕、给爸妈翻新老房、换车和林冉换工作",
    "eventIds": [
-    "m072"
+    "m072",
+    "m102"
    ],
    "tone": "room",
-   "count": 21,
+   "count": 27,
    "parts": [
     {
      "key": "m073",
@@ -100,6 +102,15 @@
        "kind": "ceiling_light"
       }
      ]
+    },
+    {
+     "key": "m102",
+     "title": "家里的钱：房贷、定投和给孩子攒的钱",
+     "eventIds": [
+      "m102"
+     ],
+     "count": 6,
+     "items": []
     },
     {
      "key": "m080",
@@ -173,6 +184,6 @@
   }
  ],
  "ground": {
-  "count": 25
+  "count": 19
  }
 }

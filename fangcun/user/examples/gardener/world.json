@@ -2,7 +2,8 @@
  "version": 1,
  "source": {
   "fictional": true,
-  "derived": "matters.json",
+  "from": "matters.json",
+  "derived": true,
   "note": "何玉兰，退休八年的语文老师，日子跟着院子里的花期走"
  },
  "layout": "place",
@@ -63,10 +64,11 @@
    "key": "m049",
    "title": "照顾一家人：老周、上海的儿子一家、陆良的姐姐",
    "eventIds": [
-    "m049"
+    "m049",
+    "m096"
    ],
    "tone": "room",
-   "count": 22,
+   "count": 29,
    "parts": [
     {
      "key": "m057",
@@ -95,6 +97,19 @@
      ],
      "count": 7,
      "items": []
+    },
+    {
+     "key": "m096",
+     "title": "北郊老房子的修修补补",
+     "eventIds": [
+      "m096"
+     ],
+     "count": 7,
+     "items": [
+      {
+       "kind": "ceiling_light"
+      }
+     ]
     },
     {
      "key": "m067",
@@ -157,6 +172,6 @@
   }
  ],
  "ground": {
-  "count": 29
+  "count": 22
  }
 }

@@ -3,8 +3,9 @@ import { checkItemSource } from '../core/check.js';
 import { svgMask } from '../core/svg.js';
 import { buildWorld, landmarkNames } from '../core/world.js';
 
-export async function loadWorld(base = '/data/', { layout = 'place' } = {}) {
-  const world = await (await fetch(`${base}world.json`)).json();
+// file：默认 world.json；从库长出来的那份是 world.auto.json（grow.mjs 写的）
+export async function loadWorld(base = '/data/', { layout = 'place', file = 'world.json' } = {}) {
+  const world = await (await fetch(`${base}${file}`)).json();
   let logo = null;
   const brand = world.regions.flatMap((r) => r.parts.flatMap((p) => p.items || [])).find((it) => it.kind === 'logo_sign')?.brand;
   if (brand) {

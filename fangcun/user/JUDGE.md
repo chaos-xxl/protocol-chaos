@@ -1,0 +1,70 @@
+# 让方寸从用户的事情库长出来：给助手的说明
+
+用户说「看看我的方寸」「更新一下我的方寸」时，照下面四步做。命令只读本机的文件，判断由你来做；结果只存在本机，不写回用户的库。
+
+## 一、导出快照（只读）
+
+1. 用 Protocol Chaos 的 MCP 工具 `context_pack`，`limit` 给大一些（比如 500）；返回里有 `next` 就带上 `cursor` 接着取，直到没有 `next`。
+2. 合成一份 JSON，每件事只留四个字段，存成 `~/.protocol-chaos/fangcun/snapshot.json`：
+
+```json
+{ "protocolVersion": "draft-0.2", "version": "<context_pack 返回的 version>", "exportedAt": "2026-12-07", "events": [ { "id": "evt_…", "title": "…", "state": "active", "parents": ["evt_…"] } ] }
+```
+
+不要留进展、时间这些字段，方寸用不到。整个过程不调用任何写入的工具。
+
+## 二、跑命令
+
+```
+node fangcun/user/grow.mjs
+```
+
+- 退出码 0：写好了 `~/.protocol-chaos/fangcun/world.auto.json`。先起 `node fangcun/user/serve.mjs`，再打开 http://127.0.0.1:5176/b/?auto=1 。
+- 退出码 2：有顶层大事还没有调性，列在 `~/.protocol-chaos/fangcun/judgement.todo.json`。照第三节判断，并进 `judgement.json`，再跑一次。
+- 退出码 1：快照或判断写错了，照提示改。
+
+命令还会把结果和以前手工归组的 `world.json`（有的话）逐条对照：三件大事、每一处的件数和层数、物件。
+
+## 三、判断
+
+写在 `~/.protocol-chaos/fangcun/judgement.json`：
+
+```json
+{
+  "repositoryVersion": "<快照的 version>",
+  "judgedBy": "<你的名字>",
+  "tones": { "<顶层大事的 id>": "street", "<另一件>": null },
+  "groups": { "<这件大事里件数最多那件的 id>": [ { "key": "work", "title": "职场", "events": ["<id>", "<id>"] } ] },
+  "items": { "<事的 id>": ["laptop", { "kind": "landmark", "name": "lighthouse" }] }
+}
+```
+
+**tones（必填）。** 每件有下级的顶层事一个调性，选这件事最常发生的地方：
+
+| 调性 | 什么样的事 |
+|---|---|
+| `street` 街角 | 工作、公司、店、学校、对外做的项目和作品 |
+| `room` 室内房间 | 家、孩子、宠物、在家里做的事、家里的钱 |
+| `snow_mountain` 雪山 | 滑雪、登山、出门旅行（地标站在山上） |
+| `beach` 海边 | 海、潜水、冲浪、海岛 |
+| `forest` 森林 | 徒步、露营、林间 |
+| `meadow` 草地 | 花园、种菜、田野、公园 |
+| `track` 运动场 | 跑步、球类、比赛、健身、减脂塑形 |
+
+- 讲的是同一摊事的几件顶层事（比如出国旅行和国内旅行），给同一个调性，它们会合成一件大事。调性相同的顶层事总是合在一起再比大小，所以别把不相干的事硬归到同一个调性里去凑件数。
+- 已经做完、很小、不该在世界里占地方的，写 `null`，算地面。
+- 只有自己一件、没有下级的顶层事不用判断，算地面。
+
+**groups（可选）。** 一件大事的下级是平铺的一堆单件事时（比如装修下面二十件收尾和维修），按讲的是什么分成两三处，每一处列几件事的 id（列一件就连同它的下级）。几件顶层事合成一件大事时，也可以把每件顶层事当一处，`groups` 的键用件数最多那件的 id。没列进去的事不单独占地方，物件归到最小的一处；写在顶层那件大事自己身上的物件，归到件数最多的一处。不给分法，就用件数最多的三个直接下级，合进来的别的顶层事各当一处。
+
+**items（可选）。** 只给确实涉及那样东西的事，用 `examples/README.md` 里 `items` 那张词表，再加四样楼里和屋里的：`logo_sign` 公司标志、`mini_pc` 小主机、`tiny_cube` 小方寸、`network_cabinet` 网络机柜。
+
+- 物件要有库里的依据：这件事讲的就是它，或者库里有别的事说明它在（比如有一件讲到家里的狗）。用户画像里有、库里没有的，不加。
+- 公司标志写成 `{ "kind": "logo_sign", "brand": "<品牌>" }`，本机要有 `~/.protocol-chaos/fangcun/assets/logos/<品牌>.svg` 和 `<品牌>.json`（颜色）。
+- 地标是去过或要去的、一眼认得出的建筑或景物，写成 `{ "kind": "landmark", "name": "<英文蛇形名>" }`，每件大事一到三个。每个地标要有 `~/.protocol-chaos/fangcun/user/items/<名字>.js`，照 `ITEMS.md` 写，用 `node fangcun/user/a/cli.mjs item <文件>` 检查；还没有的，画的时候先放一块石碑。
+
+## 四、以后再更新
+
+`judgement.json` 一直留着。库变了，重新导快照、重跑：判断照 id 复用，只有新出现的顶层大事要补调性；新的事要不要摆东西，看它是不是改了这个人的生活。
+
+`snapshot.json`、`judgement.json`、`world.auto.json` 都只在 `~/.protocol-chaos/fangcun/`，不进仓库、不发出去，也不往用户的库里写任何东西。

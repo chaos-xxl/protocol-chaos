@@ -1,0 +1,106 @@
+#!/usr/bin/env node
+// 从用户自己的事情库长出方寸（0.3，59 号第四节）。私人数据都在 ~/.protocol-chaos/fangcun/（或 FANGCUN_DATA），不进仓库：
+//   snapshot.json    库的目录快照：助手用 context_pack 导出，只读（JUDGE.md 第一步）
+//   judgement.json   助手的判断：顶层大事的调性、几处怎么分、每件事摆什么。只存在本机，不写回库
+//   world.auto.json  这条命令算出来的世界，B 用 http://127.0.0.1:5176/b/?auto=1 打开
+//   world.json       以前手工归组的那份（有的话拿来对照）
+//
+//   node fangcun/user/grow.mjs            检查、算世界、和手工那份对照；缺判断时写出 judgement.todo.json，退出码 2
+//   node fangcun/user/grow.mjs --check    只检查快照和判断，不写世界
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { deriveWorld, TONES } from './derive.mjs';
+import { BUILDING_KINDS, OUTDOOR } from './core/place/kinds.js';
+import { IN_ROOM } from './core/land/house.js';
+import { floorsFor } from './core/rules.js';
+
+const DATA = process.env.FANGCUN_DATA || path.join(os.homedir(), '.protocol-chaos', 'fangcun');
+const file = (name) => path.join(DATA, name);
+const KINDS = new Set([...Object.keys(OUTDOOR), ...BUILDING_KINDS, ...IN_ROOM, 'landmark', 'ski_mountain', 'ski_lift', 'track', 'finish_arch']);
+const checkOnly = process.argv.includes('--check');
+
+if (!fs.existsSync(file('snapshot.json'))) {
+  console.error(`没有快照：${file('snapshot.json')}。照 fangcun/user/JUDGE.md 第一步，让助手用 context_pack 导出一份目录快照存在那里。`);
+  process.exit(1);
+}
+const snap = JSON.parse(fs.readFileSync(file('snapshot.json'), 'utf8'));
+const events = snap.events || [];
+const judgement = fs.existsSync(file('judgement.json')) ? JSON.parse(fs.readFileSync(file('judgement.json'), 'utf8')) : {};
+const ids = new Set(events.map((e) => e.id));
+const problems = [], notes = [];
+
+// ---------------------------------------------------------------- 检查判断
+for (const [id, t] of Object.entries(judgement.tones || {})) {
+  if (!ids.has(id)) notes.push(`调性：${id} 不在快照里（可能已经删了），不用`);
+  else if (t !== null && !TONES.includes(t)) problems.push(`调性：${id} 的「${t}」不在词表里（${TONES.join('、')}，或者 null 表示不算大事）`);
+}
+for (const [lead, parts] of Object.entries(judgement.groups || {})) {
+  if (!ids.has(lead)) { notes.push(`分法：${lead} 不在快照里，不用`); continue; }
+  if (!Array.isArray(parts) || !parts.length) { problems.push(`分法：${lead} 要是一个非空数组`); continue; }
+  for (const p of parts) {
+    if (!p.key || !Array.isArray(p.events) || !p.events.length) problems.push(`分法：${lead} 里每一处要有 key 和 events`);
+    for (const id of p.events || []) if (!ids.has(id)) notes.push(`分法：${lead}/${p.key} 里的 ${id} 不在快照里，不算`);
+  }
+}
+const landmarks = new Set();
+for (const [id, list] of Object.entries(judgement.items || {})) {
+  if (!ids.has(id)) { notes.push(`物件：${id} 不在快照里，不用`); continue; }
+  for (const it of list) {
+    const kind = typeof it === 'string' ? it : it?.kind;
+    if (!KINDS.has(kind)) problems.push(`物件：${id} 的「${kind}」不在词表里`);
+    if (kind === 'landmark') { if (!/^[a-z0-9_]+$/.test(it.name || '')) problems.push(`物件：${id} 的地标要有英文蛇形的 name`); else landmarks.add(it.name); }
+    if (kind === 'logo_sign') { if (!it.brand) problems.push(`物件：${id} 的 logo_sign 要写 brand`); else if (!fs.existsSync(file(`assets/logos/${it.brand}.svg`))) notes.push(`物件：公司标志 ${it.brand} 还没有 assets/logos/${it.brand}.svg，画的时候是一块空牌子`); }
+  }
+}
+for (const name of landmarks) if (!fs.existsSync(file(`user/items/${name}.js`))) notes.push(`地标 ${name} 还没有物件文件 user/items/${name}.js（照 ITEMS.md 写，画的时候先放一块石碑）`);
+if (judgement.repositoryVersion && judgement.repositoryVersion !== snap.version) notes.push(`判断是照 ${judgement.repositoryVersion} 做的，快照是 ${snap.version}：只有新出现的顶层大事要补调性，新的事要不要摆东西看情况`);
+
+// ---------------------------------------------------------------- 算世界
+const { world, lines, needTone, tree } = deriveWorld(events, { judgement, source: { protocolVersion: snap.protocolVersion, repositoryVersion: snap.version, judgedFor: judgement.repositoryVersion || null } });
+for (const n of notes) console.log('注意：' + n);
+for (const p of problems) console.log('问题：' + p);
+if (problems.length) process.exit(1);
+
+if (needTone.length) {
+  const todo = {
+    repositoryVersion: snap.version,
+    说明: '照 fangcun/user/JUDGE.md 判断，把结果并进 judgement.json（tones 必填；groups、items 可选），再跑一次 grow.mjs',
+    tones: Object.fromEntries(needTone.map((r) => [r.id, null])),
+    要判断的顶层大事: needTone.map((r) => ({ id: r.id, title: r.title || '', 件数: tree.size(r.id), 下级: tree.children(r.id).slice(0, 12).map((c) => c.title || c.id) })),
+  };
+  fs.writeFileSync(file('judgement.todo.json'), JSON.stringify(todo, null, 1) + '\n');
+  console.log(`还有 ${needTone.length} 件顶层大事没有调性，写在 ${file('judgement.todo.json')}。判断完并进 judgement.json 再跑一次。`);
+  for (const l of lines) console.log('  ' + l);
+  process.exit(2);
+}
+for (const l of lines) console.log('  ' + l);
+for (const r of world.regions) console.log(`  [${r.tone}] ${r.title} ${r.count}：${r.parts.map((p) => `${p.title} ${p.count}${p.items.length ? `〔${p.items.map((it) => it.name || it.kind).join('、')}〕` : ''}`).join('；')}`);
+if (checkOnly) process.exit(0);
+fs.writeFileSync(file('world.auto.json'), JSON.stringify(world, null, 1) + '\n');
+console.log(`写好了：${file('world.auto.json')}。B：http://127.0.0.1:5176/b/?auto=1`);
+
+// ---------------------------------------------------------------- 和手工那份对照
+if (fs.existsSync(file('world.json'))) {
+  const hand = JSON.parse(fs.readFileSync(file('world.json'), 'utf8'));
+  const itemsOf = (p) => (p.items || []).map((it) => it.name || it.kind).sort().join('、') || '—';
+  console.log('\n和手工那份对照（手工 → 自动）：');
+  const used = new Set();
+  for (const h of hand.regions) {
+    const a = world.regions.find((r) => !used.has(r) && (r.eventIds || []).some((id) => (h.eventIds || []).includes(id))) || world.regions.find((r) => !used.has(r) && r.tone === h.tone);
+    if (!a) { console.log(`  ${h.key}（${h.tone} ${h.count}）→ 自动的没有这件`); continue; }
+    used.add(a);
+    console.log(`  ${h.key} → ${a.title}：调性 ${h.tone}${h.tone === a.tone ? '' : ` → ${a.tone}`}，件数 ${h.count} → ${a.count}`);
+    const pUsed = new Set();
+    for (const hp of h.parts) {
+      const ap = a.parts.find((p) => !pUsed.has(p) && (p.key === hp.key || (p.eventIds || []).some((id) => (hp.eventIds || []).includes(id))));
+      if (!ap) { console.log(`    ${hp.key} ${hp.count} 件 ${floorsFor(hp.count)} 层〔${itemsOf(hp)}〕→ 没有`); continue; }
+      pUsed.add(ap);
+      const same = hp.count === ap.count && itemsOf(hp) === itemsOf(ap);
+      console.log(`    ${hp.key} ${hp.count} 件 ${floorsFor(hp.count)} 层〔${itemsOf(hp)}〕→ ${same ? '一样' : `${ap.count} 件 ${floorsFor(ap.count)} 层〔${itemsOf(ap)}〕`}`);
+    }
+    for (const ap of a.parts) if (!pUsed.has(ap)) console.log(`    （手工没有）→ ${ap.title} ${ap.count} 件〔${itemsOf(ap)}〕`);
+  }
+  for (const a of world.regions) if (!used.has(a)) console.log(`  （手工没有）→ ${a.title}（${a.tone} ${a.count}）`);
+  console.log(`  地面 ${hand.ground?.count ?? '?'} → ${world.ground.count}`);
+}

@@ -2,7 +2,8 @@
  "version": 1,
  "source": {
   "fictional": true,
-  "derived": "matters.json",
+  "from": "matters.json",
+  "derived": true,
   "note": "俞晓雯，杭州一家三甲医院倒班的药师，跑了七年马拉松"
  },
  "layout": "place",
@@ -11,10 +12,11 @@
    "key": "m001",
    "title": "跑马拉松（2019 年起）",
    "eventIds": [
-    "m001"
+    "m001",
+    "m089"
    ],
    "tone": "track",
-   "count": 48,
+   "count": 53,
    "parts": [
     {
      "key": "m002",
@@ -69,6 +71,91 @@
        "kind": "treadmill"
       }
      ]
+    },
+    {
+     "key": "m089",
+     "title": "以后开一间跑步工作室（也许）",
+     "eventIds": [
+      "m089"
+     ],
+     "count": 5,
+     "items": []
+    }
+   ]
+  },
+  {
+   "key": "m067",
+   "title": "绍兴老家的爸妈和弟弟",
+   "eventIds": [
+    "m067",
+    "m083",
+    "m095",
+    "m100"
+   ],
+   "tone": "room",
+   "count": 30,
+   "parts": [
+    {
+     "key": "m083",
+     "title": "2028 年前在杭州买一套小房子",
+     "eventIds": [
+      "m083"
+     ],
+     "count": 6,
+     "items": []
+    },
+    {
+     "key": "m095",
+     "title": "理财和保险（每月定投三千）",
+     "eventIds": [
+      "m095"
+     ],
+     "count": 5,
+     "items": []
+    },
+    {
+     "key": "m068",
+     "title": "爸妈的身体（爸爸高血压、妈妈膝盖）",
+     "eventIds": [
+      "m068"
+     ],
+     "count": 4,
+     "items": []
+    },
+    {
+     "key": "m100",
+     "title": "城西古墩路合租的两室（2023 年起）",
+     "eventIds": [
+      "m100"
+     ],
+     "count": 4,
+     "items": []
+    },
+    {
+     "key": "m072",
+     "title": "爸妈住的五楼老房子（没电梯）",
+     "eventIds": [
+      "m072"
+     ],
+     "count": 3,
+     "items": [
+      {
+       "kind": "ceiling_light"
+      }
+     ]
+    },
+    {
+     "key": "m075",
+     "title": "爸妈的超市以后怎么办（店面租约 2028 年到期）",
+     "eventIds": [
+      "m075"
+     ],
+     "count": 3,
+     "items": [
+      {
+       "kind": "cat"
+      }
+     ]
     }
    ]
   },
@@ -117,55 +204,9 @@
      "items": []
     }
    ]
-  },
-  {
-   "key": "m067",
-   "title": "绍兴老家的爸妈和弟弟",
-   "eventIds": [
-    "m067"
-   ],
-   "tone": "room",
-   "count": 15,
-   "parts": [
-    {
-     "key": "m068",
-     "title": "爸妈的身体（爸爸高血压、妈妈膝盖）",
-     "eventIds": [
-      "m068"
-     ],
-     "count": 4,
-     "items": []
-    },
-    {
-     "key": "m072",
-     "title": "爸妈住的五楼老房子（没电梯）",
-     "eventIds": [
-      "m072"
-     ],
-     "count": 3,
-     "items": [
-      {
-       "kind": "ceiling_light"
-      }
-     ]
-    },
-    {
-     "key": "m075",
-     "title": "爸妈的超市以后怎么办（店面租约 2028 年到期）",
-     "eventIds": [
-      "m075"
-     ],
-     "count": 3,
-     "items": [
-      {
-       "kind": "cat"
-      }
-     ]
-    }
-   ]
   }
  ],
  "ground": {
-  "count": 31
+  "count": 11
  }
 }

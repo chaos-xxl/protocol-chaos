@@ -2,7 +2,8 @@
  "version": 1,
  "source": {
   "fictional": true,
-  "derived": "matters.json",
+  "from": "matters.json",
+  "derived": true,
   "note": "莫芷晴，在广州的出租屋里接稿的插画师，白天睡觉、夜里画画，自己的漫画每周六更新"
  },
  "layout": "place",
@@ -11,11 +12,63 @@
    "key": "m001",
    "title": "自由接稿画插画（2023 年 6 月辞职后在家接稿）",
    "eventIds": [
-    "m001"
+    "m001",
+    "m064",
+    "m078",
+    "m094",
+    "m102"
    ],
    "tone": "room",
-   "count": 43,
+   "count": 79,
    "parts": [
+    {
+     "key": "m064",
+     "title": "海珠区昌岗的一室一厅出租屋（2023 年 7 月搬进来，客厅改成了工作室）",
+     "eventIds": [
+      "m064"
+     ],
+     "count": 13,
+     "items": [
+      {
+       "kind": "landmark",
+       "name": "canton_tower"
+      },
+      {
+       "kind": "cat"
+      },
+      {
+       "kind": "drawing_desk"
+      },
+      {
+       "kind": "curtains"
+      },
+      {
+       "kind": "bookshelf"
+      }
+     ]
+    },
+    {
+     "key": "m078",
+     "title": "两只猫：黑猫墨鱼和橘白的年糕",
+     "eventIds": [
+      "m078"
+     ],
+     "count": 9,
+     "items": [
+      {
+       "kind": "cat"
+      }
+     ]
+    },
+    {
+     "key": "m094",
+     "title": "钱：没有单位，社保和存款都靠自己",
+     "eventIds": [
+      "m094"
+     ],
+     "count": 8,
+     "items": []
+    },
     {
      "key": "m002",
      "title": "给出版社画书封（2026 年画了二十一张）",
@@ -24,6 +77,19 @@
      ],
      "count": 7,
      "items": []
+    },
+    {
+     "key": "m102",
+     "title": "湛江的爸妈和弟弟（一个月打一两次电话）",
+     "eventIds": [
+      "m102"
+     ],
+     "count": 6,
+     "items": [
+      {
+       "kind": "laptop"
+      }
+     ]
     },
     {
      "key": "m009",
@@ -89,64 +155,45 @@
    ]
   },
   {
-   "key": "m064",
-   "title": "海珠区昌岗的一室一厅出租屋（2023 年 7 月搬进来，客厅改成了工作室）",
+   "key": "m087",
+   "title": "腰背、颈椎和颠倒的作息（一天在桌前坐十二个小时）",
    "eventIds": [
-    "m064"
+    "m087"
    ],
-   "tone": "room",
-   "count": 13,
+   "tone": "track",
+   "count": 7,
    "parts": [
     {
-     "key": "m066",
-     "title": "2027 年春天搬去带阳台的房子",
+     "key": "m088",
+     "title": "腰肌劳损和颈椎变直（2026 年 6 月拍的片）",
      "eventIds": [
-      "m066"
+      "m088"
      ],
-     "count": 4,
-     "items": [
-      {
-       "kind": "landmark",
-       "name": "canton_tower"
-      },
-      {
-       "kind": "cat"
-      }
-     ]
+     "count": 3,
+     "items": []
     },
     {
-     "key": "m071",
-     "title": "布置工作台（2026 年 10 月换了电动升降桌）",
+     "key": "m091",
+     "title": "去游泳（2026 年 10 月办了一张 30 次的卡）",
      "eventIds": [
-      "m071"
-     ],
-     "count": 2,
-     "items": [
-      {
-       "kind": "drawing_desk"
-      }
-     ]
-    },
-    {
-     "key": "m065",
-     "title": "2027 年 3 月续租（房东要从 2,800 涨到 3,300）",
-     "eventIds": [
-      "m065"
+      "m091"
      ],
      "count": 1,
-     "items": [
-      {
-       "kind": "curtains"
-      },
-      {
-       "kind": "bookshelf"
-      }
-     ]
+     "items": []
+    },
+    {
+     "key": "m092",
+     "title": "把作息调回凌晨两点前睡",
+     "eventIds": [
+      "m092"
+     ],
+     "count": 1,
+     "items": []
     }
    ]
   }
  ],
  "ground": {
-  "count": 40
+  "count": 10
  }
 }

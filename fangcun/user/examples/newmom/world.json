@@ -2,7 +2,8 @@
  "version": 1,
  "source": {
   "fictional": true,
-  "derived": "matters.json",
+  "from": "matters.json",
+  "derived": true,
   "note": "罗佳宁，女儿九个月、产假后刚回去上班的设计师，一家四口挤在租的两室里等新房装好"
  },
  "layout": "place",
@@ -11,11 +12,37 @@
    "key": "m001",
    "title": "女儿汤圆（2026 年 3 月 3 日元宵节出生）",
    "eventIds": [
-    "m001"
+    "m001",
+    "m049",
+    "m096",
+    "m080"
    ],
    "tone": "room",
-   "count": 48,
+   "count": 79,
    "parts": [
+    {
+     "key": "m049",
+     "title": "装修望江楼公园对面那套二手房，2027 年夏天搬进去",
+     "eventIds": [
+      "m049"
+     ],
+     "count": 16,
+     "items": [
+      {
+       "kind": "tall_cabinets"
+      },
+      {
+       "kind": "curtains"
+      },
+      {
+       "kind": "ceiling_light"
+      },
+      {
+       "kind": "landmark",
+       "name": "wangjiang_tower"
+      }
+     ]
+    },
     {
      "key": "m002",
      "title": "汤圆的吃：母乳、冻奶和辅食",
@@ -23,6 +50,24 @@
       "m002"
      ],
      "count": 9,
+     "items": []
+    },
+    {
+     "key": "m096",
+     "title": "家里的钱：房贷、房租和装修（每月光住就要 9,100）",
+     "eventIds": [
+      "m096"
+     ],
+     "count": 8,
+     "items": []
+    },
+    {
+     "key": "m080",
+     "title": "和婆婆住在一起（她 2026 年 3 月从南充来帮忙带汤圆）",
+     "eventIds": [
+      "m080"
+     ],
+     "count": 7,
      "items": []
     },
     {
@@ -61,59 +106,6 @@
       },
       {
        "kind": "stroller"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "key": "m049",
-   "title": "装修望江楼公园对面那套二手房，2027 年夏天搬进去",
-   "eventIds": [
-    "m049"
-   ],
-   "tone": "room",
-   "count": 16,
-   "parts": [
-    {
-     "key": "m051",
-     "title": "新房装修半包给朋友介绍的工长（预算 25 万）",
-     "eventIds": [
-      "m051"
-     ],
-     "count": 3,
-     "items": []
-    },
-    {
-     "key": "m056",
-     "title": "新房里汤圆的房间（朝南那间小卧室）",
-     "eventIds": [
-      "m056"
-     ],
-     "count": 3,
-     "items": [
-      {
-       "kind": "curtains"
-      },
-      {
-       "kind": "ceiling_light"
-      }
-     ]
-    },
-    {
-     "key": "m054",
-     "title": "新房全屋定制柜子做到顶（2026 年 12 月下单）",
-     "eventIds": [
-      "m054"
-     ],
-     "count": 2,
-     "items": [
-      {
-       "kind": "tall_cabinets"
-      },
-      {
-       "kind": "landmark",
-       "name": "wangjiang_tower"
       }
      ]
     }
@@ -160,9 +152,47 @@
      "items": []
     }
    ]
+  },
+  {
+   "key": "m089",
+   "title": "产后恢复（2026 年 3 月剖宫产）：盆底、腹直肌和腰",
+   "eventIds": [
+    "m089"
+   ],
+   "tone": "track",
+   "count": 7,
+   "parts": [
+    {
+     "key": "m090",
+     "title": "产后盆底肌康复（十次电刺激，做了六次）",
+     "eventIds": [
+      "m090"
+     ],
+     "count": 2,
+     "items": []
+    },
+    {
+     "key": "m092",
+     "title": "产后腹直肌分离两指",
+     "eventIds": [
+      "m092"
+     ],
+     "count": 1,
+     "items": []
+    },
+    {
+     "key": "m093",
+     "title": "产后腰疼（抱孩子加久坐）",
+     "eventIds": [
+      "m093"
+     ],
+     "count": 1,
+     "items": []
+    }
+   ]
   }
  ],
  "ground": {
-  "count": 37
+  "count": 15
  }
 }

@@ -2,7 +2,8 @@
  "version": 1,
  "source": {
   "fictional": true,
-  "derived": "matters.json",
+  "from": "matters.json",
+  "derived": true,
   "note": "郑屿，住在自己咖啡馆楼上、天亮先下海再开门，开店第三年，女朋友想去上海"
  },
  "layout": "place",
@@ -11,10 +12,11 @@
    "key": "m001",
    "title": "沙坡尾的咖啡馆（2023 年 10 月开业，自己烘豆）",
    "eventIds": [
-    "m001"
+    "m001",
+    "m087"
    ],
    "tone": "street",
-   "count": 51,
+   "count": 57,
    "parts": [
     {
      "key": "m002",
@@ -53,6 +55,84 @@
      "items": [
       {
        "kind": "laptop"
+      }
+     ]
+    },
+    {
+     "key": "m087",
+     "title": "学咖啡（2027 年考品鉴师证，去云南产区）",
+     "eventIds": [
+      "m087"
+     ],
+     "count": 6,
+     "items": []
+    }
+   ]
+  },
+  {
+   "key": "m070",
+   "title": "家里（和阿禾、橘猫麦芽住在店楼上）",
+   "eventIds": [
+    "m070",
+    "m093",
+    "m100"
+   ],
+   "tone": "room",
+   "count": 29,
+   "parts": [
+    {
+     "key": "m093",
+     "title": "钱：开店的贷款和手上的存款",
+     "eventIds": [
+      "m093"
+     ],
+     "count": 7,
+     "items": []
+    },
+    {
+     "key": "m100",
+     "title": "漳州的爸妈（爸 61 岁还守着五金店）",
+     "eventIds": [
+      "m100"
+     ],
+     "count": 6,
+     "items": []
+    },
+    {
+     "key": "m075",
+     "title": "2027 年向阿禾求婚",
+     "eventIds": [
+      "m075"
+     ],
+     "count": 5,
+     "items": [
+      {
+       "kind": "camera"
+      }
+     ]
+    },
+    {
+     "key": "m071",
+     "title": "阿禾想去上海工作（一家消费品牌的品牌岗）",
+     "eventIds": [
+      "m071"
+     ],
+     "count": 4,
+     "items": []
+    },
+    {
+     "key": "m080",
+     "title": "橘猫麦芽的尿结晶（2026 年 10 月急诊过一次）",
+     "eventIds": [
+      "m080"
+     ],
+     "count": 4,
+     "items": [
+      {
+       "kind": "cat"
+      },
+      {
+       "kind": "curtains"
       }
      ]
     }
@@ -117,58 +197,9 @@
      ]
     }
    ]
-  },
-  {
-   "key": "m070",
-   "title": "家里（和阿禾、橘猫麦芽住在店楼上）",
-   "eventIds": [
-    "m070"
-   ],
-   "tone": "room",
-   "count": 16,
-   "parts": [
-    {
-     "key": "m075",
-     "title": "2027 年向阿禾求婚",
-     "eventIds": [
-      "m075"
-     ],
-     "count": 5,
-     "items": [
-      {
-       "kind": "camera"
-      }
-     ]
-    },
-    {
-     "key": "m071",
-     "title": "阿禾想去上海工作（一家消费品牌的品牌岗）",
-     "eventIds": [
-      "m071"
-     ],
-     "count": 4,
-     "items": []
-    },
-    {
-     "key": "m080",
-     "title": "橘猫麦芽的尿结晶（2026 年 10 月急诊过一次）",
-     "eventIds": [
-      "m080"
-     ],
-     "count": 4,
-     "items": [
-      {
-       "kind": "cat"
-      },
-      {
-       "kind": "curtains"
-      }
-     ]
-    }
-   ]
   }
  ],
  "ground": {
-  "count": 29
+  "count": 10
  }
 }

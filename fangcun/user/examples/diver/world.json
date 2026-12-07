@@ -2,7 +2,8 @@
  "version": 1,
  "source": {
   "fictional": true,
-  "derived": "matters.json",
+  "from": "matters.json",
+  "derived": true,
   "note": "谭溪，在三亚后海村教人潜水、和合伙人撑着一家小潜店的湖南姑娘"
  },
  "layout": "place",
@@ -11,10 +12,12 @@
    "key": "m001",
    "title": "潜水：在后海教课、考教练培训官、带团出境和种珊瑚",
    "eventIds": [
-    "m001"
+    "m001",
+    "m088",
+    "m102"
    ],
    "tone": "beach",
-   "count": 45,
+   "count": 57,
    "parts": [
     {
      "key": "m017",
@@ -44,15 +47,106 @@
      "items": []
     },
     {
+     "key": "m088",
+     "title": "水下视频自媒体（短视频平台 2.6 万粉）",
+     "eventIds": [
+      "m088"
+     ],
+     "count": 7,
+     "items": [
+      {
+       "kind": "camera"
+      },
+      {
+       "kind": "laptop"
+      }
+     ]
+    },
+    {
      "key": "m002",
      "title": "教课：开放水域到救援潜水员（2021 年考下教练）",
      "eventIds": [
       "m002"
      ],
      "count": 6,
+     "items": []
+    },
+    {
+     "key": "m102",
+     "title": "跟阿 May 学冲浪（2026 年 10 月开始）",
+     "eventIds": [
+      "m102"
+     ],
+     "count": 5,
      "items": [
       {
+       "kind": "surfboard"
+      },
+      {
        "kind": "dive_gear"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "m069",
+   "title": "家里：后海村的小屋、海带、和符明买房、湖南的爸妈",
+   "eventIds": [
+    "m069",
+    "m095"
+   ],
+   "tone": "room",
+   "count": 26,
+   "parts": [
+    {
+     "key": "m095",
+     "title": "钱：定投、应急金、黄金和保险",
+     "eventIds": [
+      "m095"
+     ],
+     "count": 7,
+     "items": []
+    },
+    {
+     "key": "m070",
+     "title": "后海村租的老平房（离海一百米，月租 3500）",
+     "eventIds": [
+      "m070"
+     ],
+     "count": 5,
+     "items": [
+      {
+       "kind": "ceiling_light"
+      },
+      {
+       "kind": "palm"
+      }
+     ]
+    },
+    {
+     "key": "m078",
+     "title": "和符明在海南买房（符明家愿意出 30 万首付）",
+     "eventIds": [
+      "m078"
+     ],
+     "count": 5,
+     "items": [
+      {
+       "kind": "window_wall"
+      }
+     ]
+    },
+    {
+     "key": "m083",
+     "title": "湖南岳阳的爸妈和弟弟",
+     "eventIds": [
+      "m083"
+     ],
+     "count": 5,
+     "items": [
+      {
+       "kind": "dog"
       }
      ]
     }
@@ -103,62 +197,9 @@
      ]
     }
    ]
-  },
-  {
-   "key": "m069",
-   "title": "家里：后海村的小屋、海带、和符明买房、湖南的爸妈",
-   "eventIds": [
-    "m069"
-   ],
-   "tone": "room",
-   "count": 19,
-   "parts": [
-    {
-     "key": "m070",
-     "title": "后海村租的老平房（离海一百米，月租 3500）",
-     "eventIds": [
-      "m070"
-     ],
-     "count": 5,
-     "items": [
-      {
-       "kind": "ceiling_light"
-      },
-      {
-       "kind": "palm"
-      }
-     ]
-    },
-    {
-     "key": "m078",
-     "title": "和符明在海南买房（符明家愿意出 30 万首付）",
-     "eventIds": [
-      "m078"
-     ],
-     "count": 5,
-     "items": [
-      {
-       "kind": "window_wall"
-      }
-     ]
-    },
-    {
-     "key": "m083",
-     "title": "湖南岳阳的爸妈和弟弟",
-     "eventIds": [
-      "m083"
-     ],
-     "count": 5,
-     "items": [
-      {
-       "kind": "dog"
-      }
-     ]
-    }
-   ]
   }
  ],
  "ground": {
-  "count": 28
+  "count": 9
  }
 }

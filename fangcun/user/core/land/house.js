@@ -5,7 +5,7 @@
 // 房前一片院子，白色栅栏、小路、花坛，右前一个小池塘，水从底座右沿泻下去；房后一道长着树的坡。
 // 房子带院子是因为推车、玩具、狗，所以它们在院子里：推车停在小路边，玩具摊在毯子上，狗在院子里；婴儿床留在婴儿房。
 // 另外两件：街角 → 右边一排楼    草地 → 院子换成一片花园    森林 → 房后的坡上满是树
-//   雪山 → 房后升起一座雪山，地标站在山腰    海边 → 右前角换成一片海湾    运动场 → 院子外一圈跑道
+//   雪山 → 房后升起一座雪山，地标站在山腰    海边 → 右前角换成一片海湾    运动场 → 院子里一圈跑道
 import * as L from '../library.js';
 import { noise2 } from '../rng.js';
 import { floorsFor } from '../rules.js';
@@ -269,8 +269,25 @@ export function buildHouse(world, plan, opts) {
   for (const s of spots) if (s.used) cl.add(s.x, s.y, 1.4, 1.4, s.used);
 
   // ---------------------------------------------------------------- 树和花：院子里几棵、房后的坡上一片、门口两盆
+  // 运动场那件：院子里一圈跑道（跑道形：两条直道、两头半圆），让开左前的地标和右前的池塘
+  const ring = (() => {
+    if (!extras.track) return null;
+    const x0 = used.some((u) => u.slot.key === 'yardL') ? -6.4 : -10.2, x1 = pondP ? pondP.x - pondP.rx - 0.6 : 4.4;
+    const y0 = -H + 1.8, y1 = Math.min(hy0 - 1.4, y0 + 6.4), r = Math.min(2.6, (y1 - y0) / 2), cy = (y0 + y1) / 2, half = Math.max(0.5, (x1 - x0) / 2 - r), cx = (x0 + x1) / 2;
+    const pts = [];
+    for (let k = 0; k <= 64; k++) {
+      const t = k / 64, s = t * (4 * half + 2 * Math.PI * r);
+      let x, y;
+      if (s < 2 * half) { x = cx - half + s; y = cy - r; }
+      else if (s < 2 * half + Math.PI * r) { const a = -Math.PI / 2 + (s - 2 * half) / r; x = cx + half + Math.cos(a) * r; y = cy + Math.sin(a) * r; }
+      else if (s < 4 * half + Math.PI * r) { x = cx + half - (s - 2 * half - Math.PI * r); y = cy + r; }
+      else { const a = Math.PI / 2 + (s - 4 * half - Math.PI * r) / r; x = cx - half + Math.cos(a) * r; y = cy + Math.sin(a) * r; }
+      pts.push([x, y, 0]);
+    }
+    return resample(pts, 0.4);
+  })();
   const taken = [];
-  const okAt = (x, y, m = 0.5) => cl.free(x, y, m) && distTo(x, y, pathPts) > 0.9 && !inSea(x, y, 1.0) && (!pondP || Math.hypot((x - pondP.x) / pondP.rx, (y - pondP.y) / pondP.ry) > 1.25) && (!creek || distTo(x, y, creek) > 0.7);
+  const okAt = (x, y, m = 0.5) => cl.free(x, y, m) && (!ring || distTo(x, y, ring) > 0.9) && distTo(x, y, pathPts) > 0.9 && !inSea(x, y, 1.0) && (!pondP || Math.hypot((x - pondP.x) / pondP.rx, (y - pondP.y) / pondP.ry) > 1.25) && (!creek || distTo(x, y, creek) > 0.7);
   for (const [x, y] of scatter(rv, { n: wooded ? 22 : snowy ? 12 : 9, box: [-11.4, hy1 + 0.6, 11.4, 11.4], gap: wooded ? 1.0 : 1.6, taken, ok: (x, y) => okAt(x, y) })) {
     const hz = zAt(x, y) - T;
     tree(b, x, y, zAt(x, y) - 0.06, snowy && hz > peakH * 0.3 ? 'snowpine' : wooded ? (rv() < 0.45 ? 'pine' : 'round') : ['round', 'birch', 'cypress'][Math.floor(rv() * 3)], rv);
@@ -281,7 +298,7 @@ export function buildHouse(world, plan, opts) {
     for (const s of [-1, 1]) b.at((hx0 + hx1) / 2 - 1.0 + s * 1.0, hy0 - 1.1, zAt((hx0 + hx1) / 2, hy0 - 1.1), () => L.potted(b, 'flower', 1.3, rv));
   });
   b.object(() => b.at(-9.8, -9.6, zAt(-9.8, -9.6), () => stoneLantern(b)));
-  if (extras.track) { const ring = resample([[-11.0, -10.8, 0], [5.0, -10.9, 0], [5.4, -1.4, 0], [-11.0, -1.2, 0], [-11.0, -10.8, 0]], 0.4); b.object(() => ribbon(b, ring, 0.9, 'track_red', (x, y) => zAt(x, y) + 0.04)); lines.push(`运动场 · ${label(extras.track)}：院子外一圈跑道`); }
+  if (ring) { b.object(() => ribbon(b, ring, 0.9, 'track_red', (x, y) => zAt(x, y) + 0.04)); lines.push(`运动场 · ${label(extras.track)}：院子里一圈跑道`); }
   const nEdge = edgeTrees(b, zAt, rv, [[11.55, -1.4, 'round'], [-1.8, -11.6, 'blossom'], [-11.0, -11.6, 'cypress']], (x, y) => !cl.free(x, y, 0.4) || inSea(x, y, 0.8) || (!!creek && distTo(x, y, creek) < 1.0));
   rim(b, ctx.rand('rim'), zAt, (side, u) => (side === 'right' && creek && Math.abs(u - creek[creek.length - 1][1]) < 0.9) || (!!coast && coast.seaAt(side, u)));
   if (snowy && byCount(extras.snow_mountain.parts || []).some((p) => has(p, 'ski_mountain'))) b.actor('snow', { box: [-9, 6, peakH * 0.3, 4, 12, peakH + 4], count: 200 });
