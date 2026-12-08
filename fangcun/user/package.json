@@ -1,8 +1,9 @@
 {
   "name": "protocol-chaos-fangcun",
   "version": "0.4.0",
-  "description": "Grow a tiny 3D world from your Protocol Chaos matter repository, packed into one HTML page that opens offline. 方寸：从你的事情库长出一个小世界。",
+  "description": "OpenWorld (方寸): grow a tiny 3D world from your Protocol Chaos matter repository, packed into one HTML page that opens offline.",
   "keywords": [
+    "openworld",
     "protocol-chaos",
     "mcp",
     "personal-data",
@@ -12,6 +13,12 @@
   ],
   "author": "Xue Xinglong",
   "license": "Apache-2.0",
+  "homepage": "https://chaos-xxl.github.io/protocol-chaos/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chaos-xxl/protocol-chaos.git",
+    "directory": "fangcun/user"
+  },
   "type": "module",
   "engines": {
     "node": ">=20"

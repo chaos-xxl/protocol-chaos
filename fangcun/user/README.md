@@ -1,8 +1,8 @@
-# 方寸
+# 方寸 · OpenWorld
 
 从你的 Protocol Chaos 事情库长出一个小小的三维世界，打成一个双击就能打开的网页。
 
-Fangcun grows a tiny 3D world from your Protocol Chaos matter repository and packs it into one HTML page that opens offline.
+OpenWorld (方寸) grows a tiny 3D world from your Protocol Chaos matter repository and packs it into one HTML page that opens offline.
 
 ## 它是什么
 
