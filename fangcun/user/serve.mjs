@@ -18,6 +18,9 @@ const roots = [
 ];
 const types = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.md': 'text/plain; charset=utf-8' };
 const port = Number(process.argv[2] || 5176);
+// 刚克隆下来、本机没有私人世界时，/b/ 打不开，直接给出 examples/ 里七个虚构的人
+const people = ['runner', 'cafe', 'skier', 'gardener', 'diver', 'newmom', 'illustrator'];
+const mine = fs.existsSync(path.join(roots[1][1], 'world.json'));
 
 http.createServer((req, res) => {
   const url = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
@@ -29,4 +32,6 @@ http.createServer((req, res) => {
     if (err) { res.writeHead(404).end('not found'); return; }
     res.writeHead(200, { 'content-type': types[path.extname(target)] || 'application/octet-stream', 'cache-control': 'no-store' }).end(body);
   });
-}).listen(port, '127.0.0.1', () => console.log(`http://127.0.0.1:${port}/a/  http://127.0.0.1:${port}/b/`));
+}).listen(port, '127.0.0.1', () => console.log(mine
+  ? `http://127.0.0.1:${port}/a/  http://127.0.0.1:${port}/b/`
+  : people.map((p) => `http://127.0.0.1:${port}/b/?world=${p}`).join('\n')));
