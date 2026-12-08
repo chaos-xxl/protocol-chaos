@@ -14,8 +14,9 @@ import { loadWorld } from '../web/load.js';
 import { addLife } from './life.js';
 import { makeSound } from './sound.js';
 
-const W = 480, H = 400, S = 12, PX = 2;
 const params = new URLSearchParams(location.search);
+// ?sq=1：方形的画面（宣传页的循环视频用），上下多留出一点背景
+const W = 480, H = params.get('sq') === '1' ? 480 : 400, S = 12, PX = 2;
 const toThree = (x, y, z) => [x, z, -y];
 const clamp = (v) => Math.max(0, Math.min(255, Math.round(v)));
 const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -273,4 +274,6 @@ if (params.get('ui') !== '0') {
   document.body.appendChild(bar);
 }
 const view = (deg) => { az = (deg * Math.PI) / 180; vel = 0; goal = null; place(); composer.render(); };
-window.__fcB = { ready: true, ms: { build: tBuild - t0, render: performance.now() - tBuild, total: performance.now() - t0 }, triangles: world.count, lines, gl: renderer.getContext().getParameter(renderer.getContext().VERSION), card, hash, view, sound, az: () => (az * 180) / Math.PI };
+// 录循环视频用（配 ?still=1）：按顺序一帧帧走，t 秒、转到 deg 度
+const step = (t, deg, dt = 1 / 30) => { update(tStart + t, dt); az = (deg * Math.PI) / 180; vel = 0; goal = null; place(); composer.render(); };
+window.__fcB = { ready: true, ms: { build: tBuild - t0, render: performance.now() - tBuild, total: performance.now() - t0 }, triangles: world.count, lines, gl: renderer.getContext().getParameter(renderer.getContext().VERSION), card, hash, view, step, sound, az: () => (az * 180) / Math.PI };

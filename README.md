@@ -98,15 +98,15 @@ Start with the directory returned by <code>context_pack</code>, read selected ma
 
 ## See your matters as a small world
 
-**Fangcun** (方寸, "a square inch") grows a small 3D world from your repository. The matter with the most records decides what kind of place it is: a hill town, a harbour, an island, a snowy mountain, a farm, a family house, a flat in the city or a lake with a running track. The next two matters change a part of it. The world shows how your life is made up, with no text, progress or states, and the same repository always grows the same world.
+**方寸** ("a square inch") grows a small 3D world from your repository. The matter with the most records decides what kind of place it is: a hill town, a harbour, an island, a snowy mountain, a farm, a family house, a flat in the city or a lake with a running track. The next two matters change a part of it. The world shows how your life is made up, with no text, progress or states, and the same repository always grows the same world.
 
-Give an assistant that is connected to Protocol Chaos and can run commands on your computer (Claude Code, Codex, Hermes, Kiro and the like) this guide and ask it to show you your Fangcun:
+Give an assistant that is connected to Protocol Chaos and can run commands on your computer (Claude Code, Codex, Hermes, Kiro and the like) this guide and ask it to show you your little world:
 
 ~~~text
 https://github.com/chaos-xxl/protocol-chaos/blob/main/fangcun/user/JUDGE.md
 ~~~
 
-It exports a read-only snapshot, decides which kind of place each top-level matter belongs to, and writes one page to `~/.protocol-chaos/fangcun/fangcun.html` that opens by double click, offline. You can turn the world, switch on ambient sound, and save a share card with no text on it. Nothing is uploaded, and nothing is written back to your repository. [More about Fangcun](fangcun/user/README.md) (in Chinese).
+It exports a read-only snapshot, decides which kind of place each top-level matter belongs to, and writes one page to `~/.protocol-chaos/fangcun/fangcun.html` that opens by double click, offline. You can turn the world, switch on ambient sound, and save a share card with no text on it. Nothing is uploaded, and nothing is written back to your repository. [How to run it, and where help is wanted](fangcun/README.md).
 
 ## How the memory is kept
 
@@ -152,7 +152,7 @@ flowchart LR
 | [docs/agent-guide.md](docs/agent-guide.md) | How an assistant can use a repository well: answer first, record after, organise later. Not normative. |
 | [docs/cases-draft-0.3.md](docs/cases-draft-0.3.md) | Sixty cases for draft 0.3 — Grants, Uses, Tasks, strength, Links and the edges — with what the protocol expects. Not normative. |
 | [integrations/hermes/](integrations/hermes/protocol-chaos/README.md) | A plugin for [Hermes Agent](https://github.com/NousResearch/hermes-agent): a session overview, background recording and organizing, and optional per-turn context selection. |
-| [fangcun/user/](fangcun/user/README.md) | Fangcun: grows a small 3D world from a repository and packs it into one offline page. The guide for assistants is [JUDGE.md](fangcun/user/JUDGE.md). |
+| [fangcun/](fangcun/README.md) | 方寸: grows a small 3D world from a repository and packs it into one offline page. The guide for assistants is [JUDGE.md](fangcun/user/JUDGE.md). |
 
 ## Implementing the protocol
 
