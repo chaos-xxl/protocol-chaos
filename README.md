@@ -127,13 +127,13 @@ OpenWorld reads a read-only snapshot of that tree: each matter's id, title, stat
 1. **Count.** A top-level matter counts itself and all its parts. Cancelled ones are left out, and top-level matters about the same kind of place are counted together.
 2. **Judge.** Your own assistant reads the titles and decides which kind of place each top-level matter belongs to, and which objects a matter involves: a crib, a surfboard, a chairlift, a landmark. It writes this down in a file next to the snapshot. OpenWorld itself calls no model.
 3. **Build.** The largest matter picks the landform, and the next two change a part of it. Sizes follow the counts: a building for each part, with floors by its number of matters; a cut-away room for each part; the height of the mountain; the width of a field. Landmarks are small programs your assistant writes, which OpenWorld checks before drawing them ([ITEMS.md](fangcun/user/ITEMS.md)).
-4. **Pack.** About 7,000 lines of JavaScript turn all of it into triangles, with no models and no image textures, and three.js r187 draws them. Everything packs into one HTML page that opens offline and carries no titles. Nothing is uploaded, and nothing is written back to your repository.
+4. **Pack.** About 7,000 lines of JavaScript turn all of it into triangles, with no models and no image textures, and three.js r187 draws them. Everything packs into one HTML page that opens offline and carries no titles.
 
 The world shows how a life is made up. It shows no text, progress or states. It does not change as time passes, only when your matters do, and the same repository always grows the same world.
 
 | When the largest matter is about | The place is |
 |---|---|
-| Work, a shop, a studio | A hill town, or a harbour town when the sea comes next |
+| Work, a shop, a studio | A hill town, or a harbour town when one of the next two is the sea |
 | The sea: diving, surfing, islands | An island |
 | Skiing, climbing, travel | A snowy mountain |
 | A garden or fields | A terraced farm |
@@ -203,7 +203,7 @@ OpenWorld is at its beginning. I've worked out what it is, the rules a world fol
 | **New landforms** | People whose largest matter is a forest have no place of their own yet |
 | **Phones and interaction** | Performance on phones; opening a part to look inside; a photo mode |
 
-**How to start.** Run the seven worlds, pick one and look at it from four sides (`?az=0`, `90`, `180`, `270`). Whatever bothers you most is a good first issue: a stiff waterfall, flat light, a lonely tree. The code is plain JavaScript, with three.js as its only runtime library: one file per landform in [fangcun/user/core/land/](fangcun/user/core/land/), the props in [library.js](fangcun/user/core/library.js), and the renderer, motion and sound in [fangcun/user/b/](fangcun/user/b/). Before a pull request, look at the seven people from four directions, check that the motion stays at 60 frames, and use fictional data only.
+**How to start.** Run the seven worlds, pick one and look at it from four sides (`?az=0`, `90`, `180`, `270`). Whatever bothers you most is a good first issue: a stiff waterfall, flat light, a lonely tree. The code is plain JavaScript, with three.js as its only runtime library: one file per landform in [fangcun/user/core/land/](fangcun/user/core/land/) (the hill town is in [core/place/](fangcun/user/core/place/)), the props in [library.js](fangcun/user/core/library.js), and the renderer, motion and sound in [fangcun/user/b/](fangcun/user/b/). Before a pull request, look at the seven people from four directions, check that the motion stays at 60 frames, and use fictional data only.
 
 **The protocol welcomes help too.** Cases from real use where it falls short, implementations in other languages (the conformance suite tells you when yours is right), setup for more assistants (each one is an object in [server/install.mjs](server/install.mjs)), and real-session checks of an assistant you use.
 
@@ -292,7 +292,7 @@ How a client finds the Events a conversation is about, how it ranks them and whe
 
    `{tmp}` becomes a fresh, empty directory for each server the suite starts. The tests write data, so they refuse to run against a repository that is not empty.
 
-The specification is meant to be enough on its own. An agent that had never seen any implementation wrote a server from the document alone; its first run passed 39 of the 40 Core tests of the time, and the one gap it found was fixed in the document. That server became the reference server here.
+The specification is meant to be enough on its own: you should not need to read the reference server to implement it.
 
 ### Your data
 
