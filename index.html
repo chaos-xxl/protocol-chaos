@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>方寸 · 事情组成人，人长成一个世界</title>
+<meta name="description" content="方寸把你跟 AI 助手说过的长期的事，长成一个只属于你的小世界。开源，正在找做 3D 世界的人一起打磨。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Protocol Chaos">
+<meta property="og:url" content="https://chaos-xxl.github.io/protocol-chaos/">
+<meta property="og:title" content="OpenWorld (方寸): the things you live for grow into a world">
+<meta property="og:description" content="The long-running things you tell your AI assistant about grow into a small 3D world of your own. Open source and early; looking for people who make 3D worlds. 把你跟 AI 助手说过的长期的事长成一个小世界。">
+<meta property="og:image" content="https://chaos-xxl.github.io/protocol-chaos/og.jpg">
+<meta property="og:image:width" content="1440">
+<meta property="og:image:height" content="720">
+<meta property="og:image:alt" content="Seven small 3D worlds: a lake with a running track, a harbour town, a snowy mountain, a terraced farm, an island, a family house and a flat in the city">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="OpenWorld (方寸): the things you live for grow into a world">
+<meta name="twitter:image" content="https://chaos-xxl.github.io/protocol-chaos/og.jpg">
+<style>
+  :root { --bg: #EFE9E1; --ink: #2b2925; --mute: #6f6a61; --line: #ddd5c8; --card: #fbf8f3; --accent: #c4552f; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body { font: 16px/1.7 -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif; }
+  html[lang="en"] body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+  a { color: inherit; }
+  .wrap { max-width: 1680px; margin: 0 auto; padding: 0 28px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 22px 0 6px; }
+  .brand { font-weight: 700; letter-spacing: .04em; font-size: 18px; }
+  .brand small { font-weight: 500; color: var(--mute); letter-spacing: 0; margin-left: 10px; font-size: 13px; }
+  .tools { display: flex; gap: 10px; align-items: center; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--ink); text-decoration: none; font-size: 14px; line-height: 1; background: transparent; cursor: pointer; color: var(--ink); font-family: inherit; }
+  .btn.solid { background: var(--ink); color: #fff; }
+  .btn svg { width: 16px; height: 16px; }
+  .hero { padding: 26px 0 22px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 40px; align-items: end; }
+  h1 { font-size: clamp(34px, 4.4vw, 64px); line-height: 1.12; margin: 0; letter-spacing: -.01em; font-weight: 750; }
+  .lede { color: var(--mute); font-size: clamp(15px, 1.25vw, 18px); margin: 0; }
+  .lede b { color: var(--ink); font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .tile { position: relative; aspect-ratio: 1 / 1; border-radius: 16px; overflow: hidden; background: var(--bg); box-shadow: 0 0 0 1px var(--line) inset; }
+  .tile video, .tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tile .who { position: absolute; left: 12px; top: 12px; max-width: calc(100% - 24px); pointer-events: none; font-size: 13.5px; line-height: 1.45; color: var(--ink); background: rgba(251, 248, 243, .82); backdrop-filter: blur(6px); padding: 7px 11px; border-radius: 10px; }
+  .tile .who b { display: block; font-size: 15px; }
+  .tile .live { position: absolute; right: 12px; bottom: 12px; font-size: 12.5px; text-decoration: none; white-space: nowrap; background: rgba(43, 41, 37, .86); color: #fff; padding: 7px 11px; border-radius: 999px; opacity: 0; transform: translateY(4px); transition: .2s; }
+  .tile:hover .live, .tile:focus-within .live { opacity: 1; transform: none; }
+  .tile.cta { background: var(--ink); color: #f4efe7; box-shadow: none; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(18px, 2vw, 30px); }
+  .tile.cta h3 { margin: 0; font-size: clamp(22px, 2.2vw, 34px); line-height: 1.2; }
+  .tile.cta p { margin: 10px 0 0; color: #cfc6b8; font-size: clamp(13px, 1vw, 16px); }
+  .tile.cta .btn { border-color: #f4efe7; color: #f4efe7; align-self: flex-start; }
+  section { padding: 54px 0 0; }
+  .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; }
+  .card h3 { margin: 0 0 6px; font-size: 18px; }
+  .card p, .card li { color: #4a463f; font-size: 15px; }
+  .card p { margin: 0; }
+  .card ul { margin: 6px 0 0; padding-left: 18px; }
+  h2 { font-size: clamp(24px, 2.2vw, 32px); margin: 0 0 16px; }
+  .k { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .06em; color: var(--accent); margin-bottom: 6px; }
+  .road { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+  .road .step { border-top: 3px solid var(--ink); padding-top: 10px; }
+  .road .step.next { border-top-color: var(--accent); }
+  .road .step b { display: block; }
+  .road .step span { color: var(--mute); font-size: 14px; }
+  .join { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; }
+  pre { margin: 10px 0 0; background: #2b2925; color: #efe7da; border-radius: 12px; padding: 14px 16px; font: 13.5px/1.6 ui-monospace, Menlo, monospace; overflow-x: auto; }
+  footer { padding: 56px 0 40px; color: var(--mute); font-size: 13.5px; display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+  html:not([lang="en"]) [data-en] { display: none !important; }
+  html[lang="en"] [data-zh] { display: none !important; }
+  @media (hover: none) { .tile .live { opacity: 1; transform: none; } }
+  @media (max-width: 1100px) { .hero { grid-template-columns: 1fr; gap: 14px; } .cols, .join { grid-template-columns: 1fr; } .road { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 760px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .wrap { padding: 0 16px; } .tile .who { font-size: 12px; } .tile .who b { font-size: 13px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="name"></span><small>Protocol Chaos</small></div>
+    <div class="tools">
+      <button class="btn" id="lang" type="button">English</button>
+      <a class="btn solid" href="https://github.com/chaos-xxl/protocol-chaos" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </header>
+
+  <div class="hero">
+    <h1><span data-zh>事情组成人，<br>人长成一个世界。</span><span data-en>The things you live for<br>grow into a world.</span></h1>
+    <p class="lede">
+      <span data-zh><b class="name"></b>把你跟 AI 助手说过的长期的事——工作、家、孩子、旅行、爱好——长成一个只属于你的小世界。件数最多的那件决定这是一个什么样的地方，另外两件改它的一部分。下面是七个虚构的人：七种生活，七个世界，全部由程序现场生成。</span>
+      <span data-en><b class="name"></b> takes the long-running things you tell your AI assistant about—work, home, children, trips, hobbies—and grows them into a small world of your own. The matter with the most going on decides what kind of place it is; the next two change a part of it. Below are seven fictional people: seven lives, seven worlds, all generated by code on the spot.</span>
+    </p>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <section>
+    <span class="k" data-zh>它是怎么长出来的</span><span class="k" data-en>HOW IT GROWS</span>
+    <div class="cols">
+      <div class="card">
+        <h3 data-zh>1 · 事情来自你自己的库</h3><h3 data-en>1 · From your own repository</h3>
+        <p data-zh>Protocol Chaos 是一个开源的、由用户自己掌握的 AI 助手记忆协议。你的助手把你在做的长期的事记下来，有上下级、有进展。方寸只读一份快照，不往库里写任何东西。</p>
+        <p data-en>Protocol Chaos is an open memory protocol for personal AI assistants, kept by the user. Your assistant records the long-running things you are working toward, with their parts and progress. The world reads a snapshot and never writes back.</p>
+      </div>
+      <div class="card">
+        <h3 data-zh>2 · 最大的那件定地形</h3><h3 data-en>2 · The biggest matter picks the land</h3>
+        <p data-zh>山城、港口小镇、海岛、大雪山、田园、大屋、城里的一套、环湖。另外两件改它的一部分：一排楼、一间剖开的小屋、后面一座雪山、一片海湾。楼几层、屋几间、山多高，都按事情的件数算。</p>
+        <p data-en>A hill town, a harbour, an island, a snowy mountain, a farm, a family house, a city flat or a lake with a running track. The next two matters change a part of it: a row of buildings, a cut-away cottage, a mountain behind, a bay. How many floors, rooms and metres all follow the number of things in each matter.</p>
+      </div>
+      <div class="card">
+        <h3 data-zh>3 · 没有建模、没有贴图</h3><h3 data-en>3 · No models, no textures</h3>
+        <p data-zh>约 6,600 行 JavaScript 把事情算成三角形，three.js 画出来，打成一个双击就能打开的网页。同一份事情每次长得一样；不显示文字、不显示进度，时间过去它也不变。能转，有环境声。</p>
+        <p data-en>About 6,600 lines of JavaScript turn matters into triangles, three.js draws them, and it all packs into one page that opens offline. The same repository always grows the same world. No text, no progress bars, and it does not change as time passes. You can turn it and hear it.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <span class="k" data-zh>现在走到哪了</span><span class="k" data-en>WHERE IT STANDS</span>
+    <h2 data-zh>很早期。产品和路线已经想清楚，3D 世界需要你。</h2>
+    <h2 data-en>Early. The product and the road are clear; the 3D world needs you.</h2>
+    <div class="road">
+      <div class="step"><b>0.1</b><span data-zh>事情库里的三件大事，各占一块地</span><span data-en>Three big matters, one plot each</span></div>
+      <div class="step"><b>0.2</b><span data-zh>融成一个地方；千人千面，最大的那件定地形</span><span data-en>One place; the biggest matter picks the land</span></div>
+      <div class="step"><b>0.3</b><span data-zh>从真实的事情库自动长出来，助手来判断</span><span data-en>Grown from a real repository, judged by the assistant</span></div>
+      <div class="step"><b>0.4</b><span data-zh>一条命令出离线网页；能转、有声音、分享卡</span><span data-en>One command, one offline page; turning, sound, share cards</span></div>
+      <div class="step next"><b data-zh>下一步</b><b data-en>Next</b><span data-zh>把世界打磨到让人想分享；更多地形和物件；真实用户试用</span><span data-en>Polish it until people want to share it; more lands and props; real users</span></div>
+    </div>
+  </section>
+
+  <section id="join">
+    <span class="k" data-zh>一起来做</span><span class="k" data-en>BUILD IT WITH US</span>
+    <div class="join">
+      <div class="card">
+        <h2 data-zh>我们在找做 3D 世界的人</h2><h2 data-en>Looking for people who make 3D worlds</h2>
+        <p data-zh>技术美术、图形程序员、独立游戏开发者，或者只是会做好看的小世界的民间大神，都欢迎。产品定义、规则和路线我会负责到底；最需要的是把这些世界做得更好看、更活。</p>
+        <p data-en>Technical artists, graphics programmers, indie game developers, or anyone who just makes lovely little worlds. I will keep driving the product, its rules and its road; what it needs most is someone to make these worlds more beautiful and more alive.</p>
+        <ul data-zh>
+          <li>地形和水：更自然的山、坡、溪、瀑布，海的剖面</li>
+          <li>光、材质和画面风格：现在是暖色黏土调，可以好看得多</li>
+          <li>动画：风、水、鸟、镜头，固定的循环</li>
+          <li>物件库：六十多种程序化的楼、树、家具和地标，越多越精致越好</li>
+          <li>新地形：森林最大的人还没有自己的地形</li>
+          <li>性能和手机；交互（点开一块看里面、拍照模式）</li>
+        </ul>
+        <ul data-en>
+          <li>Terrain and water: more natural hills, slopes, creeks, waterfalls, the cut-away sea</li>
+          <li>Light, materials and style: today it is a warm clay look, and it can be far better</li>
+          <li>Animation: wind, water, birds and the camera, as fixed loops</li>
+          <li>The prop library: sixty-odd procedural buildings, trees, furniture and landmarks, the more and finer the better</li>
+          <li>New lands: people whose biggest matter is the forest have none yet</li>
+          <li>Performance and phones; interaction (open a part to look inside, a photo mode)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 data-zh>五分钟跑起来</h3><h3 data-en>Running in five minutes</h3>
+        <p data-zh>不用账号、不用 API。打开以后换 <code>?world=</code> 后面的名字，就是下面这七个人。</p>
+        <p data-en>No accounts, no API keys. Change the name after <code>?world=</code> to visit any of the seven people.</p>
+        <pre>git clone https://github.com/chaos-xxl/protocol-chaos
+cd protocol-chaos
+npm install --prefix fangcun/viewer
+node fangcun/user/serve.mjs</pre>
+        <p style="margin-top:10px" data-zh>然后打开 <code>http://127.0.0.1:5176/b/?world=runner</code></p>
+        <p style="margin-top:10px" data-en>Then open <code>http://127.0.0.1:5176/b/?world=runner</code></p>
+        <p style="margin-top:12px" data-zh>规则写在 <a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/fangcun/user/COMPOSE.md" target="_blank" rel="noopener">COMPOSE.md</a>，从哪里下手看 <a href="https://github.com/chaos-xxl/protocol-chaos/tree/main/fangcun" target="_blank" rel="noopener">fangcun/README.md</a>。提 issue、发 PR，或者直接在 X 上找我。</p>
+        <p style="margin-top:12px" data-en>The rules are in <a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/fangcun/user/COMPOSE.md" target="_blank" rel="noopener">COMPOSE.md</a>; where to start is in <a href="https://github.com/chaos-xxl/protocol-chaos/tree/main/fangcun" target="_blank" rel="noopener">fangcun/README.md</a>. Open an issue, send a pull request, or find me on X.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span data-zh>页面里的七个人和他们的事都是虚构的。代码 Apache-2.0，画面用 three.js（MIT）。</span>
+    <span data-en>The seven people and their matters are fictional. Code under Apache-2.0; rendered with three.js (MIT).</span>
+    <a href="https://github.com/chaos-xxl/protocol-chaos" target="_blank" rel="noopener">github.com/chaos-xxl/protocol-chaos</a>
+  </footer>
+</div>
+
+<script>
+  const NAME = { zh: '方寸', en: 'OpenWorld' };
+  const PEOPLE = [
+    { key: 'runner', zh: ['俞晓雯 · 环湖', '药师，跑了七年马拉松'], en: ['A lake with a running track', 'A pharmacist, seven years of marathons'] },
+    { key: 'cafe', zh: ['郑屿 · 港口小镇', '开咖啡馆，天亮先下海冲浪'], en: ['A harbour town', 'Runs a café, surfs at dawn'] },
+    { key: 'skier', zh: ['隋峰 · 大雪山', '工程师，雪季周末都在雪场'], en: ['A snowy mountain', 'An engineer, every winter weekend on a board'] },
+    { key: 'gardener', zh: ['何玉兰 · 田园', '退休老师，日子跟着花期走'], en: ['A terraced farm', 'A retired teacher who lives by her garden'] },
+    { key: 'diver', zh: ['谭溪 · 海岛', '潜水教练，撑着一家小潜店'], en: ['An island', 'A diving instructor with a small dive shop'] },
+    { key: 'newmom', zh: ['罗佳宁 · 大屋', '设计师，女儿九个月大'], en: ['A family house', 'A designer with a nine-month-old'] },
+    { key: 'illustrator', zh: ['莫芷晴 · 城里的一套', '插画师，在出租屋里接稿'], en: ['A flat in the city', 'A freelance illustrator working from home'] },
+  ];
+  const grid = document.getElementById('grid');
+  PEOPLE.forEach((p, i) => {
+    const tile = document.createElement('div');
+    tile.className = 'tile';
+    tile.innerHTML = `<video src="media/${p.key}.mp4" poster="media/${p.key}.jpg" muted loop playsinline autoplay preload="auto"></video>
+      <div class="who"><b data-zh>${p.zh[0]}</b><b data-en>${p.en[0]}</b><span data-zh>${p.zh[1]}</span><span data-en>${p.en[1]}</span></div>
+      <a class="live" href="worlds/${p.key}.html" target="_blank" rel="noopener"><span data-zh>打开实时的 ↗</span><span data-en>Open live ↗</span></a>`;
+    grid.appendChild(tile);
+    // 七段循环错开起点，不一起摆
+    const v = tile.querySelector('video');
+    v.addEventListener('loadedmetadata', () => { v.currentTime = (i * 12 / PEOPLE.length) % (v.duration || 12); v.play().catch(() => {}); }, { once: true });
+  });
+  const cta = document.createElement('div');
+  cta.className = 'tile cta';
+  cta.innerHTML = `<div><h3 data-zh>下一个世界，<br>可能由你来造。</h3><h3 data-en>The next world<br>could be yours to build.</h3>
+    <p data-zh>正在找做 3D 世界的人，一起把它打磨好。</p><p data-en>Looking for people who make 3D worlds to polish it together.</p></div>
+    <a class="btn" href="#join"><span data-zh>一起来做 →</span><span data-en>Build it with us →</span></a>`;
+  grid.appendChild(cta);
+  for (const el of document.querySelectorAll('.name')) el.textContent = NAME.zh;
+  const setLang = (lang) => {
+    document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+    for (const el of document.querySelectorAll('.name')) el.textContent = NAME[lang];
+    document.getElementById('lang').textContent = lang === 'en' ? '中文' : 'English';
+    document.title = lang === 'en' ? `${NAME.en} · The things you live for grow into a world` : `${NAME.zh} · 事情组成人，人长成一个世界`;
+  };
+  document.getElementById('lang').onclick = () => setLang(document.documentElement.lang === 'en' ? 'zh' : 'en');
+  if (/[?&]lang=en/.test(location.search) || (!/[?&]lang=zh/.test(location.search) && !navigator.language.startsWith('zh'))) setLang('en');
+</script>
+</body>
+</html>
