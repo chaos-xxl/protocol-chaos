@@ -1,11 +1,12 @@
 # Contributing to Protocol Chaos
 
-Thank you for helping. Protocol Chaos is a young protocol, and what it needs most is evidence from real use: cases where it fits, cases where it does not, and implementations that test whether the specification is enough on its own.
+Thank you for helping. This repository holds OpenWorld, a small 3D world grown from a person's matters, and Protocol Chaos, the memory protocol those matters are kept in. OpenWorld needs people who make 3D worlds: terrain, water, light, materials, motion and props. The protocol is young, and what it needs most is evidence from real use: cases where it fits, cases where it does not, and implementations that test whether the specification is enough on its own.
 
 ## Ways to contribute
 
 | You have | Where it goes |
 |---|---|
+| A change to the worlds: terrain, water, light, materials, motion, props or a new landform | A pull request that passes the checks in [Working on OpenWorld](#working-on-openworld). Open an issue first if you would like to talk it over. |
 | A question, or an idea not yet worked out | [Discussions](https://github.com/chaos-xxl/protocol-chaos/discussions) |
 | A case from real use the protocol handles badly | A [specification proposal](https://github.com/chaos-xxl/protocol-chaos/issues/new?template=spec_proposal.yml) |
 | A bug in the reference server or the conformance tests | A [bug report](https://github.com/chaos-xxl/protocol-chaos/issues/new?template=bug_report.yml) |
@@ -47,6 +48,18 @@ npm test        # the reference server's storage tests, then every conformance t
 - No new dependencies without a discussion first. The reference server depends only on the MCP SDK.
 - Messages returned by the server are written for agents: they say what was wrong and how to fix the call, and are never logged.
 - Keep the reference server small. It exists to show that the specification is enough, and to check other implementations against; features that are not in the specification belong in other implementations.
+
+## Working on OpenWorld
+
+```sh
+npm install --prefix fangcun/viewer
+node fangcun/user/serve.mjs
+```
+
+- The code is in [fangcun/user/](fangcun/user/), and [fangcun/README.md](fangcun/README.md) maps it. Plain JavaScript modules; three.js r187 and esbuild come from `fangcun/viewer/`, and the published package bundles three.js and has no dependencies.
+- The rules a change must keep are in [COMPOSE.md](fangcun/user/COMPOSE.md): one place stacked vertically, the largest matter picks the landform, sizes follow the counts, and the world shows no text, progress or states.
+- Before a pull request, look at the seven people in `fangcun/user/examples/` from four directions (`?az=0`, `90`, `180`, `270`) and check that the motion stays at 60 frames. A screenshot before and after helps the review.
+- Use fictional data only: no real people, companies or brands.
 
 ## Pull requests
 
