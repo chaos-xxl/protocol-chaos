@@ -203,7 +203,7 @@ node fangcun/user/serve.mjs
 | **新地形** | 森林最大的人还没有自己的地方 |
 | **手机和交互** | 手机上的性能；点开一块看里面；拍照模式 |
 
-**从哪下手。** 先把七个世界跑起来，挑一个从四个方向看（`?az=0`、`90`、`180`、`270`）。最让你难受的那一处就是很好的第一个 issue：僵硬的瀑布、平的光、孤零零的一棵树。代码是普通的 JavaScript，运行时只用 three.js：每种地形一个文件，在 [fangcun/user/core/land/](../fangcun/user/core/land/)（山城在 [core/place/](../fangcun/user/core/place/)）；物件在 [library.js](../fangcun/user/core/library.js)；渲染、动画和声音在 [fangcun/user/b/](../fangcun/user/b/)。提 PR 前，把七个人从四个方向看一遍，保持 60 帧，只用虚构的数据。
+**从哪下手。** 先把七个世界跑起来，挑一个从四个方向看（`?az=0`、`90`、`180`、`270`）。最让你难受的那一处就是很好的起点，比如僵硬的瀑布、平的光、孤零零的一棵树；也可以直接挑一个 [good first issue](https://github.com/chaos-xxl/protocol-chaos/labels/good%20first%20issue)。代码是普通的 JavaScript，运行时只用 three.js：每种地形一个文件，在 [fangcun/user/core/land/](../fangcun/user/core/land/)（山城在 [core/place/](../fangcun/user/core/place/)）；物件在 [library.js](../fangcun/user/core/library.js)；渲染、动画和声音在 [fangcun/user/b/](../fangcun/user/b/)。提 PR 前，把七个人从四个方向看一遍，保持 60 帧，只用虚构的数据。
 
 **协议这边也欢迎帮忙。** 真实使用里协议不够用的案例；其他语言的实现（兼容性测试会告诉你写对了没有）；给更多助手做安装适配（每个助手是 [server/install.mjs](../server/install.mjs) 里的一个对象）；你常用的助手的真实会话验证。
 

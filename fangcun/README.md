@@ -47,7 +47,7 @@ To grow your own world, give an assistant that is connected to Protocol Chaos [`
 - New landforms: people whose biggest matter is the forest have none yet
 - Performance on phones, and interaction (open a part to look inside, a photo mode)
 
-Open an issue or a pull request. Before a pull request, look at the seven people from four directions (`?az=0`, `90`, `180`, `270`) and check that the motion stays at 60 frames. Use fictional data only: no real names, companies or brands.
+Start with a [good first issue](https://github.com/chaos-xxl/protocol-chaos/labels/good%20first%20issue), or open an issue or a pull request. Before a pull request, look at the seven people from four directions (`?az=0`, `90`, `180`, `270`) and check that the motion stays at 60 frames. Use fictional data only: no real names, companies or brands.
 
 `viewer/` supplies three.js and esbuild to the code above. Its own page is left from an earlier experiment that showed a Blender-baked scene; the files it needs are not in the repository.
 
@@ -65,4 +65,4 @@ Open an issue or a pull request. Before a pull request, look at the seven people
 
 **想看自己的：** 把 [`user/JUDGE.md`](user/JUDGE.md) 交给连着 Protocol Chaos 的助手，跟它说「看看我的小世界」。
 
-**最需要帮忙的：** 地形和水、光和材质、动画、物件库、新地形（森林）、手机上的性能和交互。规则在 [`user/COMPOSE.md`](user/COMPOSE.md)，开发说明在 [`user/DEVELOP.md`](user/DEVELOP.md)。提 issue、发 PR 都欢迎；提 PR 前请把七个人从四个方向看一遍，保持 60 帧，只用虚构的数据。
+**最需要帮忙的：** 地形和水、光和材质、动画、物件库、新地形（森林）、手机上的性能和交互。规则在 [`user/COMPOSE.md`](user/COMPOSE.md)，开发说明在 [`user/DEVELOP.md`](user/DEVELOP.md)。可以先挑一个 [good first issue](https://github.com/chaos-xxl/protocol-chaos/labels/good%20first%20issue)，提 issue、发 PR 都欢迎；提 PR 前请把七个人从四个方向看一遍，保持 60 帧，只用虚构的数据。
