@@ -99,6 +99,16 @@ By hand, the entry for DeepSeek Harness, in `~/.dsh/cordis.patch.yml`, is:
         args: ['-y', 'protocol-chaos@0.3', '--client', 'dsh']
 ```
 
+## The plugin and its hook
+
+Claude Code, Codex and GitHub Copilot CLI can also be connected by the plugin in [integrations/agent-plugin](../integrations/agent-plugin/README.md), instead of `init`. It runs this server with `npx protocol-chaos@<version> --tools writer`, as the repository's owner, adds the server's instructions as a skill, and has a `SessionStart` hook run:
+
+```sh
+npx protocol-chaos hook session-start [--format claude|agent-plugins|text] [--budget <chars>] [--client <name>] [--data <directory>]
+```
+
+It prints the map of the open matters (the Hermes plugin's overview, `overview.mjs`) as context for the session's first model request: `claude` prints `hookSpecificOutput.additionalContext`, the shape Claude Code and Codex read; `agent-plugins` prints the `additional_context` of the Agent Plugins 1.1 draft; `text` prints the map alone. It reads the repository on this machine, records what it listed as a Use under `--client` (default `local`), and sends nothing anywhere. It fails open: with no repository yet it prints the empty map without creating anything, and when the repository cannot be read it prints nothing and exits 0.
+
 ## Organizing in the background
 
 An assistant records the user's words with `event_note` and goes on; folding them into their matter's fields (goal, constraint, plan, progress, state, the people and places involved) happens after, away from the conversation, as the Hermes plugin does after each answer:

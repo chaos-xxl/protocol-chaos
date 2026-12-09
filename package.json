@@ -1,6 +1,6 @@
 {
   "name": "protocol-chaos",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Connected plans. Shared memory. Yours to keep. An open memory protocol and MCP server for personal AI assistants.",
   "keywords": [
     "mcp",
@@ -39,7 +39,7 @@
   "scripts": {
     "start": "node server/index.mjs",
     "test": "npm run test:server && npm run test:conformance && npm run test:eval && npm run test:hermes",
-    "test:server": "node --test server/test/store.test.mjs server/test/remote.test.mjs server/test/clock.test.mjs server/test/install.test.mjs server/test/organize.test.mjs server/test/memories.test.mjs server/test/portability.test.mjs",
+    "test:server": "node --test server/test/store.test.mjs server/test/remote.test.mjs server/test/clock.test.mjs server/test/install.test.mjs server/test/organize.test.mjs server/test/memories.test.mjs server/test/portability.test.mjs server/test/hook.test.mjs server/test/agent-plugin.test.mjs",
     "test:conformance": "node conformance/run.mjs --stdio \"node server/index.mjs --owner-tools --data {tmp}\"",
     "test:eval": "node --test eval/test/*.test.mjs",
     "test:hermes": "python3 -m unittest discover -s integrations/hermes/tests",

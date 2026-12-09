@@ -168,6 +168,12 @@ It prints a link for each of the seven people. Drag to turn a world, double-clic
    ~~~
 
    The installer finds the assistants on your computer and connects the ones you choose. It has setup for Claude Code, Codex, DeepSeek Harness, Hermes, Kiro, Cursor, OpenCode, OpenClaw, Claude Desktop, GitHub Copilot and Pi, and it can import their existing memory files after showing you what it would read. [Setup details](server/README.md#installer).
+
+   Or, in Claude Code, Codex or GitHub Copilot CLI, install the plugin instead. It brings the same server, a skill with its instructions, and a map of your open matters before the first answer of a session ([integrations/agent-plugin](integrations/agent-plugin/README.md)). In Claude Code:
+   ~~~text
+   /plugin marketplace add chaos-xxl/protocol-chaos
+   /plugin install protocol-chaos@protocol-chaos
+   ~~~
 2. **Talk as you usually do.** Plans, trips, work and family become matters as they come up.
 3. **Ask to see your little world.** Give an assistant that can run commands on your computer this guide, and ask it to show you your world:
 

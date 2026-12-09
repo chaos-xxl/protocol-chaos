@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "protocol_chaos": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "protocol-chaos@0.3.2",
+        "--tools",
+        "writer"
+      ]
+    }
+  }
+}

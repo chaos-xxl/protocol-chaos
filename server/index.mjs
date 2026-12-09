@@ -12,6 +12,8 @@
 //   protocol-chaos init | uninstall | doctor   connect the agents on this machine (install.mjs)
 //   protocol-chaos organize --pending | --sweep | --status   organizing in the background (organize.mjs)
 //   protocol-chaos import [--yes] | --status | --undo   import other assistants' memories (memories.mjs)
+//   protocol-chaos hook session-start [--format claude|agent-plugins|text]   the map of open matters
+//                  for a client's lifecycle hook, such as the Agent Plugin's (hook.mjs)
 //
 // --data         where the repository lives; default $PROTOCOL_CHAOS_DATA, then ~/.protocol-chaos
 // --client       over stdio, the name of the assistant on the other end, such as codex: the
@@ -54,7 +56,7 @@ import { Trace } from './trace.mjs';
 import { ACCOUNT_SOURCES, ACTOR_KINDS, ProtocolError, STATES, has, isPlainObject } from './validate.mjs';
 
 const args = process.argv.slice(2);
-const VALUED = ['--data', '--http', '--tls-cert', '--tls-key', '--tools', '--client', '--scopes'];
+const VALUED = ['--data', '--http', '--tls-cert', '--tls-key', '--tools', '--client', '--scopes', '--format', '--budget'];
 // The installer and the organizer have flags of their own and parse their arguments themselves.
 // The command is the first word that is not a flag's value: the launcher puts --data first.
 const commandAt = args.findIndex((arg, index) => !arg.startsWith('-') && !VALUED.includes(args[index - 1]));
@@ -70,6 +72,10 @@ if (args[commandAt] === 'organize') {
 if (args[commandAt] === 'import') {
   const { runImportCommand } = await import('./memories.mjs');
   process.exit(await runImportCommand(rest));
+}
+if (args[commandAt] === 'hook') {
+  const { runHook } = await import('./hook.mjs');
+  process.exit(await runHook(rest));
 }
 const option = (name) => {
   const index = args.indexOf(name);
@@ -140,7 +146,7 @@ try {
 }
 
 if (positional[0] === 'clients') clientsCommand(positional.slice(1));
-if (positional.length) usage(`Unknown command: ${positional.join(' ')}. Commands: init | uninstall | doctor | organize | import | clients add <name> | tools <name> <groups> | list | remove <name>.`);
+if (positional.length) usage(`Unknown command: ${positional.join(' ')}. Commands: init | uninstall | doctor | organize | import | hook session-start | clients add <name> | tools <name> <groups> | list | remove <name>.`);
 const stdioClient = option('--client');
 if (stdioClient !== undefined && option('--http')) usage('--client is for stdio. Over HTTP every token names its client (clients add <name>).');
 if (stdioClient !== undefined && !CLIENT_NAME.test(stdioClient)) usage(`--client takes a name of lowercase letters, digits, ".", "_" and "-", such as codex; got "${stdioClient}"`);

@@ -168,6 +168,12 @@ node fangcun/user/serve.mjs
    ~~~
 
    安装器找出这台电脑上已有的助手，把你选的接进来。已适配 Claude Code、Codex、DeepSeek Harness、Hermes、Kiro、Cursor、OpenCode、OpenClaw、Claude Desktop、GitHub Copilot 和 Pi；也可以导入它们已有的记忆文件，先列出要读什么，你同意了才导。详见[接入说明](../server/README.md#installer)。
+
+   用 Claude Code、Codex 或 GitHub Copilot CLI 的话，也可以改装插件。它带来同一个服务器、一份写着使用约定的技能，还会在每次会话第一次回答之前，把你未完结的事列成一张图交给模型（[integrations/agent-plugin](../integrations/agent-plugin/README.md)）。在 Claude Code 里：
+   ~~~text
+   /plugin marketplace add chaos-xxl/protocol-chaos
+   /plugin install protocol-chaos@protocol-chaos
+   ~~~
 2. **像平时一样聊。** 计划、旅行、工作、家里的事，说到了就会成为一件件事情。
 3. **说一句「看看我的小世界」。** 把下面这份说明交给一个能在你电脑上跑命令的助手：
 

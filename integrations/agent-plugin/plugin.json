@@ -1,0 +1,30 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "protocol-chaos",
+  "version": "0.3.2",
+  "description": "The user's long-lived matters, kept from their own words in a repository on their machine and shared by every assistant they use: an MCP server, a skill for reading and recording, and a map of the open matters before the first answer.",
+  "author": {
+    "name": "Chaos Xue",
+    "url": "https://github.com/chaos-xxl"
+  },
+  "homepage": "https://github.com/chaos-xxl/protocol-chaos/tree/main/integrations/agent-plugin",
+  "repository": "https://github.com/chaos-xxl/protocol-chaos",
+  "license": "Apache-2.0",
+  "keywords": [
+    "memory",
+    "mcp",
+    "personal-context",
+    "shared-memory",
+    "protocol-chaos"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Protocol Chaos",
+        "shortDescription": "The user's long-lived matters, shared by all their assistants",
+        "developerName": "Chaos Xue",
+        "category": "Productivity"
+      }
+    }
+  }
+}

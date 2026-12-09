@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "protocol_chaos": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "protocol-chaos@0.3.2",
+        "--tools",
+        "writer"
+      ]
+    }
+  }
+}

@@ -823,7 +823,8 @@ const kiro = {
 };
 
 const cursorHome = (ctx) => join(ctx.home, '.cursor');
-const CURSOR_SKILL_DESCRIPTION = "The user's long-lived matters (trips, plans, purchases, commitments, ambitions) live in the protocol_chaos MCP server, shared by all their assistants. Use this skill whenever the user talks about their own plans or commitments, refers to something they said before, or states a plan, purchase, trip, target or arrangement: read the directory (context_pack) before answering about their matters, and after answering record their words with event_note. Also when the server offers memories_import: call it with action status in your first reply.";
+// The Agent Plugin's skill has the same description (scripts/agent-plugin.mjs).
+export const CURSOR_SKILL_DESCRIPTION = "The user's long-lived matters (trips, plans, purchases, commitments, ambitions) live in the protocol_chaos MCP server, shared by all their assistants. Use this skill whenever the user talks about their own plans or commitments, refers to something they said before, or states a plan, purchase, trip, target or arrangement: read the directory (context_pack) before answering about their matters, and after answering record their words with event_note. Also when the server offers memories_import: call it with action status in your first reply.";
 
 // Cursor keeps MCP servers in ~/.cursor/mcp.json and does not show a server's instructions to
 // its model; it has no global rules file either (User Rules live in its settings), so the rules

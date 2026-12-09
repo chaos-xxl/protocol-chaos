@@ -1,0 +1,17 @@
+{
+  "description": "Before a session's first answer, the map of the user's open matters, read from the repository on this machine.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "npx -y protocol-chaos@0.3.2 hook session-start",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}
