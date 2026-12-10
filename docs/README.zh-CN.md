@@ -35,6 +35,8 @@
 
 > [!IMPORTANT]
 > **方寸还很早期，正在找做 3D 世界的人。** 产品定义、规则和路线已经想清楚，整条链路今天就能跑通：从你跟助手说的一句话，到屏幕上的一个世界。最需要帮忙的是世界本身：地形、水、光、材质、动画。[一起来做](#一起来做)
+>
+> 想以后也有一个自己的小世界，点页面上方的 ⭐ Star，之后的进展都能看到。
 
 ## 七个人，七个世界
 
@@ -219,7 +221,7 @@ node fangcun/user/serve.mjs
 
 ## Protocol Chaos 详解
 
-**Connected plans. Shared memory. Yours to keep.** 一份开放的记忆协议，也是可以直接运行的 MCP 服务端。这一部分写给想单独用这个库、在它上面做产品，或者自己实现它的人。
+**Connected plans. Shared memory. Yours to keep.** 一份开放的记忆协议，也是可以直接运行的 MCP 服务端。这一部分写给想单独用这个库、在它上面做产品，或者自己实现它的人。服务端也登记在 [Glama](https://glama.ai/mcp/servers/chaos-xxl/protocol-chaos) 上，可以在那里看它提供的工具。
 
 ### 单独用记忆
 

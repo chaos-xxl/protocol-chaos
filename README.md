@@ -35,6 +35,8 @@ The matters are kept by **Protocol Chaos**, the open memory protocol in this rep
 
 > [!IMPORTANT]
 > **OpenWorld is early, and looking for people who make 3D worlds.** The product, its rules and its road are worked out, and the whole path runs today, from a sentence you tell an assistant to a world on your screen. The worlds themselves (terrain, water, light, materials, motion) are where help is needed most. [Build it with us](#build-it-with-us).
+>
+> If you would like a world of your own one day, ⭐ star the repo to follow along.
 
 ## Seven people, seven worlds
 
@@ -219,7 +221,7 @@ OpenWorld is at its beginning. I've worked out what it is, the rules a world fol
 
 ## Protocol Chaos in detail
 
-**Connected plans. Shared memory. Yours to keep.** An open memory protocol and MCP server for personal AI assistants. This part is for people who want to use the repository on its own, build on it or implement it.
+**Connected plans. Shared memory. Yours to keep.** An open memory protocol and MCP server for personal AI assistants. This part is for people who want to use the repository on its own, build on it or implement it. The server is also listed on [Glama](https://glama.ai/mcp/servers/chaos-xxl/protocol-chaos), where you can browse its tools.
 
 ### Use the memory on its own
 
