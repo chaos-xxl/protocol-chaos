@@ -32,6 +32,8 @@
   .btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--ink); text-decoration: none; font-size: 14px; line-height: 1; background: transparent; cursor: pointer; color: var(--ink); font-family: inherit; white-space: nowrap; }
   .btn.solid { background: var(--ink); color: #fff; }
   .btn svg { width: 16px; height: 16px; }
+  .btn .stars { margin-left: 2px; padding-left: 9px; border-left: 1px solid rgba(255, 255, 255, .35); font-weight: 600; }
+  .btn .stars[hidden] { display: none; }
   .hero { padding: 26px 0 22px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 40px; align-items: end; }
   h1 { font-size: clamp(34px, 4.4vw, 64px); line-height: 1.12; margin: 0; letter-spacing: -.01em; font-weight: 750; }
   .lede { color: var(--mute); font-size: clamp(15px, 1.25vw, 18px); margin: 0; }
@@ -105,7 +107,7 @@
       <button class="btn" id="lang" type="button">English</button>
       <a class="btn solid" href="https://github.com/chaos-xxl/protocol-chaos" target="_blank" rel="noopener">
         <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-        GitHub
+        <span data-zh>点个 Star</span><span data-en>Star</span><span class="stars" id="stars" hidden></span>
       </a>
     </div>
   </header>
@@ -188,8 +190,8 @@ npm install --prefix fangcun/viewer
 node fangcun/user/serve.mjs</pre>
         <p style="margin-top:10px" data-zh>然后打开 <code>http://127.0.0.1:5176/b/?world=runner</code></p>
         <p style="margin-top:10px" data-en>Then open <code>http://127.0.0.1:5176/b/?world=runner</code></p>
-        <p style="margin-top:12px" data-zh>规则写在 <a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/fangcun/user/COMPOSE.md" target="_blank" rel="noopener">COMPOSE.md</a>，从哪里下手看 <a href="https://github.com/chaos-xxl/protocol-chaos/tree/main/fangcun" target="_blank" rel="noopener">fangcun/README.md</a>。提 issue、发 PR，或者直接在 X 上找我。</p>
-        <p style="margin-top:12px" data-en>The rules are in <a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/fangcun/user/COMPOSE.md" target="_blank" rel="noopener">COMPOSE.md</a>; where to start is in <a href="https://github.com/chaos-xxl/protocol-chaos/tree/main/fangcun" target="_blank" rel="noopener">fangcun/README.md</a>. Open an issue, send a pull request, or find me on X.</p>
+        <p style="margin-top:12px" data-zh>规则写在 <a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/fangcun/user/COMPOSE.md" target="_blank" rel="noopener">COMPOSE.md</a>，从哪里下手看 <a href="https://github.com/chaos-xxl/protocol-chaos/tree/main/fangcun" target="_blank" rel="noopener">fangcun/README.md</a>。提 issue、发 PR，或者直接在 X 上找我。觉得有意思的话，去 GitHub 点个 Star，之后的进展都能看到。</p>
+        <p style="margin-top:12px" data-en>The rules are in <a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/fangcun/user/COMPOSE.md" target="_blank" rel="noopener">COMPOSE.md</a>; where to start is in <a href="https://github.com/chaos-xxl/protocol-chaos/tree/main/fangcun" target="_blank" rel="noopener">fangcun/README.md</a>. Open an issue, send a pull request, or find me on X. If you like it, star it on GitHub to follow along.</p>
       </div>
     </div>
   </section>
@@ -254,6 +256,13 @@ node fangcun/user/serve.mjs</pre>
     sb.onclick = () => { sb.classList.remove('hint'); ambient.toggle(); };
     window.__ambient = ambient;
   }
+  // GitHub 的星数：到 50 才显示，太小的数字反而劝退
+  fetch('https://api.github.com/repos/chaos-xxl/protocol-chaos').then((r) => (r.ok ? r.json() : null)).then((d) => {
+    const n = d && d.stargazers_count;
+    if (!(n >= 50)) return;
+    const el = document.getElementById('stars');
+    el.textContent = n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n); el.hidden = false;
+  }).catch(() => {});
   document.getElementById('lang').onclick = () => setLang(document.documentElement.lang === 'en' ? 'zh' : 'en');
   if (/[?&]lang=en/.test(location.search) || (!/[?&]lang=zh/.test(location.search) && !navigator.language.startsWith('zh'))) setLang('en');
 </script>
