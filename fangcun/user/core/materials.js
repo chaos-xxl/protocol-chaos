@@ -115,7 +115,7 @@ def('mountain', '#F4F7FB', { t: 'mountain', snow: 'snow', rock: 'mrock' });
 def('stone', '#D9C3A0', { t: 'blocks', w: 0.6, h: 0.3 });
 def('stone_dark', '#B9A07D', { t: 'blocks', w: 0.6, h: 0.3 });
 def('travertine', '#E0CCA4', { t: 'blocks', w: 0.36, h: 0.16 });
-def('sand', '#E8D2A6', { t: 'speckle', amp: 0.35 }, { ground: true });
+def('sand', '#E8D2A6', { t: 'sand' }, { ground: true });
 def('column_red', '#B0402F');
 def('water', '#6FB4C6', { t: 'water' }, { ground: true, water: true });
 def('waterfall', '#BFE3EE', { t: 'falls' }, { water: true });

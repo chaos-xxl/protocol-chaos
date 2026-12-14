@@ -10,11 +10,11 @@ import { hash, rnd, noise2, noise3 } from './rng.js';
 const frac = (v) => v - Math.floor(v);
 const FLOWERS = ['flower_pink', 'flower_yellow', 'flower_white'];
 
-export function newSample() { return { cell: 0, off: 0, alt: null, grout: null }; }
+export function newSample() { return { cell: 0, off: 0, alt: null, grout: null, grass: null }; }
 
 /** pat 是材质的图案定义；seed 区分不同材质；(x,y,z) 世界坐标；(nx,ny,nz) 法线。 */
 export function samplePattern(pat, seed, x, y, z, nx, ny, nz, out) {
-  out.cell = 0; out.off = 0; out.alt = null; out.grout = null;
+  out.cell = 0; out.off = 0; out.alt = null; out.grout = null; out.grass = null;
   if (!pat) return out;
   const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz);
   // 面内坐标：朝上的面用 (x, y)，朝 x 的面用 (y, z)，朝 y 的面用 (x, z)
@@ -66,7 +66,18 @@ export function samplePattern(pat, seed, x, y, z, nx, ny, nz, out) {
       // 天然岩石：大块的深浅（三维噪声）、细一点的颗粒、稀疏的裂缝；立面上再带一点层理。不分块，免得像砌的墙
       out.off = (noise3(x * 0.7, y * 0.7, z * 0.7, seed) - 0.5) * 1.5 + (noise3(x * 3, y * 3, z * 3, seed + 7) - 0.5) * 0.55;
       if (Math.abs(noise3(x * 1.3, y * 1.3, z * 0.8, seed + 13) - 0.5) < 0.022) out.off -= 1.1;
-      if (plane !== 0) out.off += (noise2(u * 0.25, z * 2.6, seed + 3) - 0.5) * 0.7;
+      if (plane !== 0) {
+        const layer = z + noise2(u * 0.5, z * 0.4, seed + 3) * 0.42;
+        out.off += (noise2(u * 0.44, layer * 4.2, seed + 9) - 0.5) * 1.08;
+        if (frac(layer * 2.5) < 0.1) out.off -= 0.58;
+      }
+      return out;
+    }
+    case 'sand': {
+      const drift = noise2(u * 0.68, v * 0.8, seed) + 0.15 * noise2(u * 2.1, v * 3.8, seed + 4);
+      const ripple = frac(v * 3.2 + u * 0.82 + drift * 1.4);
+      out.off = (drift - 0.56) * 0.62 + (ripple < 0.14 ? -0.31 : ripple < 0.3 ? 0.26 : 0)
+        + (rnd(Math.floor(u * 16), Math.floor(v * 16), plane, seed) - 0.5) * 0.32;
       return out;
     }
     case 'speckle': {
@@ -75,13 +86,17 @@ export function samplePattern(pat, seed, x, y, z, nx, ny, nz, out) {
       return out;
     }
     case 'strata': {
-      const wob = noise2(u * 0.35, 3.1, seed) * 1.6;
-      out.off = (noise2(u * 0.45, z * 4.5 + wob, seed + 5) - 0.5) * 1.0 + (rnd(Math.floor(u * 12), Math.floor(z * 12), plane, seed) - 0.5) * 0.45;
+      const bed = z + 0.34 * noise2(u * 0.43, z * 0.7, seed) + 0.05 * noise2(u * 2.5, z * 2, seed + 3);
+      const band = frac(bed * 3.6);
+      out.off = (noise2(u * 0.48, bed * 5.4, seed + 5) - 0.5) * 1.28
+        + (band < 0.13 ? -0.48 : band < 0.27 ? 0.28 : 0)
+        + (rnd(Math.floor(u * 16), Math.floor(z * 16), plane, seed) - 0.5) * 0.54;
       return out;
     }
     case 'grass': {
       const fx = Math.floor(x * 10), fy = Math.floor(y * 10);
-      out.off = (noise2(x * 1.2, y * 1.2, seed) - 0.5) * 1.3 + (rnd(fx, fy, 0, seed) - 0.5) * 0.75;
+      const patch = noise2(x * 0.54, y * 0.54, seed + 9);
+      out.off = (patch - 0.5) * 1.44 + (noise2(x * 1.9, y * 1.9, seed) - 0.5) * 0.84 + (rnd(fx, fy, 0, seed) - 0.5) * 0.48;
       // 草里零星几朵花；花毯（pat.flowers 给了）是密的、只用 pat.palette 里的颜色
       const pal = pat.palette || FLOWERS;
       if (rnd(fx, fy, 1, seed) < (pat.flowers ?? 0.007)) out.alt = pal[hash(fx, fy, 2, seed) % pal.length];
@@ -123,6 +138,8 @@ export function samplePattern(pat, seed, x, y, z, nx, ny, nz, out) {
       const id = pat.fn(x, y, z, nx, ny, nz);
       const def = pat.lookup(id);
       samplePattern(def.pat, seed + (id.length * 131), x, y, z, nx, ny, nz, out);
+      // A 按像素画花，B 在草地底色上另外画，避免一朵花被拉到整个三角形上。
+      if (def.pat?.t === 'grass') out.grass = def;
       if (!out.alt) out.alt = id;
       return out;
     }

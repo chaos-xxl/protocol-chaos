@@ -14,6 +14,7 @@ import { VIEW, frame } from '../a/render.js';
 import { loadWorld } from '../web/load.js';
 import { addLife } from './life.js';
 import { ClayPass } from './light.js';
+import { cover, paintGround } from './ground.js';
 import { makeSound } from './sound.js';
 
 const params = new URLSearchParams(location.search);
@@ -122,7 +123,8 @@ function toMeshes(scene) {
         }
         if (isMountain) {
           samplePattern(def.pat, hashString(def.id) % 9973, x, y, z, nrm[i], nrm[i + 1], nrm[i + 2], smp);
-          const surface = byId.get(smp.alt) || def.pat.lookup?.(smp.alt) || def;
+          const surface = smp.grass || byId.get(smp.alt) || def.pat.lookup?.(smp.alt) || def;
+          w = cover(surface);
           // 地形和剖面用顶点色，不贴图。借空着的 U 分量传海底光纹强度，岸上仍为 0。
           if (surface.caustics) { u = surface.caustics; hasCaustics = true; }
           const c = hexToRgb(surface.c), f = 1 + 0.1 * smp.off;
@@ -223,6 +225,7 @@ composer.addPass(HD ? new RenderPass(scene, camera) : new RenderPixelatedPass(PX
 composer.addPass(HD ? new ClayPass(camera, target, F) : new OutputPass());
 // 动态：?still=1 不动（截图、分享卡用），?t= 从某个时刻开始
 const update = addLife(scene, meshes, world, { hd: HD, lights: lamps });
+paintGround(meshes);
 const tStart = Number(params.get('t') || 0);
 update(tStart, 0);
 composer.render();
