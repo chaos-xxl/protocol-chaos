@@ -47,7 +47,7 @@ To grow your own world, give an assistant that is connected to Protocol Chaos [`
 - New landforms: people whose biggest matter is the forest have none yet
 - Performance on phones, and interaction (open a part to look inside, a photo mode)
 
-Start with a [good first issue](https://github.com/chaos-xxl/protocol-chaos/labels/good%20first%20issue), or open an issue or a pull request. Before a pull request, look at the seven people from four directions (`?az=0`, `90`, `180`, `270`) and check that the motion stays at 60 frames. Use fictional data only: no real names, companies or brands.
+Start with a [good first issue](https://github.com/chaos-xxl/protocol-chaos/labels/good%20first%20issue), or open an issue or a pull request. Before a pull request, look at the seven people from four directions (`?az=0`, `90`, `180`, `270`) and check that the motion stays at 60 frames. Use fictional data only: no real names, companies or brands. Working with a coding agent? Point it to [AGENTS.md](AGENTS.md): the rules, how to check its work, and what it must not read.
 
 `viewer/` supplies three.js and esbuild to the code above. Its own page is left from an earlier experiment that showed a Blender-baked scene; the files it needs are not in the repository.
 
