@@ -6,6 +6,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { RenderPixelatedPass } from 'three/addons/postprocessing/RenderPixelatedPass.js';
+import { TessellateModifier } from 'three/addons/modifiers/TessellateModifier.js';
 import { BG, MATERIALS, hexToRgb } from '../core/materials.js';
 import { newSample, samplePattern } from '../core/patterns.js';
 import { hashString } from '../core/rng.js';
@@ -147,7 +148,8 @@ function toMeshes(scene) {
       if (isFoam) { m.transparent = true; m.depthWrite = false; }
       else if (!def.water) m.side = THREE.DoubleSide;   // 世界能转，薄片从背面看也要在
     }
-    const mesh = new THREE.Mesh(g, m);
+    // 整块海一起对半切长边，顶面和剖面的公共边得到完全相同的采样点。
+    const mesh = new THREE.Mesh(def.id === 'sea' ? new TessellateModifier(1.4, 16).modify(g) : g, m);
     mesh.userData.def = def;
     if (hasCaustics) mesh.userData.caustics = true;
     mesh.castShadow = !def.bg && !def.water && !isFoam; mesh.receiveShadow = true;

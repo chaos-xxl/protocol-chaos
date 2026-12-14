@@ -11,6 +11,18 @@ const toThree = (x, y, z) => [x, z, -y];
 const fract = (v) => v - Math.floor(v);
 const R = (i, k) => fract(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453);   // 粒子的初始位置，只为好看，不进世界的数据
 
+// 三道长涌。海面、剖面、白沫和海底光纹共用同一水位；后两项是沿 x、z 的坡度。
+const seaWaves = `
+  uniform float uTime;
+  vec3 seaWave(vec2 p) {
+    float phase = mod(uTime, 18.0) * (PI2 / 18.0);
+    vec2 a = vec2(0.32, 0.61), b = vec2(-0.78, 0.46), c = vec2(0.42, -0.18);
+    vec3 angle = vec3(dot(p, a) + 2.0 * phase, dot(p, b) + 3.0 * phase, dot(p, c) - phase);
+    vec3 amp = vec3(0.034, 0.019, 0.012);
+    vec3 slope = amp * cos(angle);
+    return vec3(dot(amp, sin(angle)), a * slope.x + b * slope.y + c * slope.z);
+  }`;
+
 function circleTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 32;
   const g = c.getContext('2d'), grd = g.createRadialGradient(16, 16, 2, 16, 16, 15);
@@ -57,6 +69,35 @@ export function addLife(scene, meshes, world, { hd = false, lights = [] } = {}) 
     };
     m.customProgramCacheKey = () => 'sway';
   }
+  // ---------------------------------------------------------------- 海面：上沿跟着涌，剖面往下渐渐收住。只让朝上的面反光。
+  for (const mesh of meshes) {
+    if (mesh.userData.def?.id !== 'sea') continue;
+    const m = mesh.material;
+    m.onBeforeCompile = (shader) => {
+      shader.uniforms.uTime = time;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', `#include <common>
+          ${seaWaves}
+          varying float vCrest;`)
+        .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+          vec3 wave = seaWave(position.xz);
+          float top = step(0.5, normal.y);
+          objectNormal.xz -= top * wave.yz;
+          vCrest = top * (wave.x + wave.z);
+          #ifdef USE_MAP
+            float cycle = mod(uTime, 18.0) / 18.0;
+            vMapUv += vec2(cycle, 0.07 * sin(PI2 * cycle)) + top * wave.yz;
+          #endif`)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          transformed.y += wave.x * smoothstep(-1.2, 0.05, position.y);`);
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vCrest;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          float glint = smoothstep(0.018, 0.072, vCrest);
+          diffuseColor.rgb += vec3(0.11, 0.15, 0.14) * glint;`);
+    };
+    m.customProgramCacheKey = () => 'sea';
+  }
   // ---------------------------------------------------------------- 海底：斜投影让一张光网从沙面接到正面和右边的剖面
   for (const mesh of meshes) {
     if (!mesh.userData.caustics) continue;
@@ -65,9 +106,11 @@ export function addLife(scene, meshes, world, { hd = false, lights = [] } = {}) 
       shader.uniforms.uTime = time;
       // xy 是投影坐标，z 是材质强度，w 是水深。按插值后的水深收住岸边跨过水线的三角形。
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec4 vCaustics;')
+        .replace('#include <common>', `#include <common>\n${seaWaves}\nvarying vec4 vCaustics;`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
-          vCaustics = vec4(position.xz - position.y * vec2(0.65, 0.75), uv.x, ${T + SEA} - position.y);`);
+          float depth = ${T + SEA} - position.y;
+          if (abs(depth) < 0.4) depth += seaWave(position.xz).x;
+          vCaustics = vec4(position.xz - position.y * vec2(0.65, 0.75), uv.x, depth);`);
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>
           uniform float uTime;
@@ -107,8 +150,9 @@ export function addLife(scene, meshes, world, { hd = false, lights = [] } = {}) 
     m.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = time;
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vSurf;')
+        .replace('#include <common>', `#include <common>\n${seaWaves}\nvarying vec3 vSurf;`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
+          transformed.y += seaWave(position.xz).x;
           vSurf = vec3(position.xz, uv.x);`);
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying vec3 vSurf;')
@@ -139,7 +183,7 @@ export function addLife(scene, meshes, world, { hd = false, lights = [] } = {}) 
   // ---------------------------------------------------------------- 水：贴图慢慢挪
   for (const mesh of meshes) {
     const def = mesh.userData.def;
-    if (!def?.water || !mesh.material.map) continue;
+    if (!def?.water || def.id === 'sea' || !mesh.material.map) continue;
     const map = mesh.material.map, fall = def.id === 'waterfall';
     updates.push((t, dt) => { if (fall) map.offset.y += dt * 0.9; else { map.offset.x += dt * 0.035; map.offset.y += dt * 0.02; } });
   }
