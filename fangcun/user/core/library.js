@@ -1,75 +1,159 @@
 // 内置物件库：常见的东西我们先做好，用户的模型只写库里没有的（地标、少见的物件）。
 // 每个函数在当前坐标系里画，原点在物件底面中心，正面朝 -y。尺寸参考早先的 Blender 宣传版，
 // 小物件按像素画的习惯放大了一些，免得只剩几个像素。
-import { rng } from './rng.js';
+import { hash, rng } from './rng.js';
+import { norm } from './geom.js';
 
 // ---------------------------------------------------------------- 植物
 
+// 圆冠、柏树和松树原本不从种植用的 rand 取数。用已有的树高、物件号和世界种子单独决定枝形，
+// 其余植物仍按原来的次数取数，下一棵树的位置不会跟着变。
+const crownRand = (b, h) => rng(hash(b.obj, Math.round(h * 1000), 17, b.seed));
+
+/** 向外挑起的侧枝。叶团遮住细的一头，靠树干的一头略粗。 */
+function branch(b, a, d, z, top, w, mat = 'trunk') {
+  b.at(0, 0, z, a * 180 / Math.PI, () => {
+    const h = top - z;
+    b.extrude([[-w, 0], [w, 0], [d + w * 0.45, h], [d - w * 0.45, h]], 'y', -w * 0.68, w * 0.68, mat);
+  });
+}
+
 export function tree(b, h = 2.4, spread = 1.0) {
-  b.cyl(0, 0, 0, 0.1 * spread, h * 0.6, 'trunk', { r2: 0.06 * spread, sides: 8 });
-  const lobes = [[0, 0, 0.7, 0.62, 'leaf_dark'], [0.42, -0.12, 0.66, 0.44, 'leaf'], [-0.4, 0.2, 0.68, 0.44, 'leaf'],
-    [0.05, -0.42, 0.72, 0.42, 'leaf'], [-0.15, 0.36, 0.86, 0.42, 'leaf_light'], [0.08, -0.05, 1.0, 0.44, 'leaf_light']];
-  for (const [x, y, z, r, m] of lobes) b.sphere(x * spread, y * spread, h * z, r * spread * 1.1, m, { segs: 10, rings: 7 });
+  const rand = crownRand(b, h), start = rand() * Math.PI * 2;
+  b.cyl(0, 0, 0, 0.102 * spread, h * 0.76, 'trunk', { r2: 0.047 * spread, sides: 7 });
+  // 高低两层主枝，背阴的叶子藏在中心，最上面一团偏向一侧。
+  b.sphere(0, 0, h * 0.73, 0.53 * spread, 'leaf_dark', { segs: 9, rings: 6 });
+  for (let i = 0; i < 5; i++) {
+    const a = start + i * 2.4 + rand() * 0.5, d = (0.38 + rand() * 0.27) * spread;
+    const z = h * (0.60 + i * 0.061 + rand() * 0.09), r = Math.min(spread - d, (0.34 + rand() * 0.18) * spread);
+    branch(b, a, d, h * (0.29 + 0.065 * i), z, 0.071 * spread);
+    b.sphere(d * Math.cos(a), d * Math.sin(a), z, r, i === 4 ? 'leaf_light' : i === 1 ? 'leaf_dark' : 'leaf',
+      { sx: 1.04, sy: 0.94, sz: 0.85 + 0.19 * rand(), segs: 9, rings: 6 });
+  }
+  b.sphere(0.17 * spread * Math.cos(start), 0.17 * spread * Math.sin(start), h, 0.48 * spread, 'leaf_light', { segs: 9, rings: 6 });
 }
 
 /** 几种树：round 圆冠（默认）、cypress 柏树（细高）、blossom 开花的树、birch 白桦。 */
 export function treeOf(b, kind, h = 2.4, spread = 1.0, rand = rng(1)) {
   if (kind === 'cypress') {
-    b.cyl(0, 0, 0, 0.08, h * 0.25, 'trunk', { sides: 6 });
-    for (let k = 0; k < 4; k++) b.sphere(0, 0, h * (0.35 + k * 0.17), spread * (0.42 - k * 0.07), k % 2 ? 'cypress' : 'leaf_dark', { sz: 1.5, segs: 9, rings: 6 });
+    const shape = crownRand(b, h);
+    b.cyl(0, 0, 0, 0.08, h * 0.53, 'trunk', { r2: 0.046, sides: 6 });
+    for (let k = 0; k < 5; k++) {
+      const a = k * 2.4 + shape(), d = (k === 4 ? 0.034 : 0.09) * spread;
+      b.sphere(d * Math.cos(a), d * Math.sin(a), h * (0.36 + k * 0.134), spread * (0.34 - k * 0.048),
+        k % 2 ? 'leaf_dark' : 'cypress', { sz: 1.55 + shape() * 0.3, segs: 8, rings: 5 });
+    }
     return;
   }
   if (kind === 'birch') {
-    b.cyl(0, 0, 0, 0.08, h * 0.7, 'birch', { r2: 0.05, sides: 7 });
-    for (let k = 0; k < 4; k++) { const a = k * 1.7 + rand(); b.sphere(Math.cos(a) * 0.35 * spread, Math.sin(a) * 0.35 * spread, h * (0.7 + 0.08 * k), spread * 0.42, k % 2 ? 'leaf_light' : 'leaf', { segs: 9, rings: 6 }); }
+    b.cyl(0, 0, 0, 0.08, h * 0.88, 'birch', { r2: 0.032, sides: 7 });
+    for (let k = 0; k < 4; k++) {
+      const u = rand(), a = k * 1.7 + u, d = (0.28 + 0.12 * u) * spread, z = h * (0.62 + 0.1 * k);
+      branch(b, a, d, h * (0.32 + k * 0.11), z, 0.047 * spread, 'birch');
+      b.sphere(Math.cos(a) * d, Math.sin(a) * d, z, spread * (0.33 + 0.08 * u), k % 2 ? 'leaf_light' : 'leaf', { sz: 1.22, segs: 8, rings: 6 });
+    }
     return;
   }
   if (kind === 'blossom') {
-    b.cyl(0, 0, 0, 0.1 * spread, h * 0.5, 'trunk', { r2: 0.06, sides: 8 });
-    for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2 + rand() * 0.5, d = 0.42 * spread; b.sphere(Math.cos(a) * d, Math.sin(a) * d, h * (0.72 + rand() * 0.15), spread * (0.42 + rand() * 0.1), k % 2 ? 'blossom' : 'blossom_light', { segs: 9, rings: 6 }); }
-    b.sphere(0, 0, h * 0.98, spread * 0.45, 'blossom', { segs: 9, rings: 6 });
+    b.cyl(0, 0, 0, 0.105 * spread, h * 0.83, 'trunk', { r2: 0.04, sides: 8 });
+    for (let k = 0; k < 6; k++) {
+      const a = k * Math.PI / 3 + rand() * 0.52, z = h * (0.64 + rand() * 0.23), r = (0.38 + rand() * 0.13) * spread;
+      const d = (k % 2 ? 0.35 : 0.54) * spread, x = Math.cos(a) * d, y = Math.sin(a) * d;
+      branch(b, a, d, h * (0.3 + k * 0.04), z, 0.068 * spread);
+      b.sphere(x, y, z, r, k % 2 ? 'blossom' : 'blossom_light', { sz: 0.88, segs: 9, rings: 6 });
+      if (k % 2) b.sphere(x + Math.sin(a) * r * 0.72, y - Math.cos(a) * r * 0.72, z + 0.42 * r, 0.61 * r, 'blossom_light', { segs: 7, rings: 5 });
+    }
+    b.sphere(0, 0, h * 0.97, spread * 0.46, 'blossom', { segs: 9, rings: 6 });
     return;
   }
   tree(b, h, spread);
 }
 
 export function pine(b, h = 1.8, snowy = true) {
-  b.cyl(0, 0, 0, 0.07, h * 0.3, 'trunk', { sides: 6 });
+  const shape = crownRand(b, h), lean = (shape() - 0.5) * 0.08 * h;
+  b.cyl(0, 0, 0, 0.07, h * 0.45, 'trunk', { r2: 0.044, sides: 6 });
   for (let k = 0; k < 3; k++) {
-    const r = h * (0.34 - k * 0.08), z = h * (0.18 + k * 0.24);
-    b.cyl(0, 0, z, r, h * 0.4, 'pine', { r2: 0, sides: 10 });
-    if (snowy) b.cyl(0, 0, z + h * 0.25, r * 0.5, h * 0.13, 'snow_cap', { r2: 0, sides: 10 });
+    const r = h * (0.34 - k * 0.08), z = h * (0.18 + k * 0.24), start = shape() * Math.PI;
+    const top = [lean * (k + 1) / 3, 0, z + h * 0.4], rim = [];
+    // 松枝一长一短，雪沿着枝尖往下搭，树顶露出一点弯。
+    for (let i = 0; i < 12; i++) {
+      const a = start + i * Math.PI / 6, d = r * (i % 2 ? 0.79 : 1);
+      rim.push([lean * k / 3 + Math.cos(a) * d, Math.sin(a) * d, z + h * ((i % 2) * 0.055 + shape() * 0.035)]);
+    }
+    const cap = rim.map(([x, y, z], i) => {
+      const t = (i % 2 ? 0.52 : 0.59) + shape() * 0.13;
+      return [top[0] + (x - top[0]) * t, y * t, top[2] + (z - top[2]) * t];
+    });
+    for (let i = 0; i < rim.length; i++) {
+      const j = (i + 1) % rim.length, a = start + (i + 0.5) * Math.PI / 6;
+      const n = norm([Math.cos(a), Math.sin(a), r / (h * 0.4)]);
+      if (snowy) {
+        b.quad(rim[i], rim[j], cap[j], cap[i], 'pine', n);
+        b.tri(cap[i], cap[j], top, 'snow_cap', n);
+      } else b.tri(rim[i], rim[j], top, 'pine', n);
+    }
   }
 }
 
 export function bush(b, r = 0.3, n = 4, rand) {
+  let a = 0;
   for (let k = 0; k < n; k++) {
-    const a = (k / n) * Math.PI * 2 + rand() * 0.6;
-    b.sphere(Math.cos(a) * r * 0.6, Math.sin(a) * r * 0.6, r * (0.6 + rand() * 0.3), r * (0.7 + rand() * 0.25), k % 2 ? 'leaf' : 'leaf_dark', { segs: 8, rings: 6 });
+    a = (k / n) * Math.PI * 2 + rand() * 0.87;
+    const z = r * (0.48 + rand() * 0.48), size = r * (0.62 + rand() * 0.32);
+    b.sphere(Math.cos(a) * r * 0.61, Math.sin(a) * r * 0.61, z, size, k % 2 ? 'leaf' : 'leaf_dark', { sz: 0.89, segs: 7, rings: 5 });
   }
-  b.sphere(0, 0, r * 1.1, r * 0.75, 'leaf_light', { segs: 8, rings: 6 });
+  b.sphere(0.25 * r * Math.cos(a), 0.25 * r * Math.sin(a), r * 1.13, r * 0.72, 'leaf_light', { segs: 7, rings: 5 });
+  b.sphere(-0.59 * r * Math.cos(a), -0.59 * r * Math.sin(a), r * 1.27, r * 0.44, 'leaf', { segs: 6, rings: 4 });
+}
+
+/** 五瓣小花，花心凸起，几片叶子从下方托住。 */
+export function bloom(b, x, y, z, r, mat) {
+  const pt = (a, d, h) => [x + Math.cos(a) * r * d, y + Math.sin(a) * r * d, z + h * r];
+  for (let i = 0; i < 5; i++) {
+    const a = i * Math.PI * 0.4;
+    b.quad([x, y, z], pt(a - 0.55, 0.75, 0.29), pt(a, 1, 0.53), pt(a + 0.55, 0.75, 0.29), mat,
+      norm([-Math.cos(a) * 0.44, -Math.sin(a) * 0.44, 1]));
+    if (i % 2 === 0) b.tri(pt(a - 1.2, 0.35, -1), pt(a, 1.27, -0.2), pt(a + 1.2, 0.35, -1), 'leaf_dark', [0, 0, 1]);
+  }
+  b.cyl(x, y, z, 0.34 * r, r * 0.38, mat === 'flower_yellow' ? 'flower_red' : 'flower_yellow', { r2: 0.24 * r, sides: 5 });
 }
 
 /** 盆栽。kind：bush 灌木、monstera 龟背竹、snake 虎尾兰、flower 开花的。 */
 export function potted(b, kind = 'bush', s = 1.2, rand, pot = 'pot') {
   b.at(0, 0, 0, { scale: s }, () => {
     b.cyl(0, 0, 0, 0.15, 0.26, pot, { r2: 0.19, sides: 12 });
+    b.cyl(0, 0, 0.21, 0.198, 0.05, pot, { sides: 12 });
     b.cyl(0, 0, 0.26, 0.17, 0.02, 'soil_c', { sides: 12 });
     if (kind === 'monstera') {
       for (let k = 0; k < 6; k++) {
         const a = (k / 6) * Math.PI * 2 + rand() * 0.4, d = 0.18 + rand() * 0.08;
-        b.sphere(Math.cos(a) * d, Math.sin(a) * d, 0.5 + rand() * 0.35, 0.2, k % 2 ? 'leaf_dark' : 'leaf', { sx: 1.2, sy: 1.0, sz: 0.35, segs: 8, rings: 5 });
+        const z = 0.5 + rand() * 0.35;
+        branch(b, a, d, 0.26, z, 0.013, 'leaf_dark');
+        b.at(0, 0, z, a * 180 / Math.PI, () => {
+          // 凹进叶缘的小缺口，叶尖低于叶脊。
+          for (const side of [-1, 1]) {
+            const rib = [d - 0.06, 0, 0.03], tip = [d + 0.22, 0, -0.1];
+            const n = norm([0.28, 0.4 * side, 1]), mat = k % 2 ? 'leaf_dark' : 'leaf';
+            b.quad([d - 0.16, 0, 0], [d - 0.08, side * 0.15, -0.03], [d + 0.06, side * 0.17, -0.05], rib, mat, n);
+            b.quad(rib, [d + 0.02, side * 0.08, -0.017], [d + 0.14, side * 0.11, -0.06], tip, mat, n);
+          }
+        });
       }
     } else if (kind === 'snake') {
       for (let k = 0; k < 6; k++) {
         const a = (k / 6) * Math.PI * 2, d = 0.07;
-        b.cyl(Math.cos(a) * d, Math.sin(a) * d, 0.26, 0.05, 0.45 + rand() * 0.25, k % 2 ? 'leaf_dark' : 'leaf', { r2: 0.005, sides: 4, start: 45 });
+        const h = 0.45 + rand() * 0.25;
+        b.at(0, 0, 0.26, a * 180 / Math.PI, () => {
+          const tip = [d + 0.09, 0, h];
+          for (const side of [-1, 1]) b.quad([d, 0, 0], [d, side * 0.046, h * 0.29], tip, [d + 0.06, 0, h * 0.5],
+            side > 0 ? 'leaf' : 'leaf_dark', norm([1, side * 0.5, 0.1]));
+        });
       }
     } else {
       b.at(0, 0, 0.24, () => bush(b, 0.2, 4, rand));
       if (kind === 'flower') for (let k = 0; k < 5; k++) {
         const a = (k / 5) * Math.PI * 2;
-        b.sphere(Math.cos(a) * 0.13, Math.sin(a) * 0.13, 0.52 + rand() * 0.08, 0.05, ['flower_pink', 'flower_yellow', 'flower_white'][k % 3], { segs: 6, rings: 4 });
+        bloom(b, Math.cos(a) * 0.13, Math.sin(a) * 0.13, 0.55 + rand() * 0.08, 0.077, ['flower_pink', 'flower_yellow', 'flower_white'][k % 3]);
       }
     }
   });
@@ -143,7 +227,7 @@ export function window(b, cx, cz, w, h, lit, { frame = 'frame_white', sill = 'st
 export function flowerBox(b, cx, cz, w, rand) {
   b.box(cx - w / 2, -0.32, cz - 0.24, cx + w / 2, -0.04, cz, 'wood_dark');
   for (let k = 0; k < 4; k++) b.sphere(cx - w / 2 + 0.12 + k * (w - 0.24) / 3, -0.18, cz + 0.04, 0.11, k % 2 ? 'leaf' : 'leaf_dark', { segs: 8, rings: 5 });
-  for (let k = 0; k < 3; k++) b.sphere(cx - w / 3 + k * w / 3, -0.24, cz + 0.12, 0.05, ['flower_pink', 'flower_red', 'flower_yellow'][(k + Math.floor(rand() * 3)) % 3], { segs: 6, rings: 4 });
+  for (let k = 0; k < 3; k++) bloom(b, cx - w / 3 + k * w / 3, -0.24, cz + 0.15, 0.085, ['flower_pink', 'flower_red', 'flower_yellow'][(k + Math.floor(rand() * 3)) % 3]);
 }
 
 /** 雨棚：从墙上 z 高处斜着伸出来 depth，往下落 drop。宽从 x0 到 x1。 */
@@ -360,23 +444,29 @@ export function lounger(b) {
 
 /** 棕榈：往 +x 弯的树干（一节节短圆台叠起来），顶上一圈往下耷拉的叶片。lean 是树顶偏出去多少米。 */
 export function palm(b, h = 3.2, rand = rng(1), { lean = 0.5 + rand() * 0.3 } = {}) {
-  const n = 12;
-  for (let k = 0; k < n; k++) {
-    const t = k / n;
-    b.cyl(lean * t * t, 0, h * t, 0.13 - t * 0.04, h / n + 0.04, 'palm_trunk', { r2: 0.13 - (t + 1 / n) * 0.04, sides: 7 });
+  const trunk = (t, a) => [lean * t * t + Math.cos(a) * (0.13 - 0.04 * t), Math.sin(a) * (0.13 - 0.04 * t), h * t];
+  for (let k = 0; k < 8; k++) for (let j = 0; j < 7; j++) {
+    const a = j * Math.PI * 2 / 7, c = (j + 1) * Math.PI * 2 / 7, t = k / 8;
+    b.quad(trunk(t, a), trunk(t, c), trunk(t + 0.125, c), trunk(t + 0.125, a), 'palm_trunk',
+      norm([Math.cos((a + c) / 2), Math.sin((a + c) / 2), -2 * lean * t / h * Math.cos((a + c) / 2)]));
   }
   const top = [lean, 0, h];
-  // 叶片：每片四节，越往外越窄、越往下垂；在 x-z 立面上画侧面，沿 y 拉出宽度，再绕 z 转到各自的方向
-  const fronds = 8;
-  for (let k = 0; k < fronds; k++) {
-    const a = (k / fronds) * 360 + rand() * 25, len = 1.35 + rand() * 0.35, up = k % 2 ? 0.25 : 0.05;
-    b.at(top[0], top[1], top[2], { rot: a }, () => {
-      const seg = 4;
-      for (let j = 0; j < seg; j++) {
-        const t0 = j / seg, t1 = (j + 1) / seg;
-        const x0 = len * t0, x1 = len * t1, z0 = up * t0 * 4 * (1 - t0) - t0 * t0 * 0.95, z1 = up * t1 * 4 * (1 - t1) - t1 * t1 * 0.95;
-        const w = 0.3 * (1 - t0 * 0.75);
-        b.extrude([[x0, z0], [x1 + 0.02, z1], [x1 + 0.02, z1 + 0.05], [x0, z0 + 0.05]], 'y', -w, w, j % 2 ? 'palm' : 'leaf');
+  // 从中脊向两边分出斜垂的小叶，基部相连，末端留缝。
+  for (let k = 0; k < 8; k++) {
+    const a = k * 45 + rand() * 25, len = 1.35 + rand() * 0.35, up = k % 2 ? 0.31 : 0.14;
+    b.at(lean, 0, h, a, () => {
+      const ridge = t => [len * t, 0, up * t * 4 * (1 - t) - t * t * 0.94];
+      for (let j = 0; j < 6; j++) for (const side of [-1, 1]) {
+        const t = j / 6, u = (j + 1) / 6;
+        const tip = (v, gap) => {
+          const w = 0.29 * Math.sin(Math.PI * (0.12 + 0.88 * v));
+          const [x, , z] = ridge(v);
+          return [x + 0.46 * w - gap, side * w, z - w * (0.27 + t * 0.76)];
+        };
+        const n = norm([(1.88 * t - 4 * up * (1 - 2 * t)) / len, side * 0.5, 1]);
+        const mat = k % 2 ? 'leaf' : 'palm';
+        if (j === 5) b.tri(ridge(t), ridge(u), tip(t, 0), mat, n);
+        else b.quad(ridge(t), ridge(u), tip(u, 0.04), tip(t, 0), mat, n);
       }
     });
   }

@@ -108,7 +108,7 @@ def('trunk', '#6E4B35');
 def('pine', '#3C7458', { t: 'leaves' }, { sway: true });
 // 雪山与地标
 def('snow', '#F4F7FB', { t: 'snow' }, { ground: true });
-def('snow_cap', '#F4F7FB');
+def('snow_cap', '#F4F7FB', null, { sway: true });
 def('mrock', '#8A8F98', { t: 'rock' });
 def('mrock_cut', '#7F848D', { t: 'strata' });
 def('mountain', '#F4F7FB', { t: 'mountain', snow: 'snow', rock: 'mrock' });

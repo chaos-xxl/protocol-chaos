@@ -83,7 +83,10 @@ export function archBridge(b, x0, x1, y, z, width, rise, mat = 'bridge_stone') {
 
 /** 一小簇花，贴地。 */
 export function flowers(b, rand, { n = 5, r = 0.2, palette = ['flower_pink', 'flower_yellow', 'flower_white', 'hydrangea'] } = {}) {
-  for (let j = 0; j < n; j++) b.sphere((rand() - 0.5) * r * 2, (rand() - 0.5) * r * 2, 0.08, 0.06, palette[j % palette.length], { segs: 5, rings: 3 });
+  for (let j = 0; j < n; j++) {
+    const x = (rand() - 0.5) * r * 2, y = (rand() - 0.5) * r * 2;
+    L.bloom(b, x, y, 0.069 + (j % 3) * 0.016, j % 2 ? 0.072 : 0.09, palette[j % palette.length]);
+  }
 }
 
 /** 营火：一圈石头、几根柴、一团亮光。 */
