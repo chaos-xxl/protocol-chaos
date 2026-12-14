@@ -1,10 +1,11 @@
 // B 的动态：让世界活起来，但不表示任何状态，也不跟真实的时间、天气走（53 号：时间过去世界不变）。
 // 每次打开都从同一个时刻开始，播同样的循环：
 //   风：树叶、藤、松针按高度轻轻摆
-//   水：溪面和池面慢慢流，瀑布往下淌
+//   水：溪面和池面慢慢流，瀑布往下淌，海底的光纹轻轻游动
 //   粒子：山顶的雪（只在那件大事里有滑雪时才有）、飘落的叶子和花瓣、瀑布底下的水花、烟囱的烟、屋里的浮尘
 //   小东西：池里的锦鲤、天上的鸟；灯笼和屋里的灯微微闪
 import * as THREE from 'three';
+import { SEA, T } from '../core/land/kit.js';
 
 const toThree = (x, y, z) => [x, z, -y];
 const fract = (v) => v - Math.floor(v);
@@ -55,6 +56,49 @@ export function addLife(scene, meshes, world, { hd = false, lights = [] } = {}) 
           transformed.z += cos(uTime * 1.3 + ph * 1.2) * 0.03 * k;`);
     };
     m.customProgramCacheKey = () => 'sway';
+  }
+  // ---------------------------------------------------------------- 海底：斜投影让一张光网从沙面接到正面和右边的剖面
+  for (const mesh of meshes) {
+    if (!mesh.userData.caustics) continue;
+    const m = mesh.material;
+    m.onBeforeCompile = (shader) => {
+      shader.uniforms.uTime = time;
+      // xy 是投影坐标，z 是材质强度，w 是水深。按插值后的水深收住岸边跨过水线的三角形。
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec4 vCaustics;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          vCaustics = vec4(position.xz - position.y * vec2(0.65, 0.75), uv.x, ${T + SEA} - position.y);`);
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>
+          uniform float uTime;
+          varying vec4 vCaustics;
+          float caustics(vec2 p) {
+            // 两组波把网格慢慢揉弯，18 秒回到原位。
+            float phase = mod(uTime, 18.0) * (PI2 / 18.0);
+            p += 0.22 * vec2(cos(phase), sin(phase));
+            p += 0.18 * sin(p.yx * vec2(2.7, 2.3) + vec2(phase, -phase));
+            p += 0.07 * sin(p.yx * 5.1 + p * 2.2 - 2.0 * phase);
+            // Voronoi：到最近两点的距离越接近，光越集中。
+            vec2 cell = floor(p), f = fract(p);
+            float d1 = 8.0, d2 = 8.0;
+            for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+              vec2 offset = vec2(x, y);
+              vec2 jitter = sin(mat2(127.1, 269.5, 311.7, 183.3) * (cell + offset) + phase);
+              vec2 delta = offset + 0.5 + 0.31 * jitter - f;
+              float d = dot(delta, delta);
+              d2 = min(d2, max(d1, d));
+              d1 = min(d1, d);
+            }
+            float edge = 1.0 - smoothstep(0.0, 0.24, sqrt(d2) - sqrt(d1));
+            return edge * (0.5 + 0.65 * smoothstep(0.04, 0.42, d1));
+          }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          float strength = vCaustics.z * smoothstep(0.0, 0.1, vCaustics.w);
+          if (strength > 0.0) {
+            diffuseColor.rgb *= 1.0 + vec3(0.65, 0.57, 0.39) * strength * caustics(vCaustics.xy);
+          }`);
+    };
+    m.customProgramCacheKey = () => 'caustics';
   }
   // ---------------------------------------------------------------- 水：贴图慢慢挪
   for (const mesh of meshes) {

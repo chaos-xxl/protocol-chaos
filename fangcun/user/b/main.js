@@ -83,6 +83,7 @@ function toMeshes(scene) {
     const P = new Float32Array(tris.length * 9), N = new Float32Array(tris.length * 9), UV = new Float32Array(tris.length * 6), C = new Float32Array(tris.length * 9);
     const tex = def.pat?.t === 'mask' ? null : patternTexture(def, byId);
     const isMask = def.pat?.t === 'mask', isMountain = def.pat?.t === 'mountain' || def.pat?.t === 'terrain';
+    let hasCaustics = false;
     tris.forEach((t, k) => {
       let order = [0, 1, 2];
       const v = order.map((o) => (t * 3 + o) * 3);
@@ -105,12 +106,15 @@ function toMeshes(scene) {
           else if (az >= ax && az >= ay) { [u, w] = def.pat?.along === 'y' ? [y, x] : [x, y]; u /= tex.Lu; w /= tex.Lv; }
           else if (ax >= ay) { u = y / tex.Lu; w = z / tex.Lv; } else { u = x / tex.Lu; w = z / tex.Lv; }
         }
-        UV.set([u, w], (k * 3 + j) * 2);
         if (isMountain) {
           samplePattern(def.pat, hashString(def.id) % 9973, x, y, z, nrm[i], nrm[i + 1], nrm[i + 2], smp);
-          const c = hexToRgb((byId.get(smp.alt) || def.pat.lookup?.(smp.alt) || def).c), f = 1 + 0.1 * smp.off;
+          const surface = byId.get(smp.alt) || def.pat.lookup?.(smp.alt) || def;
+          // 地形和剖面用顶点色，不贴图。借空着的 U 分量传海底光纹强度，岸上仍为 0。
+          if (surface.caustics) { u = surface.caustics; hasCaustics = true; }
+          const c = hexToRgb(surface.c), f = 1 + 0.1 * smp.off;
           C.set([c[0], c[1], c[2]].map((q) => toLinear(Math.min(1, (q / 255) * f))), (k * 3 + j) * 3);
         }
+        UV.set([u, w], (k * 3 + j) * 2);
       });
     });
     const g = new THREE.BufferGeometry();
@@ -132,6 +136,7 @@ function toMeshes(scene) {
     }
     const mesh = new THREE.Mesh(g, m);
     mesh.userData.def = def;
+    if (hasCaustics) mesh.userData.caustics = true;
     mesh.castShadow = !def.bg && !def.water; mesh.receiveShadow = true;
     if (def.water) mesh.renderOrder = 2;
     meshes.push(mesh);

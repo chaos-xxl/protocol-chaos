@@ -136,9 +136,9 @@ def('carpet_blue', '#A3CF68', { t: 'grass', flowers: 0.34, palette: ['hydrangea'
 def('leaf_litter', '#8F8A4A', { t: 'speckle', amp: 0.5 }, { ground: true });
 def('sea', '#45B5CB', { t: 'water' }, { water: true, ground: true, opacity: 0.5 });
 def('sea_deep', '#2A7FA6', null, { water: true, opacity: 0.45 });
-def('sea_floor', '#EADFC0', { t: 'speckle', amp: 0.3 }, { ground: true });
-def('sea_floor_mid', '#A8D8D0', { t: 'speckle', amp: 0.3 }, { ground: true });
-def('sea_floor_deep', '#6FB9CB', { t: 'speckle', amp: 0.35 }, { ground: true });
+def('sea_floor', '#EADFC0', { t: 'speckle', amp: 0.3 }, { ground: true, caustics: 1 });
+def('sea_floor_mid', '#A8D8D0', { t: 'speckle', amp: 0.3 }, { ground: true, caustics: 0.52 });
+def('sea_floor_deep', '#6FB9CB', { t: 'speckle', amp: 0.35 }, { ground: true, caustics: 0.07 });
 def('foam', '#F4FBFD', null, { figure: true });
 def('fire', '#FF8A3D', null, { emissive: true });
 def('cliff', '#A2998B', { t: 'rock' });
