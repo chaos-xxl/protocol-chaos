@@ -107,6 +107,92 @@ function fallingWater(meshes, time, a) {
   }
 }
 
+// 在两个剖面旁各找一段连续的深水。只读已生成的地形和鱼的路径，不动珊瑚和海草的随机序列。
+function swimLane(meshes, right) {
+  const steps = H * 2 * 4, shallow = new Uint8Array(steps + 1);
+  for (const mesh of meshes) {
+    const id = mesh.userData.def?.id;
+    if (id !== 'terrain' && id !== 'deck' && id !== 'edge_fall') continue;
+    const p = mesh.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i);
+      if (H - (right ? x : z) > 2.5 || p.getY(i) < -0.78) continue;
+      shallow[Math.round((H + (right ? -z : x)) * 4)] = 1;
+    }
+  }
+  let start = 0, length = 0;
+  for (let i = 0, run = 0; i <= steps; i++) {
+    run = shallow[i] ? 0 : run + 1;
+    if (run > length) { length = run; start = i - run + 1; }
+  }
+  return { center: (start + (length - 1) / 2) / 4 - H, radius: Math.min(4.2, (length - 1) / 8 - 0.68) };
+}
+
+function addSchools(scene, meshes, paths, updates) {
+  const fish = [], tau = Math.PI * 2;
+  for (const right of [false, true]) {
+    const lane = swimLane(meshes, right);
+    if (lane.radius < 0.65) continue;
+    const rows = lane.radius < 1.6 ? 2 : 4;
+    lane.straight = (lane.radius - 0.64) * 2;
+    lane.half = lane.straight + Math.PI * 0.64;
+    const colors = right ? ['#FFD36C', '#FF8157', '#FFF1CC'] : ['#FF9246', '#FFBF4B', '#FFF0C2'];
+    const offset = paths[right && paths.length > 1 ? 1 : 0][3] + (right ? Math.PI : 0);
+    for (let row = 0; row < rows; row++) for (let col = -1; col <= 1; col++) {
+      const i = fish.length;
+      fish.push({ right, lane, offset, col, lag: row + 0.32 * (col + 1) + 0.18 * R(i, 22),
+        size: 0.83 + R(i, 23) * 0.35, phase: R(i, 24) * tau, color: colors[(row + col + 1) % 3] });
+    }
+  }
+  if (!fish.length) return;
+  // 身、尾和两眼各合成一次绘制；尾巴的转轴落在身体末端。
+  const instance = (geometry, color = 0xffffff) => {
+    const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshBasicMaterial({ color }), fish.length);
+    mesh.frustumCulled = false;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    scene.add(mesh);
+    return mesh;
+  };
+  const body = instance(new THREE.SphereGeometry(1, 8, 5).scale(0.21, 0.107, 0.086));
+  const tail = instance(new THREE.ConeGeometry(0.104, 0.16, 5).rotateZ(-Math.PI / 2).translate(-0.08, 0, 0).scale(1, 1, 0.38));
+  const eyes = instance(new THREE.SphereGeometry(1, 5, 4).scale(0.024, 0.025, 0.088).translate(0.116, 0.018, 0), 0x483336);
+  const pose = new THREE.Object3D();
+  fish.forEach((f, i) => {
+    const c = new THREE.Color(f.color);
+    body.setColorAt(i, c);
+    tail.setColorAt(i, c.multiplyScalar(0.81));
+  });
+  updates.push((t) => {
+    const phase = (t % 18) * tau / 18;
+    for (let i = 0; i < fish.length; i++) {
+      const f = fish[i], { right, lane, col } = f;
+      // 以走过的弧长排队，跟着领头鱼走直道、拐半圆。转弯时外圈快一些，队尾不会挤成一团。
+      const spread = 0.84 + 0.22 * Math.sin(phase * 2 + f.offset);
+      const lap = phase * (lane.radius < 1.6 ? 2 : 1) + f.offset;
+      const d = fract(lap / tau - f.lag * spread / (2 * lane.half)) * 2 * lane.half;
+      const sign = d < lane.half ? 1 : -1, u = d % lane.half;
+      const turn = Math.max(0, u - lane.straight) / 0.64;
+      const r = 0.64 + (0.16 + 0.14 * spread) * col + 0.026 * Math.sin(4 * phase + f.phase);
+      const along = lane.center + sign * (Math.min(u, lane.straight) - lane.straight / 2 + r * Math.sin(turn));
+      const edge = H - 1.25 + sign * r * Math.cos(turn);
+      const depth = -0.4 - sign * Math.cos(turn) * 0.087 * col * spread + 0.062 * Math.sin(3 * phase + f.phase);
+      const yaw = turn + (sign < 0 ? Math.PI : 0) + (right ? Math.PI / 2 : 0);
+      const wag = Math.sin(phase * 29 + f.phase);
+      pose.position.set(right ? edge : along, depth, right ? -along : edge);
+      pose.rotation.y = yaw + wag * 0.08;
+      pose.scale.setScalar(f.size);
+      pose.updateMatrix();
+      body.setMatrixAt(i, pose.matrix);
+      eyes.setMatrixAt(i, pose.matrix);
+      pose.translateX(-0.17 * f.size);
+      pose.rotation.y += 0.57 * wag;
+      pose.updateMatrix();
+      tail.setMatrixAt(i, pose.matrix);
+    }
+    body.instanceMatrix.needsUpdate = tail.instanceMatrix.needsUpdate = eyes.instanceMatrix.needsUpdate = true;
+  });
+}
+
 export function addLife(scene, meshes, world, { hd = false, lights = [] } = {}) {
   const time = { value: 0 };
   const updates = [];
@@ -337,26 +423,7 @@ export function addLife(scene, meshes, world, { hd = false, lights = [] } = {}) 
         }
       });
     } else if (a.kind === 'fish') {
-      // 海里的小鱼：各绕自己的小圈游，隔着水和剖面看得见
-      const colors = ['#F6C445', '#4FA3E0', '#F08A3C', '#F4EEE6', '#E85D75'], fish = [];
-      (a.paths || []).forEach(([x, y, z, r], i) => {
-        const g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ color: colors[i % colors.length], roughness: 0.5 });
-        const body = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 5), mat);
-        body.scale.set(2.2, 0.8, 0.9);
-        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.1, 5), mat);
-        tail.rotation.z = Math.PI / 2; tail.position.x = -0.19;
-        g.add(body, tail); scene.add(g);
-        fish.push({ g, tail, c: toThree(x, y, z), r, ph: R(i, 22) * Math.PI * 2, sp: (0.5 + R(i, 23) * 0.4) * (i % 2 ? 1 : -1) });
-      });
-      updates.push((t) => {
-        for (const f of fish) {
-          const ang = f.ph + t * f.sp / Math.max(0.4, f.r);
-          f.g.position.set(f.c[0] + Math.cos(ang) * f.r, f.c[1] + Math.sin(t * 1.3 + f.ph) * 0.04, f.c[2] - Math.sin(ang) * f.r);
-          const s = Math.sign(f.sp);
-          f.g.rotation.y = Math.atan2(Math.cos(ang) * s, -Math.sin(ang) * s);
-          f.tail.rotation.y = Math.sin(t * 11 + f.ph) * 0.6;
-        }
-      });
+      if (a.paths.length) addSchools(scene, meshes, a.paths, updates);
     } else if (a.kind === 'lift') {
       // 缆车：吊椅沿缆绳一侧上山、另一侧下山，循环
       const pts = (a.pts || []).map((p) => new THREE.Vector3(...toThree(...p)));
