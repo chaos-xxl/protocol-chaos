@@ -69,6 +69,9 @@ function maskTexture(def, byId) {
   return tex;
 }
 
+// 浪花的四边形按 ABC、ACD 拆开，AB 靠岸，DC 靠海。每个顶点在对边的对应点。
+const foamAcross = [5, 2, 1, 5, 1, 0];
+
 /** 积木 → 每种材质一个网格。 */
 function toMeshes(scene) {
   const { pos, nrm, mat, materials, count } = scene;
@@ -83,6 +86,7 @@ function toMeshes(scene) {
     const P = new Float32Array(tris.length * 9), N = new Float32Array(tris.length * 9), UV = new Float32Array(tris.length * 6), C = new Float32Array(tris.length * 9);
     const tex = def.pat?.t === 'mask' ? null : patternTexture(def, byId);
     const isMask = def.pat?.t === 'mask', isMountain = def.pat?.t === 'mountain' || def.pat?.t === 'terrain';
+    const isFoam = def.id === 'foam';
     let hasCaustics = false;
     tris.forEach((t, k) => {
       let order = [0, 1, 2];
@@ -98,8 +102,16 @@ function toMeshes(scene) {
       order.forEach((o, j) => {
         const i = (t * 3 + o) * 3, x = pos[i], y = pos[i + 1], z = pos[i + 2];
         const tp = toThree(x, y, z), tn = toThree(nrm[i], nrm[i + 1], nrm[i + 2]);
-        P.set(tp, (k * 3 + j) * 3); N.set(tn, (k * 3 + j) * 3);
         let u = 0, w = 0;
+        if (isFoam) {
+          // 取翻转绕向前的序号，U 从岸指向海。只在 B 把 0.16 米窄带两边各铺开 0.4 米，岸侧略抬高。
+          const corner = (k % 2) * 3 + o, opposite = foamAcross[corner], other = i + (opposite - corner) * 3;
+          u = corner < opposite ? 0 : 1;
+          tp[0] += (x - pos[other]) * 2.5;
+          tp[2] -= (y - pos[other + 1]) * 2.5;
+          tp[1] += (1 - u) * 0.045;
+        }
+        P.set(tp, (k * 3 + j) * 3); N.set(tn, (k * 3 + j) * 3);
         if (isMask) { const p = def.pat; u = ((x - p.o[0]) * p.U[0] + (y - p.o[1]) * p.U[1]) / p.lu; w = (z - p.o[2]) / p.lv; }
         else if (tex) {
           if (tex.rows) { const across = ax > ay ? x : y, along = ax > ay ? y : x; u = along / tex.Lu; w = across / tex.Lv; }
@@ -132,13 +144,15 @@ function toMeshes(scene) {
       if (def.emissive) { m.emissive = new THREE.Color(def.c); m.emissiveIntensity = 0.9; m.color = new THREE.Color(def.c).multiplyScalar(0.4); }
       if (def.water) { m.transparent = true; m.opacity = def.opacity ?? (def.id === 'waterfall' ? 0.82 : 0.72); m.depthWrite = false; m.roughness = 0.25; }
       m.shadowSide = THREE.DoubleSide;
-      if (!def.water) m.side = THREE.DoubleSide;   // 世界能转，薄片从背面看也要在
+      if (isFoam) { m.transparent = true; m.depthWrite = false; }
+      else if (!def.water) m.side = THREE.DoubleSide;   // 世界能转，薄片从背面看也要在
     }
     const mesh = new THREE.Mesh(g, m);
     mesh.userData.def = def;
     if (hasCaustics) mesh.userData.caustics = true;
-    mesh.castShadow = !def.bg && !def.water; mesh.receiveShadow = true;
+    mesh.castShadow = !def.bg && !def.water && !isFoam; mesh.receiveShadow = true;
     if (def.water) mesh.renderOrder = 2;
+    if (isFoam) mesh.renderOrder = 3;
     meshes.push(mesh);
   });
   return meshes;

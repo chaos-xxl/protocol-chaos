@@ -142,24 +142,36 @@ export function pond(b, ctx, p, zAt, { skip = () => false, koi = 4, outlet = nul
 
 // ---------------------------------------------------------------- 海
 
+/** 沿岸铺一条窄浪花。海湾从前沿走到右沿，港口从左走到右，岛和礁石逆时针绕，海都在右手边。 */
+export function shoreFoam(b, loops, level) {
+  b.object(() => {
+    for (const loop of loops) {
+      const last = loop.length - 1;
+      if (last < 1) continue;
+      const closed = Math.hypot(loop[0][0] - loop[last][0], loop[0][1] - loop[last][1]) < 1e-6;
+      // 两段交界处用同一条法线，涨退时转角也接得上。
+      const edges = loop.map(([x, y], i) => {
+        const prev = loop[i - 1] || loop[closed ? last - 1 : 0], next = loop[i + 1] || loop[closed ? 1 : last];
+        const dx = next[0] - prev[0], dy = next[1] - prev[1], l = Math.hypot(dx, dy) || 1;
+        const at = (d) => [x + dy / l * d, y - dx / l * d, level + 0.012];
+        return [at(0.12), at(0.28)];
+      });
+      for (let i = 0; i < last; i++) {
+        const [nearA, farA] = edges[i], [nearB, farB] = edges[i + 1];
+        b.quad(nearA, nearB, farB, farA, 'foam', [0, 0, 1]);
+      }
+    }
+  });
+}
+
 /**
  * 海：coast = { poly（海水那一块的平面多边形）, loops（海岸线，几条折线）, signed(x, y)（到岸的距离，海里为负） }。
  * 海水从 base 到海面；沿岸一圈浪花；靠近底座前、右两个剖面的海底多放珊瑚和海草，从侧面看得见；几条小鱼。
  */
-export function seaBody(b, ctx, { coast, zAt, seed, base = -TOP_LAYERS, avoid = () => false }) {
+export function seaBody(b, ctx, { coast, zAt, base = -TOP_LAYERS, avoid = () => false }) {
   const zl = T + SEA, rs = ctx.rand('sea');
   b.object(() => b.extrude(coast.poly, 'z', base + 0.01, zl, 'sea'));
-  b.object(() => {
-    for (const loop of coast.loops) for (let i = 0; i + 1 < loop.length; i++) {
-      if (noise2(i * 0.35, loop.length * 0.1, seed + 47) < 0.32) continue;
-      const [ax, ay] = loop[i], [bx, by] = loop[i + 1], dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy) || 1;
-      let nx = dy / l, ny = -dx / l;
-      const mx = (ax + bx) / 2, my = (ay + by) / 2;
-      if (coast.signed(mx + nx * 0.4, my + ny * 0.4) > coast.signed(mx - nx * 0.4, my - ny * 0.4)) { nx = -nx; ny = -ny; }   // 往海那边
-      const o = 0.12, w = 0.16;
-      b.quad([ax + nx * o, ay + ny * o, zl + 0.012], [bx + nx * o, by + ny * o, zl + 0.012], [bx + nx * (o + w), by + ny * (o + w), zl + 0.012], [ax + nx * (o + w), ay + ny * (o + w), zl + 0.012], 'foam', [0, 0, 1]);
-    }
-  });
+  shoreFoam(b, coast.loops, zl);
   const corals = ['coral', 'coral_yellow', 'coral_purple'];
   b.object(() => {
     let n = 0;

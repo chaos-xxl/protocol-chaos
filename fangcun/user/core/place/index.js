@@ -16,6 +16,7 @@ import { background, makeContext, plinth, strata, TOP_LAYERS, worldSeed } from '
 import { office, shop, studio } from '../tones.js';
 import { planPlace, STATIONS } from '../plan.js';
 import { makeCoast } from './coast.js';
+import { shoreFoam } from '../land/kit.js';
 import { homeRoom, ROOM_KINDS } from './home.js';
 import { BUILDING_KINDS, FIT, OUTDOOR } from './kinds.js';
 import { archBridge, bigTree, campfire, carpet, flowers, hayBale, hedge, hydrangea, railing, stairs, stoneLantern, vineRow } from './parts.js';
@@ -457,7 +458,7 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
     });
     b.actor('koi', { at: [pond.x + 0.6, pond.y - 0.3, T + pond.level - 0.09], rx: pond.rx * 0.6, ry: pond.ry * 0.5, count: 4 });
   }
-  if (coast) seaSide(b, ctx, { coast, islet, seed, zAt, spots: spotsAt.water, seaR, p0: topPart(seaR), marked: marks.water.length > 0, lines });
+  if (coast) seaSide(b, ctx, { coast, islet, zAt, spots: spotsAt.water, seaR, p0: topPart(seaR), marked: marks.water.length > 0, lines });
 
   // ---------------------------------------------------------------- 山：平台、台阶、地标、树、雪
   for (const l of ledges) b.object(() => {
@@ -632,20 +633,11 @@ function beachSpots(coast, deck) {
 }
 
 // ---------------------------------------------------------------- 海边
-function seaSide(b, ctx, { coast, islet, seed, zAt, spots, seaR, p0, marked, lines }) {
+function seaSide(b, ctx, { coast, islet, zAt, spots, seaR, p0, marked, lines }) {
   const zl = T + SEA_LEVEL, rs = ctx.rand('sea');
   // 海水：海岸线围起来的一整块，从底座第三层的顶一直到海面；两个剖面朝外
   b.object(() => b.extrude(coast.poly, 'z', -TOP_LAYERS + 0.01, zl, 'sea'));
-  // 浪花：沿海岸线一条断断续续的白边
-  b.object(() => {
-    const pts = coast.pts;
-    for (let i = 0; i + 1 < pts.length; i++) {
-      if (noise2(i * 0.35, 0.5, seed + 47) < 0.32) continue;
-      const [ax, ay] = pts[i], [bx, by] = pts[i + 1], dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy) || 1, nx = dy / l, ny = -dx / l;
-      const o = 0.12, w = 0.16;
-      b.quad([ax + nx * o, ay + ny * o, zl + 0.012], [bx + nx * o, by + ny * o, zl + 0.012], [bx + nx * (o + w), by + ny * (o + w), zl + 0.012], [ax + nx * (o + w), ay + ny * (o + w), zl + 0.012], 'foam', [0, 0, 1]);
-    }
-  });
+  shoreFoam(b, [coast.pts], zl);
   // 水下：珊瑚和海草，靠近两个剖面的多一些，从侧面看得见。珊瑚分三种：一丛丛的枝状、圆的脑珊瑚、竖着的扇
   const isletR = (x, y) => Math.hypot(x - islet.x, (y - islet.y) * 1.15) / islet.r;
   const corals = ['coral', 'coral_yellow', 'coral_purple'];

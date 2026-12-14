@@ -1,11 +1,11 @@
 // B 的动态：让世界活起来，但不表示任何状态，也不跟真实的时间、天气走（53 号：时间过去世界不变）。
 // 每次打开都从同一个时刻开始，播同样的循环：
 //   风：树叶、藤、松针按高度轻轻摆
-//   水：溪面和池面慢慢流，瀑布往下淌，海底的光纹轻轻游动
+//   水：溪面和池面慢慢流，瀑布往下淌，海底光纹游动，岸边白沫涨退
 //   粒子：山顶的雪（只在那件大事里有滑雪时才有）、飘落的叶子和花瓣、瀑布底下的水花、烟囱的烟、屋里的浮尘
 //   小东西：池里的锦鲤、天上的鸟；灯笼和屋里的灯微微闪
 import * as THREE from 'three';
-import { SEA, T } from '../core/land/kit.js';
+import { H, SEA, T } from '../core/land/kit.js';
 
 const toThree = (x, y, z) => [x, z, -y];
 const fract = (v) => v - Math.floor(v);
@@ -99,6 +99,42 @@ export function addLife(scene, meshes, world, { hd = false, lights = [] } = {}) 
           }`);
     };
     m.customProgramCacheKey = () => 'caustics';
+  }
+  // ---------------------------------------------------------------- 浪花：向岸涌时铺开，退回海里时变薄
+  for (const mesh of meshes) {
+    if (mesh.userData.def?.id !== 'foam') continue;
+    const m = mesh.material;
+    m.onBeforeCompile = (shader) => {
+      shader.uniforms.uTime = time;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vSurf;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          vSurf = vec3(position.xz, uv.x);`);
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying vec3 vSurf;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          vec2 p = vSurf.xy;
+          if (max(abs(p.x), abs(p.y)) > ${H.toFixed(1)}) discard;
+          // 每 18 秒三次涨退。沿岸错开相位，闭合的岛岸在接缝处也连续。
+          float phase = mod(uTime, 18.0) * (PI2 / 18.0);
+          float lag = 1.1 * cos(dot(p, vec2(0.72, 0.41)))
+                    + 0.55 * sin(dot(p, vec2(-0.48, 1.05)) - phase);
+          float swell = 0.5 - 0.5 * cos(3.0 * phase + lag);
+          float ripple = sin(p.x * 3.1 + p.y * 2.3 + phase) * sin(p.y * 4.7 - p.x * 1.9 - phase);
+          float crest = mix(0.74, 0.34, swell) + 0.075 * ripple;
+          float width = mix(0.14, 0.30, swell);
+          float d = vSurf.z - crest;
+          // 泡沫近岸一侧厚，往海里散成细碎的泡点。
+          vec2 q = p * 13.0 + 1.4 * sin(p.yx * 6.2 + p * 3.3 + phase);
+          float bubbles = sin(q.x + 4.0 * p.y + phase) * sin(q.y - 5.0 * p.x - phase);
+          float foam = 1.0 - smoothstep(0.025, width, abs(d) + 0.09 * bubbles);
+          float flecks = smoothstep(0.15, 0.85, bubbles) * (1.0 - smoothstep(0.0, 0.2, abs(d - width)));
+          float patches = sin(2.6 * p.x - 1.7 * p.y + phase) + sin(3.8 * p.y + p.x - phase);
+          float fade = smoothstep(0.0, 0.1, min(vSurf.z, 1.0 - vSurf.z));
+          diffuseColor.rgb *= vec3(1.1, 1.12, 1.15);
+          diffuseColor.a *= max(foam, 0.58 * flecks) * fade * smoothstep(-1.55, 0.15, patches) * mix(0.55, 0.93, swell);`);
+    };
+    m.customProgramCacheKey = () => 'surf';
   }
   // ---------------------------------------------------------------- 水：贴图慢慢挪
   for (const mesh of meshes) {
