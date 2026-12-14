@@ -96,18 +96,33 @@ export function drawCreek(b, creek, width = 0.5) {
 
 /** 破边：水从底座边上泻下去。side 'front' 在 y = -H、x = u 处；'right' 在 x = H、y = u 处。 */
 export function edgeFall(b, side, u, zTop, { w = 1.0 } = {}) {
-  b.object(() => {
-    if (side === 'front') {
-      b.box(u - w / 2, -H - 0.12, -3.6, u + w / 2, -H + 0.05, zTop, 'waterfall');
-      b.box(u - w * 0.9, -H - 2.0, -3.6, u + w * 0.8, -H - 0.02, -3.58, 'water');
-      for (let k = 0; k < 7; k++) b.sphere(u - w * 0.45 + (k % 4) * w * 0.3, -H - 0.3 - (k > 3 ? 0.3 : 0), -3.55, 0.14, 'white', { sz: 0.55, segs: 8, rings: 4 });
-    } else {
-      b.box(H - 0.05, u - w * 0.32, -3.6, H + 0.12, u + w * 0.32, zTop, 'waterfall');
-      b.box(H + 0.02, u - w * 0.9, -3.6, H + 2.0, u + w * 0.8, -3.58, 'water');
-      for (let k = 0; k < 6; k++) b.sphere(H + 0.25 + (k % 3) * 0.25, u - w * 0.3 + k * w * 0.12, -3.55, 0.12, 'white', { sz: 0.55, segs: 8, rings: 4 });
+  const front = side === 'front', width = front ? w : w * 0.64, drop = zTop + 3.58;
+  b.object(() => b.at(front ? u : H, front ? -H : u, 0, front ? 0 : 90, () => {
+    // 局部 -y 向外。等时取样，越过边沿先向外探、再加速下落，水帘渐薄。
+    const rim = (s) => {
+      const x = width * (0.5 - 0.045 * s), y = 0.05 - s * (1.04 - 0.49 * s), z = zTop - drop * s * s;
+      const a = Math.atan2(2 * drop * s, 1.04 - 0.98 * s), n = [0, -Math.sin(a), Math.cos(a)];
+      const d = 0.12 - 0.07 * s;
+      return { l: [-x, y, z], r: [x, y, z], n, bl: [-x, y - d * n[1], z - d * n[2]], br: [x, y - d * n[1], z - d * n[2]] };
+    };
+    let a = rim(0);
+    for (let i = 1; i <= 10; i++) {
+      const c = rim(i / 10);
+      b.tri(c.l, c.r, a.r, 'edge_fall', c.n, c.n, a.n);
+      b.tri(c.l, a.r, a.l, 'edge_fall', c.n, a.n, a.n);
+      b.quad(c.r, c.br, a.br, a.r, 'edge_fall', [1, 0, 0]);
+      b.quad(c.bl, c.l, a.l, a.bl, 'edge_fall', [-1, 0, 0]);
+      a = c;
     }
-  });
-  b.actor('spray', { at: side === 'front' ? [u, -H - 0.5, -3.5] : [H + 0.5, u, -3.5], count: 22 });
+    const pool = [[-0.63, -0.02], [-0.9, -0.48], [-0.86, -1.26], [-0.52, -1.85], [-0.12, -2],
+      [0.46, -1.87], [0.78, -1.38], [0.8, -0.64], [0.63, -0.02]];
+    b.extrude(pool.map(([x, y]) => [x * w, y]), 'z', -3.6, -3.58, 'fall_pool');
+    for (let i = 0; i < 10; i++) {
+      const x = width * ((i % 5) * 0.22 - 0.44 + (i < 5 ? 0 : 0.06));
+      b.sphere(x, i < 5 ? -0.51 : -0.73, -3.53, 0.14 + (i * 3 % 5) * 0.018, 'froth', { sz: i < 5 ? 0.86 : 0.56, segs: 7, rings: 4 });
+    }
+  }));
+  b.actor('spray', { at: front ? [u, -H - 0.5, -3.5] : [H + 0.5, u, -3.5], count: 22, front, width, zTop });
 }
 
 /** 池塘：一块椭圆的水面、荷叶、芦苇、池边石、锦鲤。p = { x, y, rx, ry, level }；skip(x, y) 的地方不放荷叶和石头。 */

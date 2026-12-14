@@ -48,6 +48,65 @@ function points(count, place, colors, { size, opacity = 1, hd, blending = THREE.
   return p;
 }
 
+// 底座外的水帘。用落差的平方根当作飞行时间，同一根亮纹越往下越长。
+function fallingWater(meshes, time, a) {
+  const impact = new THREE.Vector3(...toThree(...a.at));
+  const sea = meshes.some(m => m.userData.def?.id === 'sea');
+  for (const mesh of meshes) {
+    const id = mesh.userData.def?.id;
+    if (id !== 'edge_fall' && id !== 'fall_pool' && id !== 'froth') continue;
+    const m = mesh.material;
+    if (id === 'edge_fall') mesh.renderOrder = 3;
+    m.customProgramCacheKey = () => id + (sea ? '-sea' : '');
+    m.onBeforeCompile = (shader) => {
+      shader.uniforms.uTime = time;
+      shader.uniforms.uImpact = { value: impact };
+      shader.uniforms.uTop = { value: a.zTop };
+      shader.uniforms.uAcross = { value: new THREE.Vector2(a.front ? 1 : 0, a.front ? 0 : -1) };
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', `#include <common>
+          ${seaWaves}
+          uniform float uTop;
+          uniform vec3 uImpact;
+          uniform vec2 uAcross;
+          varying vec3 vFall;`)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          vec2 delta = position.xz - uImpact.xz;
+          vFall = vec3(delta, uTop - position.y);
+          ${id === 'edge_fall' && sea ? 'transformed.y += seaWave(position.xz).x * (1.0 - smoothstep(0.0, 0.6, vFall.z));' : ''}
+          ${id === 'froth' ? `
+            float roll = mod(uTime, 1.125) * (PI2 / 1.125) + dot(delta, vec2(4.3, 6.7));
+            transformed.y += 0.054 * sin(roll);
+            transformed.xz += vec2(-uAcross.y, uAcross.x) * 0.06 * cos(roll);` : ''}`);
+      if (id === 'froth') return;
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>
+          uniform float uTime;
+          uniform vec2 uAcross;
+          varying vec3 vFall;`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          float cycle = mod(uTime, 2.25) / 2.25;
+          ${id === 'edge_fall' ? `
+            float flight = sqrt(max(0.0, vFall.z) + 0.012);
+            float x = dot(vFall.xy, uAcross);
+            float lane = x * 26.0 + 0.55 * sin(7.0 * x + PI2 * cycle - flight);
+            float rush = 9.2 * flight - PI2 * 4.0 * cycle + 2.8 * sin(x * 12.0);
+            float silk = 0.5 + 0.5 * cos(lane);
+            float streak = smoothstep(0.15, 0.92, cos(rush)) * silk;
+            float sheen = 0.22 * silk + 0.74 * streak + 0.22 * (1.0 - smoothstep(0.0, 0.18, vFall.z));
+            diffuseColor.a *= 0.77 + 0.36 * sheen;
+          ` : `
+            float age = fract(2.0 * cycle);
+            float d = length(vFall.xy);
+            float ring = 1.0 - smoothstep(0.01, 0.09, abs(d - 0.26 - age * 1.14));
+            float sheen = 0.72 * ring * sin(PI * age) + 0.28 * (1.0 - smoothstep(0.1, 0.66, d));
+          `}
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.03, 1.08, 1.10), sheen);
+          totalEmissiveRadiance += vec3(0.12, 0.16, 0.18) * sheen;`);
+    };
+  }
+}
+
 export function addLife(scene, meshes, world, { hd = false, lights = [] } = {}) {
   const time = { value: 0 };
   const updates = [];
@@ -219,12 +278,28 @@ export function addLife(scene, meshes, world, { hd = false, lights = [] } = {}) 
       });
     } else if (a.kind === 'spray' || a.kind === 'smoke') {
       const smoke = a.kind === 'smoke', n = a.count || 20, [cx, cy, cz] = toThree(...a.at), life = smoke ? 3.2 : 0.9;
+      if (a.zTop != null) {
+        fallingWater(meshes, time, a);
+        const mist = points(9, () => [cx, cy, cz], ['#ECFAFF'], { size: sz(8), opacity: 0.12, hd: true });
+        mist.renderOrder = 4;
+        scene.add(mist);
+        const spray = mist.geometry.attributes.position;
+        updates.push((t) => {
+          for (let i = 0; i < spray.count; i++) {
+            const age = (t % 18) * (Math.PI * 2 / 1.5) + i * 2.4;
+            const x = (R(i, 31) - 0.5) * a.width + 0.12 * Math.sin(age), d = 0.18 + 0.12 * Math.cos(age);
+            spray.setXYZ(i, cx + (a.front ? x : d), cy + 0.2 + 0.18 * Math.sin(age), cz + (a.front ? d : x));
+          }
+          spray.needsUpdate = true;
+        });
+      }
       const p = points(n, () => [cx, cy, cz], smoke ? ['#D8D4CE', '#C9C4BD'] : ['#FFFFFF', '#E4F4FA'], { size: sz(smoke ? 3 : 2), opacity: smoke ? 0.55 : 0.9, hd });
       scene.add(p);
       const pos = p.geometry.attributes.position;
       updates.push((t) => {
         for (let i = 0; i < n; i++) {
-          const age = fract(t / life + R(i, 11)), k = Math.floor(t / life + R(i, 11));
+          const clock = (smoke ? t : t % 18) / life + R(i, 11);
+          const age = fract(clock), k = smoke ? Math.floor(clock) : Math.floor(clock) % 20;
           const dx = (R(i, 12 + k) - 0.5) * (smoke ? 0.4 : 1.0), dz = (R(i, 13 + k) - 0.5) * (smoke ? 0.4 : 0.8);
           if (smoke) pos.setXYZ(i, cx + dx * age + age * 0.9, cy + age * 2.4, cz + dz * age);
           else pos.setXYZ(i, cx + dx * age, cy + Math.sin(age * Math.PI) * (0.35 + R(i, 14) * 0.35), cz + dz * age);
