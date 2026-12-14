@@ -1,0 +1,95 @@
+// 正交镜头里，深度差就是前后距离。直接读主画面的深度，在最终出图时一起算接触阴影和灯光的柔边。
+// 半径用米，分享卡换分辨率时，墙角、窗台和树根的阴影仍然一样宽。
+import * as THREE from 'three';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { BASE } from '../core/rules.js';
+
+export class ClayPass extends ShaderPass {
+  constructor(camera, target, frame) {
+    super({
+      name: 'Clay',
+      uniforms: {
+        tDiffuse: { value: null }, tDepth: { value: null },
+        pixel: { value: new THREE.Vector2() }, metres: { value: 0 },
+        rangeZ: { value: camera.far - camera.near },
+        // 背景板在画面中心的深度，以及画面每向上走一米时增加的深度。
+        ground: { value: new THREE.Vector2(camera.position.distanceTo(target) - camera.near + (target.y + BASE) / frame.se, frame.ce / frame.se) },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = vec4(position.xy, 0.0, 1.0);
+        }`,
+      fragmentShader: `
+        varying vec2 vUv;
+        uniform sampler2D tDiffuse;
+        uniform highp sampler2D tDepth;
+        uniform vec2 pixel, ground;
+        uniform float metres, rangeZ;
+
+        float dz(vec2 offset, float depth) {
+          return (depth - texture2D(tDepth, vUv + offset * pixel).r) * rangeZ;
+        }
+        // 在轮廓上选深度变化小的一边估法线，尽量不让身后的景物把边勾黑。
+        float slope(vec2 axis, float depth) {
+          float a = dz(axis, depth), b = dz(-axis, depth);
+          return (abs(a) < abs(b) ? a : -b) / metres;
+        }
+        float sampleLight(vec2 offset, float depth, vec3 n, inout float glow, inout vec4 shadow) {
+          vec2 p = floor(offset / metres + 0.5);
+          vec3 v = vec3(p * metres, dz(p, depth));
+          float d2 = dot(v, v);
+          float shade = max(0.0, dot(v, n) * inversesqrt(d2 + 0.0001) - 0.075);
+          // 只让很亮的暖窗和灯向周围透一点光，白雪和天空不泛光。
+          vec3 c = texture2D(tDiffuse, vUv + p * pixel).rgb;
+          // 只混合背景板上同一平面的投影，底座边缘和浅水保持清晰。
+          float same = 1.0 - step(0.003, abs(v.z + v.y * ground.y));
+          shadow += vec4(c, 1.0) * same * step(0.5, c.r);
+          glow += smoothstep(0.94, 1.25, c.r) * smoothstep(0.32, 0.66, c.r - c.b)
+                * smoothstep(0.22, 0.52, c.g) / (1.0 + dot(offset, offset) * 8.0);
+          return shade * (1.0 - smoothstep(0.05, 1.28, d2));
+        }
+        void main() {
+          float depth = texture2D(tDepth, vUv).r;
+          vec3 n = normalize(vec3(-slope(vec2(1, 0), depth), -slope(vec2(0, 1), depth), 1.0));
+          float ao = 0.0, glow = 0.0;
+          vec4 shadow = vec4(0.0);
+          // 成对的螺旋采样，近处照顾细缝，远处照顾屋檐和树冠。
+          vec2 dir = vec2(0.96, 0.28);
+          for (int i = 0; i < 6; i++) {
+            vec2 offset = dir * (0.072 + 0.018 * float(i * i));
+            ao += sampleLight(offset, depth, n, glow, shadow);
+            ao += sampleLight(-offset, depth, n, glow, shadow);
+            dir = mat2(0.362, 0.932, -0.932, 0.362) * dir;
+          }
+          vec4 base = texture2D(tDiffuse, vUv);
+          float groundDepth = ground.x + (vUv.y - 0.5) * metres / pixel.y * ground.y;
+          if (abs(groundDepth - depth * rangeZ) < 0.003 && base.r > 0.5) {
+            base.rgb = (shadow.rgb + 1.5 * base.rgb) / (shadow.a + 1.5);
+          }
+          vec2 border = min(vUv, 1.0 - vUv) * metres / pixel;
+          ao *= smoothstep(0.0, 0.55, min(border.x, border.y));
+          vec3 c = base.rgb * (1.0 - min(0.48, ao * 0.165) * vec3(1.0, 0.96, 0.85));
+          c += vec3(1.0, 0.52, 0.21) * (glow * 0.022);
+          // 收住过亮的灯心，保留暖色。可选的 AgX 和输出颜色空间仍由渲染器决定。
+          vec3 high = max(c - 0.88, vec3(0.0));
+          c -= high * high / (high + 0.24);
+          gl_FragColor = vec4(c, base.a);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    });
+    this.span = camera.right - camera.left;
+  }
+
+  setSize(width, height) {
+    this.uniforms.pixel.value.set(1 / width, 1 / height);
+    this.uniforms.metres.value = this.span / width;
+  }
+
+  render(renderer, writeBuffer, readBuffer) {
+    this.uniforms.tDepth.value = readBuffer.depthTexture;
+    super.render(renderer, writeBuffer, readBuffer);
+  }
+}

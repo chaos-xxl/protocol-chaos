@@ -13,6 +13,7 @@ import { hashString } from '../core/rng.js';
 import { VIEW, frame } from '../a/render.js';
 import { loadWorld } from '../web/load.js';
 import { addLife } from './life.js';
+import { ClayPass } from './light.js';
 import { makeSound } from './sound.js';
 
 const params = new URLSearchParams(location.search);
@@ -136,13 +137,13 @@ function toMeshes(scene) {
     g.setAttribute('uv', new THREE.BufferAttribute(UV, 2));
     if (isMountain) g.setAttribute('color', new THREE.BufferAttribute(C, 3));
     let m;
-    if (def.bg) m = new THREE.ShadowMaterial({ color: 0x3b3366, opacity: 0.2 });
+    if (def.bg) m = new THREE.ShadowMaterial({ color: 0x514364, opacity: 0.18 });
     else {
       m = new THREE.MeshStandardMaterial({ color: tex || isMask || isMountain ? 0xffffff : new THREE.Color(def.c), roughness: 0.9, metalness: 0 });
       if (tex) m.map = tex.tex;
       if (isMask) m.map = maskTexture(def, byId);
       if (isMountain) m.vertexColors = true;
-      if (def.emissive) { m.emissive = new THREE.Color(def.c); m.emissiveIntensity = 0.9; m.color = new THREE.Color(def.c).multiplyScalar(0.4); }
+      if (def.emissive) { m.emissive = new THREE.Color(def.c); m.emissiveIntensity = 1.08; m.color = new THREE.Color(def.c).multiplyScalar(0.4); }
       if (def.water) { m.transparent = true; m.opacity = def.opacity ?? (def.id === 'waterfall' ? 0.82 : 0.72); m.depthWrite = false; m.roughness = 0.25; }
       m.shadowSide = THREE.DoubleSide;
       if (isFoam) { m.transparent = true; m.depthWrite = false; }
@@ -178,20 +179,21 @@ renderer.toneMapping = params.get('tone') === 'agx' ? THREE.AgXToneMapping : THR
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(BG);
+scene.fog = new THREE.Fog(0xf3e7d9, 148, 236);
 const meshes = toMeshes(world);
 for (const m of meshes) scene.add(m);
 const target = new THREE.Vector3(...toThree(...F.target));
-const sun = new THREE.DirectionalLight(0xffcf9a, Number(params.get('sun') || 2.4));
+const sun = new THREE.DirectionalLight(0xffd9ac, Number(params.get('sun') || 2.65));
 sun.target.position.copy(target);
 sun.castShadow = true;
 sun.shadow.mapSize.set(4096, 4096);
 Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 140 });
-sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+sun.shadow.bias = -0.00035; sun.shadow.normalBias = 0.036; sun.shadow.radius = 4.5;
 scene.add(sun, sun.target);
-scene.add(new THREE.HemisphereLight(0xdfe8ff, 0xb59a80, Number(params.get('sky') || 1.9)));
+scene.add(new THREE.HemisphereLight(0xd7e5ff, 0xb9a2a0, Number(params.get('sky') || 1.65)));
 const lamps = [];
 for (const l of world.lights || []) {
-  const p = new THREE.PointLight(l.color, l.intensity * Number(params.get('lamps') || 2.2), l.distance, 1.6);
+  const p = new THREE.PointLight(l.color, l.intensity * Number(params.get('lamps') || 2.5), l.distance, 1.6);
   p.position.set(...toThree(...l.p));
   scene.add(p); lamps.push(p);
 }
@@ -212,11 +214,13 @@ place();
 const HD = params.get('px') !== '1';
 if (HD) { renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(W * PX, H * PX); }
 const dpr = renderer.getPixelRatio();
-const composer = HD ? new EffectComposer(renderer, new THREE.WebGLRenderTarget(W * PX * dpr, H * PX * dpr, { samples: 4, type: THREE.HalfFloatType })) : new EffectComposer(renderer);
+const composer = HD ? new EffectComposer(renderer, new THREE.WebGLRenderTarget(W * PX * dpr, H * PX * dpr, {
+  samples: 4, type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(W * PX * dpr, H * PX * dpr),
+})) : new EffectComposer(renderer);
 composer.setPixelRatio(dpr);
 composer.setSize(W * PX, H * PX);
 composer.addPass(HD ? new RenderPass(scene, camera) : new RenderPixelatedPass(PX, scene, camera, { normalEdgeStrength: 0.3, depthEdgeStrength: 0.4 }));
-composer.addPass(new OutputPass());
+composer.addPass(HD ? new ClayPass(camera, target, F) : new OutputPass());
 // 动态：?still=1 不动（截图、分享卡用），?t= 从某个时刻开始
 const update = addLife(scene, meshes, world, { hd: HD, lights: lamps });
 const tStart = Number(params.get('t') || 0);
