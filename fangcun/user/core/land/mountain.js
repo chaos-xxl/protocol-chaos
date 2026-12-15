@@ -113,9 +113,12 @@ export function buildMountain(world, plan, opts) {
       tops.push([x, y, z + h + 0.08]);
     });
     for (const [s, st] of [[lb, 0], [lt, 1]]) b.object(() => b.at(s[0], s[1], zAt(s[0], s[1]) - 0.02, { rot: ang + 90 }, () => {
-      b.box(-1.0, -0.8, 0, 1.0, 0.8, 2.6, st ? 'chalet_wood' : 'white');
-      b.box(-1.15, -0.95, 2.6, 1.15, 0.95, 2.75, 'roof_grey');
-      b.box(-0.5, -0.82, 0.1, 0.5, -0.8, 1.9, 'glass_warm');
+      const wall = st ? 'chalet_wood' : 'white';
+      b.box(-1.0, -0.8, 0, 1.0, 0.8, 2.23, wall);
+      b.at(0, 0, 2.23, () => b.gableRoof(2.3, 1.9, 0.52, 'roof_grey', { end: wall }));
+      b.at(0, -0.8, 0.1, () => L.entryDoor(b, 1, 1.8));
+      b.at(0, 0.8, 0.85, 180, () => L.window(b, 0, 0, 1.1, 0.91, st));
+      for (const s of [-1, 1]) b.at(s, 0, 0.85, s * 90, () => L.window(b, 0, 0, 0.83, 0.91, !st));
     }));
     b.object(() => {
       for (const s of [-1, 1]) for (let k = 0; k + 1 < tops.length; k++) {

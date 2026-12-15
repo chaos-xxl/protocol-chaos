@@ -215,13 +215,18 @@ export function aFrame(b) {
 
 /** 一扇窗：玻璃（亮或不亮）、白框、窗台、窗楣。(cx, cz) 是窗洞底边中点。 */
 export function window(b, cx, cz, w, h, lit, { frame = 'frame_white', sill = 'stone_trim' } = {}) {
-  const x0 = cx - w / 2, x1 = cx + w / 2;
-  b.box(x0, -0.03, cz, x1, 0.01, cz + h, lit ? 'glass_warm' : 'glass');
-  b.box(x0 - 0.06, -0.06, cz + h, x1 + 0.06, 0.01, cz + h + 0.08, frame);
-  b.box(x0 - 0.06, -0.06, cz - 0.02, x0 + 0.02, 0.01, cz + h, frame);
-  b.box(x1 - 0.02, -0.06, cz - 0.02, x1 + 0.06, 0.01, cz + h, frame);
-  b.box(cx - 0.03, -0.05, cz, cx + 0.03, 0.0, cz + h, frame);
-  b.box(x0 - 0.1, -0.14, cz - 0.08, x1 + 0.1, 0.01, cz, sill);
+  // 窗套贴在原墙外，台面仍到原来的外沿，给花箱留位。
+  b.at(cx, -0.045, cz - 0.04, () => b.facade(w + 0.12, 0.11, h + 0.12, frame, {
+    bays: 1, back: false, trim: frame, glass: lit ? 'glass_warm' : 'glass',
+  }));
+  b.box(cx - w / 2 - 0.1, -0.14, cz - 0.08, cx + w / 2 + 0.1, 0.01, cz, sill);
+}
+
+/** 贴在外墙上的门，顶上留一扇气窗，门槛和把手不伸进房间。 */
+export function entryDoor(b, w, h, frame = 'frame_dark', glass = 'glass_warm') {
+  b.at(0, -0.048, 0, () => b.facade(w, 0.1, h, frame, { bays: 1, panes: 2, back: false, trim: frame, glass }));
+  b.box(-w * 0.46, -0.105, 0.06, w * 0.46, -0.07, h * 0.17, frame);
+  for (const s of [-1, 1]) b.box(w * 0.095 * s - 0.018, -0.119, h * 0.4, w * 0.095 * s + 0.018, -0.072, h * 0.59, 'gold');
 }
 
 export function flowerBox(b, cx, cz, w, rand) {

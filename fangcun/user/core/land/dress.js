@@ -66,13 +66,16 @@ export function cottage(b, ctx, region, slot, { roof = 'roof_red', wall = 'cream
     b.object(() => {
       // 推拉门、外墙上的一扇窗、屋顶、烟囱
       for (const [a, c] of [[x0 + 0.12, x0 + 1.2], [x1 - 1.2, x1 - 0.12]]) {
-        b.box(a, y0 + 0.02, T + 0.12, c, y0 + 0.1, zc - 0.12, 'frame_dark');
-        b.box(a + 0.08, y0, T + 0.22, c - 0.08, y0 + 0.02, zc - 0.22, 'glass_warm');
+        b.at((a + c) / 2, y0 + 0.05, T + 0.12, () => b.facade(c - a, 0.1, zc - T - 0.24, 'frame_dark',
+          { bays: 1, back: false, trim: 'wood_dark', glass: 'glass_warm' }));
       }
-      b.box(x1, y0 + 1.6, T + 0.9, x1 + 0.04, y0 + 3.0, T + 1.9, 'glass_warm');
-      b.box(x1, y0 + 1.55, T + 0.85, x1 + 0.08, y0 + 3.05, T + 0.92, 'white');
+      for (const side of [-1, 1]) b.at(side > 0 ? x1 : x0, y0 + 2.3, T + 0.9, side * 90, () => L.window(b, 0, 0, 1.3, 1, side > 0, { frame: wall }));
+      b.at(slot.x, y1, T + 0.84, 180, () => {
+        for (const s of [-1, 1]) L.window(b, s * w * 0.23, 0, 1.14, 1.02, s < 0, { frame: wall, sill: 'wood_dark' });
+      });
       b.box(x0 - 0.06, y0 - 0.06, zc - 0.05, x1 + 0.06, y1 + 0.06, zc + 0.12, wall);
-      b.gable(x0 - 0.15, y0 - 0.15, x1 + 0.15, y1 + 0.15, zc + 0.12, 1.45, roof, { ridge: 'x', over: 0.3, end: wall });
+      const drop = 0.6 * 1.45 / (d + 0.3);
+      b.at(slot.x, slot.y, zc + 0.12 - drop, () => b.gableRoof(w + 0.9, d + 0.9, 1.45 + drop, roof, { ridge: 'x', end: wall }));
       if (chimney) { b.box(x0 + 1.2, y1 - 1.5, zc + 0.6, x0 + 1.75, y1 - 0.95, zc + 2.1, 'brick'); b.box(x0 + 1.12, y1 - 1.58, zc + 2.1, x0 + 1.83, y1 - 0.87, zc + 2.2, 'stone_trim'); }
     });
     if (porch) b.object(() => {

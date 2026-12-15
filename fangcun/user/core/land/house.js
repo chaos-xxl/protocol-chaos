@@ -219,20 +219,32 @@ export function buildHouse(world, plan, opts) {
     // 右墙：外面一面，几扇窗，藤爬上去
     const top = zc(floors - 1) + 0.32;
     b.box(hx1, hy0, zf0 - 0.12, hx1 + 0.14, hy1, top, 'cream');
-    for (let f = 0; f < floors; f++) for (const yy of [hy0 + 1.3, hy0 + 3.3]) { b.box(hx1 + 0.12, yy - 0.5, zf0 + f * FH + 0.8, hx1 + 0.16, yy + 0.5, zf0 + f * FH + 1.9, 'glass_warm'); b.box(hx1 + 0.12, yy - 0.6, zf0 + f * FH + 0.72, hx1 + 0.2, yy + 0.6, zf0 + f * FH + 0.8, 'white'); }
     b.box(hx0 - 0.14, hy0, zf0 - 0.12, hx0, hy1, top, 'cream');
-    // 背面和左墙（转过来才看得见）：背面一整面外墙，每层一排窗；左墙每层两扇窗
     b.box(hx0 - 0.14, hy1, zf0 - 0.12, hx1 + 0.14, hy1 + 0.14, top, 'cream');
-    const nBack = Math.max(2, Math.round((hx1 - hx0) / 2.8));
+    const w = hx1 - hx0, d = hy1 - hy0, cx = (hx0 + hx1) / 2, cy = (hy0 + hy1) / 2;
+    const nBack = Math.max(2, Math.round(w / 2.8));
     for (let f = 0; f < floors; f++) {
-      for (let k = 0; k < nBack; k++) { const xx = hx0 + ((k + 0.5) * (hx1 - hx0)) / nBack; b.box(xx - 0.5, hy1 + 0.12, zf0 + f * FH + 0.8, xx + 0.5, hy1 + 0.16, zf0 + f * FH + 1.9, (k + f) % 3 ? 'glass' : 'glass_warm'); b.box(xx - 0.6, hy1 + 0.12, zf0 + f * FH + 0.72, xx + 0.6, hy1 + 0.2, zf0 + f * FH + 0.8, 'white'); }
-      for (const yy of [hy0 + 1.3, hy0 + 3.3]) { b.box(hx0 - 0.16, yy - 0.5, zf0 + f * FH + 0.8, hx0 - 0.12, yy + 0.5, zf0 + f * FH + 1.9, 'glass'); b.box(hx0 - 0.2, yy - 0.6, zf0 + f * FH + 0.72, hx0 - 0.12, yy + 0.6, zf0 + f * FH + 0.8, 'white'); }
+      const z = zf0 + f * FH + 0.8;
+      for (const s of [-1, 1]) for (const yy of [hy0 + 1.3, hy0 + 3.3]) {
+        b.at(s > 0 ? hx1 + 0.14 : hx0 - 0.14, yy, z, s * 90, () => L.window(b, 0, 0, 1, 1.1, s > 0));
+      }
+      for (let k = 0; k < nBack; k++) {
+        b.at(hx0 + (k + 0.5) * w / nBack, hy1 + 0.14, z, 180, () => {
+          L.window(b, 0, 0, 1, 1.1, (k + f) % 3 === 0);
+          if (f > 0 && k % 2 === 0) b.at(0, -0.18, -0.12, () => b.balcony(1.36, 0.36, 0.53, 'stone_trim', { rail: 'wood_dark', posts: 5 }));
+        });
+      }
     }
-    b.gable(hx0 - 0.3, hy0 - 0.25, hx1 + 0.3, hy1 + 0.3, top, 1.9, 'roof_red', { ridge: 'x', over: 0.28, end: 'cream' });
+    // 保持原来檐口的外沿、檐高和屋脊高度。
+    const drop = 0.56 * 1.9 / (d + 0.55);
+    b.at(cx, cy + 0.025, top - drop, () => b.gableRoof(w + 1.16, d + 1.11, 1.9 + drop, 'roof_red', { ridge: 'x', end: 'cream' }));
+    for (const s of [-1, 1]) b.at(s > 0 ? hx1 + 0.44 : hx0 - 0.44, cy, top + 0.38, s * 90, () => {
+      b.at(0, -0.048, 0, () => b.facade(0.92, 0.096, 0.62, 'cream', { bays: 1, back: false, trim: 'wood_dark', transom: false }));
+    });
     b.box(hx1 - 1.8, hy0 + 2.6, top + 0.6, hx1 - 1.2, hy0 + 3.2, top + 2.4, 'brick');
     b.box(hx1 - 1.88, hy0 + 2.52, top + 2.4, hx1 - 1.12, hy0 + 3.28, top + 2.5, 'stone_trim');
     // 门口两级台阶
-    b.box((hx0 + hx1) / 2 - 1.6, hy0 - 0.9, T, (hx0 + hx1) / 2 - 0.4, hy0 - 0.5, zf0 - 0.24, 'stp_steps');
+    b.at(cx - 1, hy0 - 0.7, T, () => b.stairs(1.2, 0.4, zf0 - 0.24 - T, 'stp_steps', { levels: 2 }));
   });
   b.object(() => vineRow(b, hx1 + 0.2, hy0 + 0.2, hx1 + 0.2, hy1 - 0.2, zc(floors - 1) + 0.3, rand, { out: [1, 0], every: 0.5, min: 0.8, max: 2.6 }));
   b.actor('smoke', { at: [hx1 - 1.5, hy0 + 2.9, zc(floors - 1) + 0.32 + 2.8], count: 12 });

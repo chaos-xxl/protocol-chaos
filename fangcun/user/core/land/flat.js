@@ -124,19 +124,33 @@ export function buildFlat(world, plan, opts) {
       else { b.box(bx0, by1 - 0.1, z0, bx1, by1, z1, 'wall_side'); b.box(bx1 - 0.14, by0, z0, bx1, by1, z1, 'wall_side'); b.box(bx0, by0, z0, bx0 + 0.14, by1, z1, 'wall_side'); }
       b.box(bx0 - 0.06, by0 - 0.06, z1 - 0.12, bx1 + 0.06, by1 + 0.06, z1 + 0.04, 'stone_trim');
     }
-    b.box(bx0 - 0.04, by0 - 0.04, top, bx1 + 0.04, by0 + 0.16, top + 0.6, 'stone_trim');
-    b.box(bx1 - 0.16, by0, top, bx1 + 0.04, by1, top + 0.6, 'stone_trim');
+    // 四边的女儿墙同高，压顶另用一圈更浅的石头。
+    for (const [x0, y0, x1, y1] of [
+      [bx0 - 0.04, by0 - 0.04, bx1 + 0.04, by0 + 0.16], [bx0 - 0.04, by1 - 0.16, bx1 + 0.04, by1 + 0.04],
+      [bx0 - 0.04, by0 + 0.16, bx0 + 0.16, by1 - 0.16], [bx1 - 0.16, by0 + 0.16, bx1 + 0.04, by1 - 0.16],
+    ]) {
+      b.box(x0, y0, top, x1, y1, top + 0.51, 'stone_trim');
+      b.box(x0, y0, top + 0.51, x1, y1, top + 0.6, 'cream');
+    }
     b.box(bx0, by0, top, bx1, by1, top + 0.05, 'membrane');
   });
+  const doorX = (bx0 + bx1) / 2 - 1.4;
   // 别的层：一排窗、两个小阳台、空调外机；首层是门洞和两扇亮着的窗
   for (let f = 0; f < floorsN; f++) {
-    if (isOpen(f)) continue;
+    if (isOpen(f)) {
+      for (const yy of [by0 + 1.4, by0 + 3.4]) b.at(bx1, yy, zb + f * FH + 0.6, 90, () => L.window(b, 0, 0, 0.8, 1.1, false));
+      continue;
+    }
     const z0 = zb + f * FH, nw = Math.round(BW / 2.1);
     for (let c = 0; c < nw; c++) {
       const x = bx0 + (c + 0.5) * (BW / nw), lit = rand() < 0.45;
       b.object(() => b.at(x, by0, z0 + 0.6, () => {
+        if (f === 0 && Math.abs(x - doorX) < 1.05) return;
         L.window(b, 0, 0, 0.9, 1.1, lit, { frame: 'white', sill: 'stone_trim' });
-        if (f > 0 && c % 2 === 0) { b.box(-0.8, -0.7, -0.1, 0.8, 0, 0, 'stone_trim'); railing(b, -0.75, -0.65, 0.75, -0.65, 0, { h: 0.55, every: 0.3, mat: 'metal_dark' }); L.potted(b, 'flower', 0.9, rand); }
+        if (f > 0 && c % 2 === 0) {
+          b.at(0, -0.35, -0.1, () => b.balcony(1.6, 0.7, 0.65, 'stone_trim', { posts: 6, slabHeight: 0.1 }));
+          L.potted(b, 'flower', 0.9, rand);
+        }
         if (f > 0 && c % 2 === 1 && rand() < 0.6) b.at(0.75, -0.02, 0.1, { scale: 0.8 }, () => L.acUnit(b));
         if (f > 0 && c === 3 && rand() < 0.7) for (let k = 0; k < 3; k++) b.box(-0.5 + k * 0.32, -0.72, 0.65, -0.3 + k * 0.32, -0.7, 1.05, ['toy_blue', 'white', 'flower_pink'][k]);
       }));
@@ -150,7 +164,10 @@ export function buildFlat(world, plan, opts) {
     for (let c = 0; c < nw; c++) b.object(() => b.at(bx0 + (c + 0.5) * (BW / nw), by1, z0 + 0.6, { rot: 180 }, () => L.window(b, 0, 0, 0.9, 1.1, rbk() < 0.4, { frame: 'white', sill: 'stone_trim' })));
     for (const yy of [by0 + 1.4, by0 + 3.4]) b.object(() => b.at(bx0, yy, z0 + 0.6, { rot: -90 }, () => L.window(b, 0, 0, 0.8, 1.1, rbk() < 0.4, { frame: 'white', sill: 'stone_trim' })));
   }
-  b.object(() => { b.box((bx0 + bx1) / 2 - 1.9, by0 - 0.04, zb, (bx0 + bx1) / 2 - 0.9, by0 + 0.02, zb + 2.0, 'frame_dark'); b.box((bx0 + bx1) / 2 - 1.8, by0 - 0.05, zb + 0.05, (bx0 + bx1) / 2 - 1.0, by0 - 0.04, zb + 1.9, 'glass_warm'); });
+  b.object(() => b.at(doorX, by0, zb, () => {
+    L.entryDoor(b, 1, 2);
+    b.at(0, -0.28, 2.02, () => b.hipRoof(1.72, 0.56, 0.21, 'teal', { trim: 'stone_trim' }));
+  }));
   b.object(() => b.at(bx1 - 0.1, by0 + 0.3, zb, { rot: 90 }, () => L.downpipe(b, floorsN * FH)));
   // 楼顶：水箱、晾衣绳、几盆花
   b.object(() => { b.at(bx0 + 1.6, by1 - 1.4, top + 0.05, () => L.waterTank(b)); for (let k = 0; k < 4; k++) b.box(bx0 + 3.4 + k * 0.45, by0 + 1.6, top + 0.9, bx0 + 3.75 + k * 0.45, by0 + 1.64, top + 1.35, ['white', 'toy_yellow', 'bedding_blue', 'white'][k]); b.box(bx0 + 3.2, by0 + 1.6, top + 1.34, bx0 + 5.4, by0 + 1.62, top + 1.36, 'metal_dark'); for (const x of [bx1 - 1.0, bx1 - 1.8]) b.at(x, by0 + 0.6, top + 0.05, () => L.potted(b, 'monstera', 1.2, rand)); });

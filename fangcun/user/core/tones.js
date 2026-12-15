@@ -15,18 +15,16 @@ const hasItem = (part, kind) => !!part?.items?.some((it) => it.kind === kind);
 /** 横向一排带框的窗。face 'front' 在 y = at 的朝 -y 立面上沿 x 排；'side' 在 x = at 的朝 +x 立面上沿 y 排；
  *  'back' 朝 +y、'left' 朝 -x（世界能转以后，背面和左面也要有窗）。 */
 function ribbon(b, rand, face, at, a0, a1, z, h, litP) {
-  const n = Math.max(1, Math.round((a1 - a0) / 0.95)), step = (a1 - a0) / n;
-  const put = (p0, p1, q0, q1, z0, z1, m) => face === 'front' ? b.box(p0, at + q0, z0, p1, at + q1, z1, m)
-    : face === 'side' ? b.box(at - q1, p0, z0, at - q0, p1, z1, m)
-    : face === 'back' ? b.box(p0, at - q1, z0, p1, at - q0, z1, m)
-    : b.box(at + q0, p0, z0, at + q1, p1, z1, m);
-  put(a0 - 0.05, a1 + 0.05, -0.07, 0.01, z - 0.08, z, 'frame_white');
-  put(a0 - 0.05, a1 + 0.05, -0.07, 0.01, z + h, z + h + 0.06, 'frame_white');
-  for (let i = 0; i < n; i++) {
-    const p = a0 + i * step;
-    put(p + 0.04, p + step - 0.04, -0.04, 0.01, z, z + h, rand() < litP ? 'glass_warm' : 'glass');
-    if (i) put(p - 0.035, p + 0.035, -0.06, 0.01, z, z + h, 'frame_white');
-  }
+  const n = Math.max(1, Math.round((a1 - a0) / 0.95)), center = (a0 + a1) / 2;
+  const alongX = face === 'front' || face === 'back';
+  const rot = { front: 0, side: 90, back: 180, left: -90 }[face];
+  // 先按原来的世界坐标顺序选亮窗，转到背面时再反向取。
+  const panes = Array.from({ length: n }, () => rand() < litP ? 'glass_warm' : 'glass');
+  b.at(alongX ? center : at, alongX ? at : center, z - 0.08, rot, () => {
+    b.at(0, -0.03, 0, () => b.facade(a1 - a0 + 0.1, 0.08, h + 0.14, 'office_band', {
+      bays: n, panes: 1, back: false, glass: i => panes[rot === 180 || rot === -90 ? n - 1 - i : i],
+    }));
+  });
 }
 
 export function office(b, ctx, part, x0, y0, w, d, opts = {}) {
@@ -43,8 +41,10 @@ export function office(b, ctx, part, x0, y0, w, d, opts = {}) {
       b.box(a + 0.04, y0 + ins - 0.04, z0 + 0.1, c - 0.04, y0 + ins + 0.01, z0 + gh - 0.3, i % 4 === 1 ? 'glass' : 'glass_warm');
       if (i) b.box(a - 0.04, y0 + ins - 0.06, z0, a + 0.04, y0 + ins, z0 + gh - 0.25, 'frame_dark');
     }
-    b.box(doorX - 0.65, y0 + ins - 0.1, z0, doorX + 0.65, y0 + ins - 0.03, z0 + 1.95, 'frame_dark');
-    b.box(doorX - 0.55, y0 + ins - 0.11, z0 + 0.05, doorX + 0.55, y0 + ins - 0.1, z0 + 1.85, 'glass_warm');
+    b.at(doorX, y0 + ins - 0.04, z0, () => L.entryDoor(b, 1.3, Math.min(1.95, gh - 0.08)));
+    b.at(cx, y1 - ins, z0 + 0.34, 180, () => {
+      b.at(0, -0.06, 0, () => b.facade(w - ins * 2 - 0.4, 0.12, gh - 0.6, 'office_band', { bays: n, panes: 1, back: false }));
+    });
     for (const xx of [x0 + 0.9, x1 - 0.9]) b.cyl(xx, y0 + 0.24, z0, 0.17, gh, 'office_band', { sides: 12 });
     // 上面的楼，每层一圈楼板线
     b.box(x0, y0, z0 + gh, x1, y1, z0 + hgt, 'office');
@@ -81,7 +81,8 @@ export function office(b, ctx, part, x0, y0, w, d, opts = {}) {
     b.box(x0 + 0.2, y0 + 0.2, zr, x1 - 0.2, y1 - 0.2, zr + 0.05, 'membrane');
     const sx = cx + w * 0.22, sy = cy + d * 0.2;
     b.box(sx - 0.85, sy - 0.75, zr, sx + 0.85, sy + 0.75, zr + 1.2, 'office_cap');
-    b.box(sx - 0.92, sy - 0.82, zr + 1.2, sx + 0.92, sy + 0.82, zr + 1.32, 'office_band');
+    b.at(sx, sy, zr + 1.2, () => b.hipRoof(1.84, 1.64, 0.12, 'metal_light', { trim: 'office_band' }));
+    for (const x of [x0, x1]) b.box(x - 0.045, y0 - 0.025, zr + 0.43, x + 0.045, y1 + 0.025, zr + 0.49, 'frame_white');
     b.box(sx - 0.35, sy - 0.78, zr + 0.05, sx + 0.35, sy - 0.75, zr + 1.0, 'frame_dark');
   });
   b.object(() => b.at(cx - w * 0.18, cy + d * 0.18, z0 + hgt + 0.05, () => { b.box(-0.55, -0.55, 0, 0.55, 0.55, 0.6, 'ac'); b.cyl(0, 0, 0.6, 0.4, 0.06, 'frame_dark', { sides: 12 }); }));
@@ -158,6 +159,11 @@ export function studio(b, ctx, part, x0, y0, w, d, opts = {}) {
       b.object(() => b.at(x0, y0 + ((c + 0.5) * d) / 3, zf, { rot: -90 }, () => L.window(b, 0, 0, 0.82, winH, rbk() < 0.4)));
     }
   }
+  // 背街面的工作室后门和高窗。
+  b.at(cx, y1, z0, 180, () => {
+    L.entryDoor(b, 1.04, Math.min(gh - 0.15, 1.95), 'wood_dark', 'glass');
+    for (const s of [-1, 1]) L.window(b, s * w * 0.29, 0.68, w * 0.17, Math.min(gh - 0.96, 0.97), false);
+  });
   // 屋顶花园
   const zr = z0 + hgt + 0.15;
   b.object(() => {
@@ -209,7 +215,12 @@ export function shop(b, ctx, part, x0, y0, w, d, opts = {}) {
   b.object(() => {
     b.box(x0, y0, z0 + gh, x1, y1, z0 + hgt, 'pink');
     b.box(x0 - 0.05, y0 - 0.05, z0 + gh - 0.02, x1 + 0.05, y1 + 0.05, z0 + gh + 0.1, 'cream');
-    b.gable(x0, y0, x1, y1, z0 + hgt, 1.15, 'roof_red', { ridge: 'x', over: 0.22, end: 'pink' });
+    const drop = 0.44 * 1.15 / d;
+    b.at(cx, cy, z0 + hgt - drop, () => b.gableRoof(w + 0.44, d + 0.44, 1.15 + drop, 'roof_red', { ridge: 'x', end: 'pink', trim: 'cream' }));
+    b.at(cx, y1, z0, 180, () => {
+      L.entryDoor(b, 1.02, gh - 0.18, 'shop_green', 'glass');
+      for (const s of [-1, 1]) L.window(b, s * w * 0.29, 0.73, 0.72, 0.81, s > 0, { frame: 'white', sill: 'cream' });
+    });
     b.box(cx + w * 0.25 - 0.22, cy + d * 0.2 - 0.22, z0 + hgt + 0.2, cx + w * 0.25 + 0.22, cy + d * 0.2 + 0.22, z0 + hgt + 1.5, 'brick');
     b.box(cx + w * 0.25 - 0.28, cy + d * 0.2 - 0.28, z0 + hgt + 1.5, cx + w * 0.25 + 0.28, cy + d * 0.2 + 0.28, z0 + hgt + 1.58, 'stone_trim');
   });
