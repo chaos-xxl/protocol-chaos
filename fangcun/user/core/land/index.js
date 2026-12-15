@@ -1,6 +1,6 @@
 // 千人千面（61 号）：件数最多的那件大事定这是一个什么样的地方（地形），另外两件按调性改这个地方的某一部分。
 //   街角 → 山城（place/index.js，第 3 轮的那种）   海边 → 海岛   雪山 → 大雪山   草地 → 田园
-//   室内房间 → 大屋（家里有孩子或狗）或城里的一套（没有）   运动场 → 环湖   森林 → 暂时也是山城（林谷还没做）
+//   室内房间 → 大屋（家里有孩子或狗）或城里的一套（没有）   运动场 → 环湖   森林 → 林谷
 //   街角最大、另一件是海边 → 港口小镇
 // 和最大那件同调性的大事并进它；另外两件调性相同时也并在一起。
 import { buildPlace } from '../place/index.js';
@@ -12,11 +12,12 @@ import { buildFarm } from './farm.js';
 import { buildHouse, isFamily } from './house.js';
 import { buildFlat } from './flat.js';
 import { buildHarbor } from './harbor.js';
+import { buildForest } from './forest.js';
 
-export const LANDFORM = { street: 'town', beach: 'island', snow_mountain: 'mountain', meadow: 'farm', room: 'house', track: 'lake', forest: 'town' };
-const FORM_WORD = { town: '山城', island: '海岛', mountain: '大雪山', farm: '田园', house: '大屋', flat: '城里的一套', lake: '环湖', harbor: '港口小镇' };
+export const LANDFORM = { street: 'town', beach: 'island', snow_mountain: 'mountain', meadow: 'farm', room: 'house', track: 'lake', forest: 'forest' };
+const FORM_WORD = { town: '山城', island: '海岛', mountain: '大雪山', farm: '田园', house: '大屋', flat: '城里的一套', lake: '环湖', harbor: '港口小镇', forest: '林谷' };
 const TONE_WORD = { street: '街角', room: '室内房间', snow_mountain: '雪山', beach: '海边', forest: '森林', meadow: '草地', track: '运动场' };
-const BUILDERS = { island: buildIsland, lake: buildLake, mountain: buildMountain, farm: buildFarm, house: buildHouse, flat: buildFlat, harbor: buildHarbor };
+const BUILDERS = { island: buildIsland, lake: buildLake, mountain: buildMountain, farm: buildFarm, house: buildHouse, flat: buildFlat, harbor: buildHarbor, forest: buildForest };
 
 const merge = (a, r) => ({ ...a, parts: [...(a.parts || []), ...(r.parts || [])], count: (a.count || 0) + (r.count || 0), merged: [...(a.merged || [a]), r] });
 

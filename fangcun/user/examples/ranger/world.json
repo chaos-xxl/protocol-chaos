@@ -1,0 +1,177 @@
+{
+ "version": 1,
+ "source": {
+  "fictional": true,
+  "from": "matters.json",
+  "derived": true,
+  "note": "阿栎，走同一条林线的第九年"
+ },
+ "layout": "place",
+ "regions": [
+  {
+   "key": "m001",
+   "title": "西坡巡护和四季自然笔记",
+   "eventIds": [
+    "m001"
+   ],
+   "tone": "forest",
+   "count": 49,
+   "parts": [
+    {
+     "key": "m002",
+     "title": "榛子沟步道和溪道改线",
+     "eventIds": [
+      "m002"
+     ],
+     "count": 17,
+     "items": [
+      {
+       "kind": "landmark",
+       "name": "mist_watchtower",
+       "category": "tower",
+       "color": "wood_dark"
+      },
+      {
+       "kind": "bike"
+      }
+     ]
+    },
+    {
+     "key": "m020",
+     "title": "西坡十二个月的声音和图册",
+     "eventIds": [
+      "m020"
+     ],
+     "count": 16,
+     "items": [
+      {
+       "kind": "mushrooms"
+      },
+      {
+       "kind": "camera"
+      },
+      {
+       "kind": "tripod"
+      }
+     ]
+    },
+    {
+     "key": "m036",
+     "title": "林间过夜和小径自然课",
+     "eventIds": [
+      "m036"
+     ],
+     "count": 15,
+     "items": [
+      {
+       "kind": "tent"
+      },
+      {
+       "kind": "picnic"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "m051",
+   "title": "邮站后的小院和两个人的家",
+   "eventIds": [
+    "m051"
+   ],
+   "tone": "room",
+   "count": 21,
+   "parts": [
+    {
+     "key": "m052",
+     "title": "南窗边两张桌子的工作角",
+     "eventIds": [
+      "m052"
+     ],
+     "count": 8,
+     "items": [
+      {
+       "kind": "drawing_desk"
+      },
+      {
+       "kind": "bookshelf"
+      },
+      {
+       "kind": "laptop"
+      },
+      {
+       "kind": "curtains"
+      }
+     ]
+    },
+    {
+     "key": "m060",
+     "title": "黄狗饭团的日常照顾",
+     "eventIds": [
+      "m060"
+     ],
+     "count": 7,
+     "items": [
+      {
+       "kind": "dog"
+      }
+     ]
+    },
+    {
+     "key": "m067",
+     "title": "在照溪镇攒一套带院子的房",
+     "eventIds": [
+      "m067"
+     ],
+     "count": 5,
+     "items": []
+    }
+   ]
+  },
+  {
+   "key": "m072",
+   "title": "河滩菜地和家里的花圃",
+   "eventIds": [
+    "m072"
+   ],
+   "tone": "meadow",
+   "count": 16,
+   "parts": [
+    {
+     "key": "m073",
+     "title": "本地豆子的两畦留种试验",
+     "eventIds": [
+      "m073"
+     ],
+     "count": 6,
+     "items": [
+      {
+       "kind": "vegetable_bed"
+      }
+     ]
+    },
+    {
+     "key": "m079",
+     "title": "母亲留在窗边的三盘花苗",
+     "eventIds": [
+      "m079"
+     ],
+     "count": 5,
+     "items": []
+    },
+    {
+     "key": "m084",
+     "title": "父亲膝盖不好以后的浇水安排",
+     "eventIds": [
+      "m084"
+     ],
+     "count": 4,
+     "items": []
+    }
+   ]
+  }
+ ],
+ "ground": {
+  "count": 29
+ }
+}

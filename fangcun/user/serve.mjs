@@ -18,8 +18,8 @@ const roots = [
 ];
 const types = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.md': 'text/plain; charset=utf-8' };
 const port = Number(process.argv[2] || 5176);
-// 刚克隆下来、本机没有私人世界时，/b/ 打不开，直接给出 examples/ 里七个虚构的人
-const people = ['runner', 'cafe', 'skier', 'gardener', 'diver', 'newmom', 'illustrator'];
+// 刚克隆下来、本机没有私人世界时，/b/ 打不开，直接给出 examples/ 里八个虚构的人
+const people = ['runner', 'cafe', 'skier', 'gardener', 'diver', 'newmom', 'illustrator', 'ranger'];
 const mine = fs.existsSync(path.join(roots[1][1], 'world.json'));
 
 http.createServer((req, res) => {
