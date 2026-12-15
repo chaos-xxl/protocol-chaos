@@ -67,7 +67,7 @@ export function buildItemPreview(mod, { footprint = null, ground = 'paving', sca
   for (const v of [box.min, box.max]) for (let i = 0; i < 3; i++) v[i] /= scale;
   const occ = { min: [...b.min], max: [...b.max] };
   b.object(() => b.box(-30, -30, -0.4, 30, 30, -0.3, 'bg'));
-  return { scene: b.finish(), occluders: occ, bounds: box, triangles, footprint: [fw, fd] };
+  return { scene: b.finish(), occluders: occ, bounds: box, firstTriangle: start / 9, triangles, footprint: [fw, fd] };
 }
 
 export { MATERIALS, L as library };

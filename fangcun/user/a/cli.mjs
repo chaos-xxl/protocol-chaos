@@ -66,6 +66,49 @@ async function renderWorld() {
   for (const l of report.lines) console.log(' ', l);
 }
 
+// 在实际大小的图上数相邻像素间的材质分界。地台、背景、背面和埋进墙里的细节都不算。
+function rateItem(pv, height, ids, width) {
+  const { firstTriangle: start, triangles, scene: { mat }, bounds: { min, max }, footprint: [w, d] } = pv;
+  const visible = t => t >= start && t < start + triangles;
+  let pixels = 0, pairs = 0, edges = 0;
+  function compare(a, b) {
+    if (!visible(b)) return;
+    pairs++;
+    if (mat[a] !== mat[b]) edges++;
+  }
+  for (let i = 0; i < ids.length; i++) {
+    if (!visible(ids[i])) continue;
+    pixels++;
+    if (i % width) compare(ids[i], ids[i - 1]);
+    compare(ids[i], ids[i - width]);
+  }
+  const density = edges / Math.max(1, pairs);
+  const hints = [];
+  const budget = triangles <= 20000 ? 25 : 0;
+  if (!budget) hints.push('超过 20000 个三角形。小球改用 8 × 5 段，合并重复的窗格和栏杆。');
+  const x = Math.max(0, -w / 2 - min[0], max[0] - w / 2), y = Math.max(0, -d / 2 - min[1], max[1] - d / 2);
+  if (Math.max(x, y) > 1e-5) hints.push(`超出占地 [${w}, ${d}]，x 多 ${x.toFixed(3)} 米，y 多 ${y.toFixed(3)} 米。收短外檐或把边角移向中心。`);
+  if (min[2] < -1e-5) hints.push(`沉入地面 ${(-min[2]).toFixed(3)} 米。把底部抬到 z = 0。`);
+  if (min[2] > 0.05) hints.push(`悬空 ${min[2].toFixed(2)} 米。补上基座或下移到地面。`);
+  const fit = Math.max(x, y, -min[2]) > 1e-5 || min[2] > 0.05 ? 0 : 25;
+  const declared = Number.isFinite(height) && height > 0;
+  const tall = declared && Math.abs(max[2] / height - 1) <= 0.100001 ? 25 : 0;
+  if (!declared) hints.push('请给 meta.height 填上目标高度，单位为米。');
+  else if (!tall) hints.push(`比目标 ${height} 米${max[2] > height ? '高' : '矮'}了 ${Math.abs(max[2] - height).toFixed(2)} 米。调整主体和屋顶的高度，把尖顶也算进去。`);
+  let detail = 25;
+  if (pixels < 24 || density < 0.04) {
+    detail = pixels < 24 || !edges ? 0 : 12;
+    hints.push('实际大小下细节太少。突出主轮廓，加一圈对比色檐口、分层台基或一组大窗，宽度至少留 2 像素。');
+  } else if (density > 0.36) {
+    detail = 12;
+    hints.push('实际大小下分界太密。把相邻细窗并成一扇，减少横栏和细条纹。');
+  }
+  console.log(`三角形 ${triangles}，占地 [${w}, ${d}]，可见 ${pixels} 像素，材质分界 ${(100 * density).toFixed(1)}%`);
+  console.log(`实际范围 x ${min[0].toFixed(2)}…${max[0].toFixed(2)}，y ${min[1].toFixed(2)}…${max[1].toFixed(2)}，z ${min[2].toFixed(2)}…${max[2].toFixed(2)}`);
+  console.log(`评分 ${budget + fit + tall + detail}/100（三角形 ${budget}，边界 ${fit}，高度 ${tall}，细节密度 ${detail}，各项满分 25）`);
+  for (const hint of hints) console.log('  -', hint);
+}
+
 async function renderItem(file) {
   const r = await loadItem(file);
   if (r.problems.length) { console.log('没通过检查：'); for (const p of r.problems) console.log('  -', p); process.exitCode = 1; return; }
@@ -73,21 +116,20 @@ async function renderItem(file) {
   const out = opt('out', file.replace(/\.js$/, ''));
   let pv;
   const scale = +opt('scale', meta.previewScale || 1);
+  if (!(scale > 0 && Number.isFinite(scale))) { console.log('请用正数指定 --scale'); process.exitCode = 1; return; }
   try { pv = buildItemPreview(r.mod, { ground: opt('ground', 'paving'), scale }); } catch (e) { console.log('画的时候出错：', e.message); process.exitCode = 1; return; }
-  const [fw, fd] = pv.footprint, { min, max } = pv.bounds;
-  const lines = [];
-  const outX = Math.max(-fw / 2 - min[0], max[0] - fw / 2, 0), outY = Math.max(-fd / 2 - min[1], max[1] - fd / 2, 0);
-  lines.push(`三角形 ${pv.triangles}${pv.triangles > 20000 ? '（太多，上限 20000）' : ''}`);
-  lines.push(`实际范围 x ${min[0].toFixed(2)}…${max[0].toFixed(2)}，y ${min[1].toFixed(2)}…${max[1].toFixed(2)}，z ${min[2].toFixed(2)}…${max[2].toFixed(2)}`);
-  lines.push(outX > 0.05 || outY > 0.05 ? `超出占地 [${fw}, ${fd}]：x 多 ${outX.toFixed(2)}，y 多 ${outY.toFixed(2)}` : `在占地 [${fw}, ${fd}] 里`);
-  if (min[2] < -0.05) lines.push(`有东西沉到地面以下（z 最低 ${min[2].toFixed(2)}）`);
-  if (meta.height && max[2] > meta.height * 1.1) lines.push(`比 meta.height ${meta.height} 高`);
+  if (!pv.triangles || ![...pv.bounds.min, ...pv.bounds.max].every(Number.isFinite)
+      || pv.footprint.length !== 2 || !pv.footprint.every(n => Number.isFinite(n) && n > 0)) {
+    console.log('评分 0/100。请检查物件是否为空、坐标是否有效、占地是否为两个正数。');
+    process.exitCode = 1; return;
+  }
   // 近看（每米 24 像素）和放进世界里的实际大小（每米 12 像素，乘上格子给的放大倍数）
   const near = renderA(pv.scene, pv.occluders, { W: 320, H: 260, S: 24 / Math.max(1, scale) });
   fs.writeFileSync(`${out}-near.png`, encodePng(near.pixels, 320, 260, 3));
-  const world = renderA(pv.scene, pv.occluders, { W: 200, H: 170, S: 12 });
+  const triangleIds = new Int32Array(200 * 170);
+  const world = renderA(pv.scene, pv.occluders, { W: 200, H: 170, S: 12, triangleIds });
   fs.writeFileSync(`${out}-world.png`, encodePng(world.pixels, 200, 170, 4));
-  for (const l of lines) console.log(l);
+  rateItem(pv, meta.height, triangleIds, world.W);
   console.log(`图：${out}-near.png（近看，每米 ${(24 / Math.max(1, scale)).toFixed(0)} 像素，放大 3 倍显示）、${out}-world.png（按 --scale ${scale} 放进世界里的实际大小，每米 12 像素，放大 4 倍显示）`);
 }
 

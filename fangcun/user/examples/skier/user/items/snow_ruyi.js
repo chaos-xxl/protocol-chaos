@@ -1,48 +1,37 @@
-// 虚构的人用的地标：雪如意（张家口崇礼古杨树的国家跳台滑雪中心）。照 ITEMS.md 写，只用积木。
-// 认它靠两样：高处悬空的一圈环（顶峰俱乐部，两根竖井撑着），和环底下冲下来的 S 形赛道，两边一路是深色的防风墙
-// （设计者说这条 S 就是如意的柄）；坡底是马蹄形看台。跳台顺着 +x 往下（画面右前），环在后左，S 形朝 -y（画面左前，受光）。
+// 雪如意。环形俱乐部把中间的天光让出来，雪道起跳处断开，末端弯入看台。
 export const meta = { name: 'snow_ruyi', footprint: [3.4, 2.6], height: 3.8 };
 
 export default function build(b) {
-  const cx = -0.95, cy = 0.1;             // 环心
-  const ya = cy - 0.33, yb = cy + 0.33;    // 赛道的两条边
-  const WALL = 0.26;                       // 防风墙比赛道面高出多少
-
-  // 赛道面的侧影：助滑道从环底下直冲下来 → 起跳台 → 凸起的坡头 → 陡坡 → 凹着收进平的停止区
-  const run = [[-0.95, 2.75], [-0.05, 1.8], [0.12, 1.74]];
-  const hill = [[0.12, 1.6], [0.3, 1.5], [0.5, 1.22], [0.7, 0.9], [0.9, 0.62], [1.08, 0.4], [1.24, 0.25], [1.4, 0.15], [1.52, 0.12]];
-  const band = (pts, z0, z1, y0, y1, mat, opt) => b.extrude([...pts.map(([x, z]) => [x, z + z0]), ...pts.slice().reverse().map(([x, z]) => [x, z + z1])], 'y', y0, y1, mat, opt);
-
-  // ---- 着陆坡：底下是一块雪坡
-  b.extrude([[hill[0][0], 0], ...hill, [hill[hill.length - 1][0], 0]], 'y', ya, yb, 'snow');
-  // ---- 助滑道：架空的一块斜板，下面两根腿
-  band(run, -0.1, 0, ya, yb, 'white', { cap: 'metal_dark' });
-  for (const [x, z] of [[-0.6, 2.28], [-0.28, 1.95]]) b.box(x - 0.05, cy - 0.2, 0, x + 0.05, cy + 0.2, z, 'office_core');
-  // ---- 两边的防风墙：从环底下到坡底一条连着的 S 形深色带子
-  for (const y of [ya - 0.05, yb]) {
-    band(run, -0.1, WALL, y, y + 0.05, 'metal_dark');
-    band(hill, -0.02, WALL, y, y + 0.05, 'metal_dark');
-  }
-
-  // ---- 顶峰俱乐部：两根竖井撑起一圈环（底边浅金属、中间一圈深色玻璃、顶上白）
-  const Z = 3.15;
-  for (const s of [-1, 1]) b.cyl(cx, cy + s * 0.58, 0, 0.13, Z, 'office_core', { sides: 10 });
-  const ring = (z0, z1, rIn, rOut, mat, n = 28) => {
-    for (let i = 0; i < n; i++) {
-      const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
-      const P = (r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-      b.extrude([P(rOut, a0), P(rOut, a1), P(rIn, a1), P(rIn, a0)], 'z', z0, z1, mat);
+  const cx = -0.93;
+  for (const y of [-0.55, 0.55]) b.at(cx, y, 0, () =>
+    b.tower(0.3, 0.28, 3.22, 'office_core', { levels: 2, taper: 0.1, trim: 'metal_light', glass: null }));
+  // 环廊按扇形分块，透过内孔能看见下方的雪道。
+  const ring = (r, z, h, mat) => {
+    for (let i = 0; i < 20; i++) {
+      const point = (j, radius) => [cx + Math.cos(j * Math.PI / 10) * radius, Math.sin(j * Math.PI / 10) * radius];
+      b.extrude([point(i, r), point(i + 1, r), point(i + 1, 0.41), point(i, 0.41)], 'z', z, z + h, mat);
     }
   };
-  ring(Z, Z + 0.12, 0.42, 0.74, 'metal_light');
-  ring(Z + 0.12, Z + 0.34, 0.43, 0.73, 'glass');
-  ring(Z + 0.34, Z + 0.46, 0.42, 0.74, 'white');
+  ring(0.73, 3.22, 0.13, 'metal_light');
+  ring(0.71, 3.35, 0.29, 'glass');
+  ring(0.76, 3.64, 0.16, 'snow');
 
-  // ---- 坡底的马蹄形看台：一头加两条边，台阶朝里，座位一圈蓝
-  b.box(1.52, -1.1, 0, 1.7, 1.1, 0.22, 'stp_steps');
-  b.box(1.6, -1.1, 0.22, 1.7, 1.1, 0.38, 'book_blue');
-  for (const [y0, y1, yi] of [[-1.1, -0.72, -1.1], [0.82, 1.1, 0.97]]) {
-    b.box(0.95, y0, 0, 1.52, y1, 0.18, 'stp_steps');
-    b.box(0.95, yi, 0.18, 1.52, yi + 0.13, 0.3, 'book_blue');
+  const approach = [[cx, 2.99], [-0.65, 2.78], [-0.22, 2.09], [0.02, 1.91], [0.19, 1.89]];
+  const slope = [[0.16, 1.7], [0.39, 1.57], [0.56, 1.32], [0.98, 0.54], [1.15, 0.32], [1.32, 0.21], [1.55, 0.17]];
+  b.extrude([[0.16, 0], ...slope, [1.55, 0]], 'y', -0.43, 0.43, 'snow');
+  b.at(-0.39, 0, 0, () => b.arch(0.81, 0.58, 1.92, 'office_core', { trim: 'metal_light' }));
+  b.extrude([[-0.83, 1.92], [-0.83, 2.86], [-0.05, 1.92]], 'y', -0.24, 0.24, 'bridge_stone');
+  for (const path of [approach, slope]) {
+    const strip = (lo, hi, y, half, mat) => b.extrude([
+      ...path.map(([x, z]) => [x, z + lo]), ...path.slice().reverse().map(([x, z]) => [x, z + hi]),
+    ], 'y', y - half, y + half, mat);
+    if (path === approach) strip(-0.08, 0, 0, 0.43, 'white');
+    for (const s of [-1, 1]) {
+      strip(-0.08, 0.19, s * 0.44, 0.043, 'book_navy');
+      strip(0.19, 0.234, s * 0.44, 0.052, 'metal_light');
+    }
   }
+  for (const side of [-1, 1]) b.at(1.11, side * 0.89, 0, side < 0 ? 180 : 0, () =>
+    b.stairs(0.86, 0.65, 0.47, 'stp_steps', { levels: 3, trim: 'book_blue' }));
+  b.at(1.59, 0, 0, -90, () => b.stairs(2.38, 0.22, 0.39, 'bridge_stone', { levels: 2, trim: 'book_blue' }));
 }

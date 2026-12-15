@@ -69,7 +69,7 @@ function raster(n, X, Y, D, W, H, depth, ids, skip) {
  * scene：Builder.finish() 的结果；occluders：投影物的包围盒。
  * 返回 { pixels: Uint32Array（RGBA），W, H, frame, ms }。
  */
-export function renderA(scene, occluders, { W = 480, H = 400, S = 12, sun = VIEW.sun } = {}) {
+export function renderA(scene, occluders, { W = 480, H = 400, S = 12, sun = VIEW.sun, triangleIds = null } = {}) {
   const t0 = performance.now(), ms = {};
   const F = frame(scene, occluders, W, H, S);
   const { OX, OY, se, ce } = F;
@@ -125,7 +125,7 @@ export function renderA(scene, occluders, { W = 480, H = 400, S = 12, sun = VIEW
   };
   // ---------------------------------------------------------------- 画进格子
   const N = W * H;
-  const depth = new Float32Array(N).fill(-Infinity), ids = new Int32Array(N).fill(-1);
+  const depth = new Float32Array(N).fill(-Infinity), ids = (triangleIds ?? new Int32Array(N)).fill(-1);
   raster(count, X, Y, Dp, W, H, depth, ids, null);
   ms.raster = performance.now() - t0 - ms.shadow;
   // ---------------------------------------------------------------- 第一遍：每格的光、图案

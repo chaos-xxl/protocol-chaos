@@ -1,35 +1,22 @@
-// 虚构的人用的地标：上海东方明珠（照 ITEMS.md 写，只用积木）。
-// 认它靠三样：三条斜腿撑成的 A 字底座、上下两颗粉色大球（下面的大）、顶上一颗小球和一根天线针。
+// 东方明珠。三根支腿之间留空，两颗主球用不同宽度的观景带。
 export const meta = { name: 'oriental_pearl_tower', footprint: [3.4, 2.6], height: 5.0 };
 
-const LEGS = [15, 135, 255];   // 两条斜腿朝镜头左右张开，一条藏在后面
-const rad = (a) => (a * Math.PI) / 180;
-
 export default function build(b) {
-  // 塔脚下一圈小圆台，斜腿的脚各踩一块石墩（腿落在外面的地面上，才衬得出来）
-  b.object(() => {
-    b.cyl(0, 0, 0, 0.62, 0.12, 'stp_steps', { sides: 12 });
-    for (const a of LEGS) b.cyl(1.08 * Math.cos(rad(a)), 1.08 * Math.sin(rad(a)), 0, 0.2, 0.08, 'stp_steps', { sides: 8 });
+  b.cyl(0, 0, 0, 1.03, 0.12, 'stp_steps', { sides: 16 });
+  b.at(0, -1.04, 0, () => b.stairs(0.83, 0.48, 0.12, 'stone_trim', { levels: 2 }));
+  b.at(0, 0, 0.12, () => b.dome(1.26, 1.26, 0.4, 'glass', { levels: 3, trim: 'metal_light' }));
+  for (const angle of [15, 135, 255]) b.at(0, 0, 0, angle, () => {
+    b.cyl(1.04, 0, 0, 0.24, 0.18, 'bridge_stone', { sides: 8 });
+    b.extrude([[0.9, 0.18], [1.18, 0.18], [0.33, 1.23], [0.13, 1.23]], 'y', -0.11, 0.11, 'metal_light');
+    b.cyl(0.15, 0, 0.22, 0.066, 3.1, 'frame_white', { sides: 6 });
   });
-  // 三条斜腿和三根直柱
-  b.object(() => {
-    for (const a of LEGS) b.at(0, 0, 0, { rot: a }, () => b.extrude([[0.95, 0.08], [1.2, 0.08], [0.3, 1.02], [0.14, 1.02]], 'y', -0.09, 0.09, 'metal_light'));
-    for (const a of LEGS) b.cyl(0.12 * Math.cos(rad(a)), 0.12 * Math.sin(rad(a)), 0.12, 0.075, 3.2, 'metal_light', { sides: 8 });
-  });
-  // 下面的大球
-  b.object(() => b.sphere(0, 0, 1.32, 0.56, 'flower_pink', { segs: 16, rings: 10 }));
-  // 两颗大球之间串着的小球，比柱子粗一圈
-  b.object(() => { for (const z of [1.98, 2.27, 2.56]) b.sphere(0, 0, z, 0.18, 'flower_pink', { segs: 10, rings: 6 }); });
-  // 上面的大球，腰上一圈观光层的玻璃
-  b.object(() => {
-    b.sphere(0, 0, 3.25, 0.46, 'flower_pink', { segs: 16, rings: 10 });
-    b.cyl(0, 0, 3.18, 0.475, 0.13, 'glass', { sides: 16 });
-  });
-  // 往上一节柱子、太空舱小球、天线针
-  b.object(() => {
-    b.cyl(0, 0, 3.6, 0.1, 0.55, 'metal_light', { sides: 8 });
-    b.sphere(0, 0, 4.22, 0.16, 'flower_pink', { segs: 10, rings: 6 });
-    b.cyl(0, 0, 4.36, 0.07, 0.25, 'metal_light', { sides: 6 });
-    b.cyl(0, 0, 4.6, 0.045, 0.4, 'metal_light', { r2: 0.015, sides: 6 });
-  });
+  for (const [z, r, band] of [[1.35, 0.61, 0.08], [3.31, 0.48, 0.15], [4.23, 0.18, 0.06]]) {
+    b.sphere(0, 0, z, r, 'flower_pink', { segs: 16, rings: 8 });
+    b.cyl(0, 0, z - band / 2, r * 1.04, band, 'glass');
+    b.cyl(0, 0, z - band / 2 - 0.05, r * 1.055, 0.05, 'metal_light');
+  }
+  for (let i = 0; i < 3; i++) b.sphere(0, 0, 2.05 + i * 0.32, 0.225, 'coral', { sz: 0.68, segs: 10, rings: 6 });
+  b.cyl(0, 0, 3.72, 0.12, 0.56, 'metal_light', { sides: 8 });
+  b.cyl(0, 0, 4.35, 0.07, 0.65, 'frame_white', { sides: 6, r2: 0.025 });
+  b.cyl(0, 0, 4.57, 0.067, 0.13, 'column_red', { sides: 6 });
 }
