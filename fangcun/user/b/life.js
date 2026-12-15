@@ -6,6 +6,7 @@
 //   小东西：池里的锦鲤、天上的鸟；灯笼和屋里的灯微微闪
 import * as THREE from 'three';
 import { H, SEA, T } from '../core/land/kit.js';
+import { LIVE, growWorld } from './grow.js';
 
 const toThree = (x, y, z) => [x, z, -y];
 const fract = (v) => v - Math.floor(v);
@@ -162,7 +163,7 @@ function addSchools(scene, meshes, paths, updates) {
     body.setColorAt(i, c);
     tail.setColorAt(i, c.multiplyScalar(0.81));
   });
-  updates.push((t) => {
+  updates.push((t, dt, fade = 1) => {
     const phase = (t % 18) * tau / 18;
     for (let i = 0; i < fish.length; i++) {
       const f = fish[i], { right, lane, col } = f;
@@ -180,11 +181,11 @@ function addSchools(scene, meshes, paths, updates) {
       const wag = Math.sin(phase * 29 + f.phase);
       pose.position.set(right ? edge : along, depth, right ? -along : edge);
       pose.rotation.y = yaw + wag * 0.08;
-      pose.scale.setScalar(f.size);
+      pose.scale.setScalar(f.size * fade);
       pose.updateMatrix();
       body.setMatrixAt(i, pose.matrix);
       eyes.setMatrixAt(i, pose.matrix);
-      pose.translateX(-0.17 * f.size);
+      pose.translateX(-0.17 * f.size * fade);
       pose.rotation.y += 0.57 * wag;
       pose.updateMatrix();
       tail.setMatrixAt(i, pose.matrix);
@@ -193,7 +194,23 @@ function addSchools(scene, meshes, paths, updates) {
   });
 }
 
-export function addLife(scene, meshes, world, { hd = false, lights = [] } = {}) {
+// 录制生长时要能跳帧和倒回。沿初始位置直接算下落和摆动，越过下沿就从上方接上。
+function drift(pos, box, snow) {
+  const [x0, , z0, x1, , z1] = box, base = pos.array.slice(), h = z1 - z0;
+  return t => {
+    for (let i = 0; i < pos.count; i++) {
+      const j = i * 3, speed = snow ? 0.55 + R(i, 4) * 0.35 : 0.25 + R(i, 8) * 0.2;
+      const y = z0 + h * fract((base[j + 1] - z0 - t * speed) / h);
+      const dx = snow ? (Math.cos(i) - Math.cos(t * 0.9 + i)) * 0.28 :
+        0.18 * t + (Math.cos(i * 1.7) - Math.cos(t * 1.3 + i * 1.7)) * 0.35;
+      const dz = snow ? 0 : (Math.sin(t * 1.1 + i) - Math.sin(i)) * 0.27;
+      pos.setXYZ(i, x0 + (x1 - x0) * fract((base[j] - x0 + dx) / (x1 - x0)), y, base[j + 2] + dz);
+    }
+    pos.needsUpdate = true;
+  };
+}
+
+export function addLife(scene, meshes, world, { hd = false, lights = [], grow = false, normalMaterial } = {}) {
   const time = { value: 0 };
   const updates = [];
   const sz = (px) => (hd ? px * 2 : px);
@@ -330,15 +347,18 @@ export function addLife(scene, meshes, world, { hd = false, lights = [] } = {}) 
     const def = mesh.userData.def;
     if (!def?.water || def.id === 'sea' || !mesh.material.map) continue;
     const map = mesh.material.map, fall = def.id === 'waterfall';
-    updates.push((t, dt) => { if (fall) map.offset.y += dt * 0.9; else { map.offset.x += dt * 0.035; map.offset.y += dt * 0.02; } });
+    if (grow) updates.push(t => map.offset.set(fall ? 0 : t * 0.035, t * (fall ? 0.9 : 0.02)));
+    else updates.push((t, dt) => { if (fall) map.offset.y += dt * 0.9; else { map.offset.x += dt * 0.035; map.offset.y += dt * 0.02; } });
   }
   // ---------------------------------------------------------------- 粒子和小东西
+  const first = scene.children.length;
   for (const a of world.actors || []) {
     if (a.kind === 'snow') {
       const [x0, y0, z0, x1, y1, z1] = a.box, n = a.count || 200;
       const p = points(n, (i) => toThree(x0 + R(i, 1) * (x1 - x0), y0 + R(i, 2) * (y1 - y0), z0 + R(i, 3) * (z1 - z0)), ['#FFFFFF', '#EEF4FF'], { size: sz(2), opacity: 0.95, hd });
       scene.add(p);
       const pos = p.geometry.attributes.position;
+      if (grow) { updates.push(drift(pos, a.box, true)); continue; }
       updates.push((t, dt) => {
         for (let i = 0; i < n; i++) {
           let y = pos.getY(i) - dt * (0.55 + R(i, 4) * 0.35);
@@ -353,6 +373,7 @@ export function addLife(scene, meshes, world, { hd = false, lights = [] } = {}) 
       const p = points(n, (i) => toThree(x0 + R(i, 5) * (x1 - x0), y0 + R(i, 6) * (y1 - y0), z0 + R(i, 7) * (z1 - z0)), ['#F2B3C6', '#E8A24A', '#A9CF72', '#F9D6E0', '#D9853B'], { size: sz(2), hd });
       scene.add(p);
       const pos = p.geometry.attributes.position;
+      if (grow) { updates.push(drift(pos, a.box, false)); continue; }
       updates.push((t, dt) => {
         for (let i = 0; i < n; i++) {
           let y = pos.getY(i) - dt * (0.25 + R(i, 8) * 0.2);
@@ -439,17 +460,17 @@ export function addLife(scene, meshes, world, { hd = false, lights = [] } = {}) 
         const hang = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.75, 0.03), rod); hang.position.y = -0.38;
         g.add(seat, back, hang); scene.add(g); chairs.push({ g, s: i / n });
       }
-      const at = (d) => {
+      const at = (p, d) => {
         let k = 0;
         while (k < seg.length - 1 && d > seg[k]) { d -= seg[k]; k++; }
-        return new THREE.Vector3().lerpVectors(pts[k], pts[k + 1], Math.min(1, d / seg[k]));
+        return p.lerpVectors(pts[k], pts[k + 1], Math.min(1, d / seg[k]));
       };
       const ang = Math.atan2(side.x, side.z);
       updates.push((t) => {
         for (const c of chairs) {
           const u = (c.s + t * 0.012) % 1, up = u < 0.5, d = (up ? u * 2 : (1 - u) * 2) * total;
-          const p = at(d).add(up ? side : side.clone().negate());
-          c.g.position.copy(p); c.g.rotation.y = ang;
+          at(c.g.position, d).addScaledVector(side, up ? 1 : -1);
+          c.g.rotation.y = ang;
         }
       });
     } else if (a.kind === 'birds') {
@@ -477,5 +498,23 @@ export function addLife(scene, meshes, world, { hd = false, lights = [] } = {}) 
   }
   // ---------------------------------------------------------------- 灯微微闪
   lights.forEach((l, i) => { const base = l.intensity; updates.push((t) => { l.intensity = base * (1 + 0.06 * Math.sin(t * 7.3 + i * 1.9) * Math.sin(t * 2.9 + i)); }); });
+  if (grow) {
+    const rise = growWorld(meshes, normalMaterial);
+    const actors = scene.children.slice(first);
+    const opacity = actors.map(a => a.isPoints ? a.material.opacity : 1);
+    return (t, dt) => {
+      rise(t);
+      time.value = Math.max(0, t - LIVE);
+      const u = Math.min(1, time.value / 0.46), fade = u * u * (3 - 2 * u);
+      for (let i = 0; i < actors.length; i++) {
+        const a = actors[i];
+        a.visible = fade > 0;
+        if (a.isPoints) a.material.opacity = opacity[i] * fade;
+        else if (a.isGroup) a.scale.setScalar(fade);
+      }
+      for (let i = 0; i < updates.length; i++) updates[i](time.value, dt, fade);
+      for (let i = 0; i < lights.length; i++) lights[i].intensity *= fade;
+    };
+  }
   return (t, dt) => { time.value = t; for (const u of updates) u(t, dt); };
 }

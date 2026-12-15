@@ -13,11 +13,13 @@ import { hashString } from '../core/rng.js';
 import { VIEW, frame } from '../a/render.js';
 import { loadWorld } from '../web/load.js';
 import { addLife } from './life.js';
+import { LIVE, bindGrowth, growthPlan } from './grow.js';
 import { ClayPass } from './light.js';
 import { cover, paintGround } from './ground.js';
 import { makeSound } from './sound.js';
 
 const params = new URLSearchParams(location.search);
+const grow = params.get('grow') === '1';
 // ?sq=1：方形的画面（宣传页的循环视频用），上下多留出一点背景
 const W = 480, H = params.get('sq') === '1' ? 480 : 400, S = 12, PX = 2;
 const toThree = (x, y, z) => [x, z, -y];
@@ -78,6 +80,7 @@ const foamAcross = [5, 2, 1, 5, 1, 0];
 /** 积木 → 每种材质一个网格。 */
 function toMeshes(scene) {
   const { pos, nrm, mat, materials, count } = scene;
+  const plan = grow && growthPlan(scene);
   const byId = new Map(Object.entries(MATERIALS));
   for (const m of materials) byId.set(m.id, m);
   const groups = materials.map(() => []);
@@ -154,6 +157,7 @@ function toMeshes(scene) {
     // 整块海一起对半切长边，顶面和剖面的公共边得到完全相同的采样点。
     const mesh = new THREE.Mesh(def.id === 'sea' ? new TessellateModifier(1.4, 16).modify(g) : g, m);
     mesh.userData.def = def;
+    if (plan) bindGrowth(mesh, tris, plan);
     if (hasCaustics) mesh.userData.caustics = true;
     mesh.castShadow = !def.bg && !def.water && !isFoam; mesh.receiveShadow = true;
     if (def.water) mesh.renderOrder = 2;
@@ -221,11 +225,21 @@ const composer = HD ? new EffectComposer(renderer, new THREE.WebGLRenderTarget(W
 })) : new EffectComposer(renderer);
 composer.setPixelRatio(dpr);
 composer.setSize(W * PX, H * PX);
-composer.addPass(HD ? new RenderPass(scene, camera) : new RenderPixelatedPass(PX, scene, camera, { normalEdgeStrength: 0.3, depthEdgeStrength: 0.4 }));
+const renderPass = HD ? new RenderPass(scene, camera) : new RenderPixelatedPass(PX, scene, camera, { normalEdgeStrength: 0.3, depthEdgeStrength: 0.4 });
+composer.addPass(renderPass);
 composer.addPass(HD ? new ClayPass(camera, target, F) : new OutputPass());
 // 动态：?still=1 不动（截图、分享卡用），?t= 从某个时刻开始
-const update = addLife(scene, meshes, world, { hd: HD, lights: lamps });
+const sound = makeSound(world.actors || [], { seed: hashString((world.actors || []).map((a) => a.kind).join(',')) });
+const life = addLife(scene, meshes, world, { hd: HD, lights: lamps, grow, normalMaterial: renderPass._normalMaterial });
 paintGround(meshes);
+let currentTime = 0;
+function update(t, dt) {
+  if (grow) {
+    currentTime = t;
+    sound.setReady(t >= LIVE);
+  }
+  life(t, dt);
+}
 const tStart = Number(params.get('t') || 0);
 update(tStart, 0);
 composer.render();
@@ -271,16 +285,18 @@ const card = (scale = 2) => {
   const prev = renderer.getPixelRatio(), keep = az;
   az = 0; place();   // 分享卡总是正面那一眼
   renderer.setPixelRatio(scale); composer.setPixelRatio(scale); composer.setSize(W * PX, H * PX);
-  update(tStart, 0); composer.render();
+  // 生长中也存完整世界。拍完回到原帧，不改变声音开关。
+  life(grow ? LIVE + 0.5 : tStart, 0);
+  composer.render();
   const url = renderer.domElement.toDataURL('image/png');
   renderer.setPixelRatio(prev); composer.setPixelRatio(prev); composer.setSize(W * PX, H * PX);
+  if (grow) update(currentTime, 0);
   az = keep; place(); composer.render();
   return url;
 };
 // 场景指纹：和 hash.mjs 算法一样（顶点坐标的 FNV-1a），用来核对离线那一份和服务上的是同一堆三角形
 const hash = () => { let h = 2166136261 >>> 0; const u8 = new Uint8Array(Float32Array.from(world.pos).buffer); for (let i = 0; i < u8.length; i++) { h ^= u8[i]; h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); };
 // 环境声和右下角的两个按钮：开声音（浏览器要点一下才能出声）、存图（分享卡）；?ui=0 不要按钮（截图用）
-const sound = makeSound(world.actors || [], { seed: hashString((world.actors || []).map((a) => a.kind).join(',')) });
 if (params.get('ui') !== '0') {
   const bar = document.createElement('div');
   bar.style.cssText = 'position:fixed;right:16px;bottom:16px;display:flex;gap:8px;z-index:2';
@@ -303,5 +319,5 @@ if (params.get('ui') !== '0') {
 }
 const view = (deg) => { az = (deg * Math.PI) / 180; vel = 0; goal = null; place(); composer.render(); };
 // 录循环视频用（配 ?still=1）：按顺序一帧帧走，t 秒、转到 deg 度
-const step = (t, deg, dt = 1 / 30) => { update(tStart + t, dt); az = (deg * Math.PI) / 180; vel = 0; goal = null; place(); composer.render(); };
+const step = (t, deg, dt = 1 / 30) => { update(grow ? t : tStart + t, dt); az = (deg * Math.PI) / 180; vel = 0; goal = null; place(); composer.render(); };
 window.__fcB = { ready: true, ms: { build: tBuild - t0, render: performance.now() - tBuild, total: performance.now() - t0 }, triangles: world.count, lines, gl: renderer.getContext().getParameter(renderer.getContext().VERSION), card, hash, view, step, sound, az: () => (az * 180) / Math.PI };

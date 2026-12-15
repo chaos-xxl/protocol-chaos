@@ -7,7 +7,7 @@ import { rng } from '../core/rng.js';
 export function makeSound(actors = [], { seed = 1 } = {}) {
   const kinds = new Set(actors.map((a) => a.kind));
   const has = { water: kinds.has('spray') || kinds.has('koi'), sea: kinds.has('fish'), birds: kinds.has('birds'), snow: kinds.has('snow') };
-  let ac = null, master = null, timer = null, on = false;
+  let ac = null, master = null, timer = null, on = false, ready = true;
 
   // 一段 4 秒、首尾相接的噪声（种子定好，每次一样）；color：white 白噪声，brown 低沉的布朗噪声
   const noise = (color) => {
@@ -61,15 +61,26 @@ export function makeSound(actors = [], { seed = 1 } = {}) {
     }
   }
 
+  function volume() {
+    if (!ac) return;
+    const t = ac.currentTime;
+    master.gain.cancelScheduledValues(t);
+    master.gain.setValueAtTime(ready ? master.gain.value : 0, t);
+    if (ready) master.gain.linearRampToValueAtTime(on ? 0.7 : 0, t + (on ? 1.2 : 0.4));
+  }
   return {
     get on() { return on; },
+    // 生长时可以预先点「开声音」，只在长成后淡入。跳回开场时立即静音。
+    setReady(value) {
+      if (ready === value) return;
+      ready = value;
+      volume();
+    },
     /** 开或关（第一次开要在点击里调用）。 */
     toggle() {
       if (!ac) start();
       on = !on;
-      const t = ac.currentTime;
-      master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t);
-      master.gain.linearRampToValueAtTime(on ? 0.7 : 0, t + (on ? 1.2 : 0.4));
+      volume();
       if (on && ac.state === 'suspended') ac.resume();
       return on;
     },
