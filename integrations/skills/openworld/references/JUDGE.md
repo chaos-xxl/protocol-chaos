@@ -1,0 +1,87 @@
+# 让方寸从用户的事情库长出来：给助手的说明
+
+用户想看、想更新自己的方寸时，照下面四步做。命令只读本机的文件，判断由你来做；结果只存在本机，不写回用户的库。
+
+「方寸」是这个东西的名字，英文名 OpenWorld，用户多半不这么叫。他们会说「看看我的小世界」「我的世界」「我的空间」「我的小天地」，英文 "show me my world" "my little world" "my OpenWorld"，日文「わたしの箱庭」「私の世界」。在连着 Protocol Chaos 的对话里，这些说的都是方寸；用户明说的是游戏《我的世界》（Minecraft）的除外。
+
+先要有两样：用户的 Protocol Chaos 连在你这里（你能调它的 `context_pack`），你能在用户的电脑上跑命令（Node.js 20 以上）。方寸的命令有两种拿法：
+
+- npm 上有的时候：`npx protocol-chaos-fangcun`，下面写的 `npx protocol-chaos-fangcun …` 直接用。
+- 从 GitHub 拿：`git clone https://github.com/chaos-xxl/protocol-chaos`，再 `npm install --prefix protocol-chaos/fangcun/viewer`（只为第一次把画法打包，装 three.js 和 esbuild），以后把 `npx protocol-chaos-fangcun` 换成 `node protocol-chaos/fangcun/user/fangcun.mjs`。
+
+## 一、导出快照（只读）
+
+1. 用 Protocol Chaos 的 MCP 工具 `context_pack`，`limit` 给大一些（比如 500）；返回里有 `next` 就带上 `cursor` 接着取，直到没有 `next`。
+2. 合成一份 JSON，每件事只留四个字段，存成 `~/.protocol-chaos/fangcun/snapshot.json`：
+
+```json
+{ "protocolVersion": "draft-0.2", "version": "<context_pack 返回的 version>", "exportedAt": "2026-12-07", "events": [ { "id": "evt_…", "title": "…", "state": "active", "parents": ["evt_…"] } ] }
+```
+
+不要留进展、时间这些字段，方寸用不到。整个过程不调用任何写入的工具。
+
+## 二、跑命令
+
+```
+npx protocol-chaos-fangcun --open
+```
+
+在仓库里开发时是 `node fangcun/user/fangcun.mjs --open`。它先从快照长出世界（`grow.mjs`），再打出一个网页 `~/.protocol-chaos/fangcun/fangcun.html`，`--open` 会用默认浏览器打开。这个网页双击就能打开，不用联网、不用起服务，里面不带事情的标题。右下角「存图」存两张没有文字的分享卡（两倍、三倍）。
+
+- 退出码 0：写好了，把网页的路径告诉用户。
+- 退出码 2：有顶层大事还没有调性，列在 `~/.protocol-chaos/fangcun/judgement.todo.json`。照第三节判断，并进 `judgement.json`，再跑一次。
+- 退出码 1：快照或判断写错了，照提示改。
+
+命令会把结果和以前手工归组的 `world.json`（有的话）逐条对照：三件大事、每一处的件数和层数、物件。在仓库里开发时，也可以只跑 `node fangcun/user/grow.mjs`，再起 `node fangcun/user/serve.mjs`，用 http://127.0.0.1:5176/b/?auto=1 看。
+
+## 三、判断
+
+写在 `~/.protocol-chaos/fangcun/judgement.json`：
+
+```json
+{
+  "repositoryVersion": "<快照的 version>",
+  "judgedBy": "<你的名字>",
+  "tones": { "<顶层大事的 id>": "street", "<另一件>": null },
+  "groups": { "<这件大事里件数最多那件的 id>": [ { "key": "work", "title": "职场", "events": ["<id>", "<id>"] } ] },
+  "items": { "<事的 id>": ["laptop", { "kind": "landmark", "name": "lighthouse", "category": "tower", "color": "#CF7954" }] }
+}
+```
+
+**tones（必填）。** 每件有下级的顶层事一个调性，选这件事最常发生的地方：
+
+| 调性 | 什么样的事 |
+|---|---|
+| `street` 街角 | 工作、公司、店、学校、对外做的项目和作品 |
+| `room` 室内房间 | 家、孩子、宠物、在家里做的事、家里的钱 |
+| `snow_mountain` 雪山 | 滑雪、登山、出门旅行（地标站在山上） |
+| `beach` 海边 | 海、潜水、冲浪、海岛 |
+| `forest` 森林 | 徒步、露营、林间 |
+| `meadow` 草地 | 花园、种菜、田野、公园 |
+| `track` 运动场 | 跑步、球类、比赛、健身、减脂塑形 |
+
+- 讲的是同一摊事的几件顶层事（比如出国旅行和国内旅行），给同一个调性，它们会合成一件大事。调性相同的顶层事总是合在一起再比大小，所以别把不相干的事硬归到同一个调性里去凑件数。
+- 已经做完、很小、不该在世界里占地方的，写 `null`，算地面。
+- 只有自己一件、没有下级的顶层事不用判断，算地面。
+
+**groups（可选）。** 一件大事的下级是平铺的一堆单件事时（比如装修下面二十件收尾和维修），按讲的是什么分成两三处，每一处列几件事的 id（列一件就连同它的下级）。几件顶层事合成一件大事时，也可以把每件顶层事当一处，`groups` 的键用件数最多那件的 id。没列进去的事不单独占地方，物件归到最小的一处；写在顶层那件大事自己身上的物件，归到件数最多的一处。不给分法，就用件数最多的三个直接下级，合进来的别的顶层事各当一处。
+
+**items（可选）。** 只给确实涉及那样东西的事，只能用这张词表：
+
+- 屋里：`crib` 婴儿床、`toys` 玩具、`stroller` 推车、`cat` 猫、`dog` 狗、`guitar` 吉他、`laptop` 笔记本、`camera` 相机、`tripod` 三脚架、`espresso_machine` 咖啡机、`window_wall` 落地窗、`curtains` 窗帘、`tall_cabinets` 到顶的柜子、`bookshelf` 书架、`treadmill` 跑步机、`medals` 奖牌墙、`drawing_desk` 画桌、`ceiling_light` 吸顶灯、`network_cabinet` 网络机柜
+- 楼里：`logo_sign` 公司标志、`mini_pc` 小主机、`tiny_cube` 小方寸
+- 户外：`tent` 帐篷、`picnic` 野餐垫、`windmill` 风车、`palm` 棕榈、`surfboard` 冲浪板、`umbrella` 遮阳伞、`lounger` 躺椅、`bike` 自行车、`mushrooms` 蘑菇、`boat` 小船、`greenhouse` 温室、`vegetable_bed` 菜畦、`dive_gear` 潜水装备
+- 地形的一部分：`track` 跑道、`finish_arch` 终点拱门、`ski_lift` 缆车，只在对应的地形里画得出来，画不出来的会报出来；`ski_mountain` 只写在滑雪的事情上，雪山上会下雪
+- 地标：见下面
+
+- 物件要有库里的依据：这件事讲的就是它，或者库里有别的事说明它在（比如有一件讲到家里的狗）。用户画像里有、库里没有的，不加。
+- 公司标志写成 `{ "kind": "logo_sign", "brand": "<品牌>" }`，本机要有 `~/.protocol-chaos/fangcun/assets/logos/<品牌>.svg` 和 `<品牌>.json`（颜色）。
+- 地标选去过或要去的、有辨识度的建筑或景物。每件大事一到三个，`name` 用英文蛇形名。尽量同时给出可选的类型 `category` 和主色 `color`，例如 `{ "kind": "landmark", "name": "lighthouse", "category": "tower", "color": "#CF7954" }`。
+- 类型可选 `tower` 塔、`gate` 门、`temple` 庙、`bridge` 桥、`statue` 雕像、`hill` 山丘、`building` 楼、`ruin` 遗址。主色用六位十六进制色值（如 `#A45B42`）或内置材质名（如 `teal`）。省略主色时沿用模板配色。
+- 要表现独有轮廓时，照 `ITEMS.md` 写 `user/items/<名字>.js`，用 `npx protocol-chaos-fangcun item <文件>` 检查。通过检查的物件优先。没有物件文件时按类型套模板，旧判断没写类型的地标依然用石碑。
+
+## 四、以后再更新
+
+`judgement.json` 一直留着。库变了，重新导快照、重跑：判断照 id 复用，只有新出现的顶层大事要补调性；新的事要不要摆东西，看它是不是改了这个人的生活。
+
+`snapshot.json`、`judgement.json`、`world.auto.json`、`fangcun.html` 都只在 `~/.protocol-chaos/fangcun/`，不进仓库、不发出去，也不往用户的库里写任何东西。要分享，用「存图」存下来的分享卡，图上没有文字。
