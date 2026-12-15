@@ -132,13 +132,13 @@
       </div>
       <div class="card">
         <h3 data-zh>2 · 最大的那件定地形</h3><h3 data-en>2 · The biggest matter picks the land</h3>
-        <p data-zh>山城、港口小镇、海岛、大雪山、田园、大屋、城里的一套、环湖。另外两件改它的一部分：一排楼、一间剖开的小屋、后面一座雪山、一片海湾。楼几层、屋几间、山多高，都按事情的件数算。</p>
-        <p data-en>A hill town, a harbour, an island, a snowy mountain, a farm, a family house, a city flat or a lake with a running track. The next two matters change a part of it: a row of buildings, a cut-away cottage, a mountain behind, a bay. How many floors, rooms and metres all follow the number of things in each matter.</p>
+        <p data-zh>山城、港口小镇、海岛、大雪山、田园、大屋、城里的一套、环湖、林谷。另外两件改它的一部分：一排楼、一间剖开的小屋、后面一座雪山、一片海湾。楼几层、屋几间、山多高，都按事情的件数算。</p>
+        <p data-en>A hill town, a harbour, an island, a snowy mountain, a farm, a family house, a city flat, a lake with a running track or a forest valley. The next two matters change a part of it: a row of buildings, a cut-away cottage, a mountain behind, a bay. How many floors, rooms and metres all follow the number of things in each matter.</p>
       </div>
       <div class="card">
         <h3 data-zh>3 · 没有建模、没有贴图</h3><h3 data-en>3 · No models, no textures</h3>
-        <p data-zh>约 7,000 行 JavaScript 把事情算成三角形，three.js 画出来，打成一个双击就能打开的网页。同一份事情每次长得一样；不显示文字、不显示进度，时间过去它也不变。能转，有环境声。</p>
-        <p data-en>About 7,000 lines of JavaScript turn matters into triangles, three.js draws them, and it all packs into one page that opens offline. The same repository always grows the same world. No text, no progress bars, and it does not change as time passes. You can turn it and hear it.</p>
+        <p data-zh>约 8,500 行 JavaScript 把事情算成三角形，three.js 画出来，打成一个双击就能打开的网页。同一份事情每次长得一样；不显示文字、不显示进度，时间过去它也不变。能转，有环境声。</p>
+        <p data-en>About 8,500 lines of JavaScript turn matters into triangles, three.js draws them, and it all packs into one page that opens offline. The same repository always grows the same world. No text, no progress bars, and it does not change as time passes. You can turn it and hear it.</p>
       </div>
     </div>
   </section>
@@ -168,7 +168,6 @@
           <li>光、材质和画面风格：现在是暖色黏土调，可以好看得多</li>
           <li>动画：风、水、鸟、镜头，固定的循环</li>
           <li>物件库：六十多种程序化的楼、树、家具和地标，越多越精致越好</li>
-          <li>新地形：森林最大的人还没有自己的地形</li>
           <li>性能和手机；交互（点开一块看里面、拍照模式）</li>
         </ul>
         <ul data-en>
@@ -176,14 +175,13 @@
           <li>Light, materials and style: today it is a warm clay look, and it can be far better</li>
           <li>Animation: wind, water, birds and the camera, as fixed loops</li>
           <li>The prop library: sixty-odd procedural buildings, trees, furniture and landmarks, the more and finer the better</li>
-          <li>New lands: people whose biggest matter is the forest have none yet</li>
           <li>Performance and phones; interaction (open a part to look inside, a photo mode)</li>
         </ul>
       </div>
       <div class="card">
         <h3 data-zh>五分钟跑起来</h3><h3 data-en>Running in five minutes</h3>
-        <p data-zh>不用账号、不用 API。打开以后换 <code>?world=</code> 后面的名字，就是下面这七个人。</p>
-        <p data-en>No accounts, no API keys. Change the name after <code>?world=</code> to visit any of the seven people.</p>
+        <p data-zh>不用账号、不用 API。打开以后换 <code>?world=</code> 后面的名字，就是下面这七个人；换成 <code>ranger</code> 是林谷里的一位巡护员。</p>
+        <p data-en>No accounts, no API keys. Change the name after <code>?world=</code> to visit any of the seven people, or <code>ranger</code> for a forest ranger.</p>
         <pre>git clone https://github.com/chaos-xxl/protocol-chaos
 cd protocol-chaos
 npm install --prefix fangcun/viewer
@@ -231,7 +229,7 @@ node fangcun/user/serve.mjs</pre>
     grid.appendChild(tile);
     // 七段循环错开起点，不一起摆
     const v = tile.querySelector('video');
-    v.addEventListener('loadedmetadata', () => { v.currentTime = (i * 12 / PEOPLE.length) % (v.duration || 12); v.play().catch(() => {}); }, { once: true });
+    v.addEventListener('loadedmetadata', () => { v.currentTime = (i * 18 / PEOPLE.length) % (v.duration || 18); v.play().catch(() => {}); }, { once: true });
   });
   const cta = document.createElement('div');
   cta.className = 'tile cta';
