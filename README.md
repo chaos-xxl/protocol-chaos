@@ -2,7 +2,7 @@
   <a href="https://chaos-xxl.github.io/protocol-chaos/">
     <picture>
       <source type="image/avif" srcset="https://raw.githubusercontent.com/chaos-xxl/protocol-chaos/main/docs/media/hero-en.avif">
-      <img src="https://raw.githubusercontent.com/chaos-xxl/protocol-chaos/main/docs/media/hero-en.jpg" width="100%" alt="Seven small 3D worlds, slowly turning: a lake with a running track, a harbour town, a snowy mountain, a terraced farm, an island, a family house and a flat in the city. Each grew from one fictional person's matters. The eighth tile says: the next world could be yours to build.">
+      <img src="https://raw.githubusercontent.com/chaos-xxl/protocol-chaos/main/docs/media/hero-en.jpg" width="100%" alt="Seven small 3D worlds, slowly turning: a lake with a running track, a harbour town, a snowy mountain, a terraced farm, an island, a forest valley and a flat in the city. Each grew from one fictional person's matters. The eighth tile says: the next world could be yours to build.">
     </picture>
   </a>
 </p>
@@ -38,9 +38,9 @@ The matters are kept by **Protocol Chaos**, the open memory protocol in this rep
 >
 > If you would like a world of your own one day, ⭐ star the repo to follow along.
 
-## Seven people, seven worlds
+## Eight people, eight worlds
 
-The worlds above belong to seven fictional people. Each has a life story and about 115 matters, kept as a Protocol Chaos repository in [fangcun/user/examples/](fangcun/user/examples/README.md). An eighth, a forest ranger whose world is a forest valley, is in the same folder. Nothing is placed by hand: one set of rules computes every world from its repository. Here are three, with what each part grew from. Click a picture to open the live world.
+Eight fictional people live in [fangcun/user/examples/](fangcun/user/examples/README.md), and seven of their worlds are above. Each has a life story and about 115 matters, kept as a Protocol Chaos repository. Nothing is placed by hand: one set of rules computes every world from its repository. Here are three, with what each part grew from. Click a picture to open the live world.
 
 <table>
 <tr>

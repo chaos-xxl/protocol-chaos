@@ -2,7 +2,7 @@
   <a href="https://chaos-xxl.github.io/protocol-chaos/?lang=zh">
     <picture>
       <source type="image/avif" srcset="https://raw.githubusercontent.com/chaos-xxl/protocol-chaos/main/docs/media/hero-zh.avif">
-      <img src="https://raw.githubusercontent.com/chaos-xxl/protocol-chaos/main/docs/media/hero-zh.jpg" width="100%" alt="七个慢慢转动的小小三维世界：环湖、港口小镇、大雪山、田园、海岛、大屋、城里的一套，各自从一个虚构的人的事情长出来。第八块写着：下一个世界，可能由你来造。">
+      <img src="https://raw.githubusercontent.com/chaos-xxl/protocol-chaos/main/docs/media/hero-zh.jpg" width="100%" alt="七个慢慢转动的小小三维世界：环湖、港口小镇、大雪山、田园、海岛、林谷、城里的一套，各自从一个虚构的人的事情长出来。第八块写着：下一个世界，可能由你来造。">
     </picture>
   </a>
 </p>
@@ -38,9 +38,9 @@
 >
 > 想以后也有一个自己的小世界，点页面上方的 ⭐ Star，之后的进展都能看到。
 
-## 七个人，七个世界
+## 八个人，八个世界
 
-上面这些世界属于七个虚构的人。每人有一份生活小传和一百一十多件事，存成一个 Protocol Chaos 的库，放在 [fangcun/user/examples/](../fangcun/user/examples/README.md)。同一个文件夹里还有第八个人，一位巡护员，他的世界是林谷。没有一处是手摆的：同一套规则从每个人的库算出他的世界。下面挑三个，说说每一部分是从哪件事长出来的。点图片打开实时的世界。
+[fangcun/user/examples/](../fangcun/user/examples/README.md) 里有八个虚构的人，上面是其中七个的世界。每人有一份生活小传和一百一十多件事，存成一个 Protocol Chaos 的库。没有一处是手摆的：同一套规则从每个人的库算出他的世界。下面挑三个，说说每一部分是从哪件事长出来的。点图片打开实时的世界。
 
 <table>
 <tr>
