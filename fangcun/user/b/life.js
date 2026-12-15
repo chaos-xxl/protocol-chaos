@@ -210,10 +210,12 @@ function drift(pos, box, snow) {
   };
 }
 
-export function addLife(scene, meshes, world, { hd = false, lights = [], grow = false, normalMaterial } = {}) {
+export function addLife(scene, meshes, world, { hd = false, lights = [], grow = false, lite = false, normalMaterial } = {}) {
   const time = { value: 0 };
   const updates = [];
   const sz = (px) => (hd ? px * 2 : px);
+  // 只减少飘散的粒子，保留相同种子的前半组。鸟、鱼和缆车仍按原数画。
+  const particles = n => lite ? Math.ceil(n / 2) : n;
   // ---------------------------------------------------------------- 风：叶子按高度摆
   for (const mesh of meshes) {
     const def = mesh.userData.def;
@@ -354,7 +356,7 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
   const first = scene.children.length;
   for (const a of world.actors || []) {
     if (a.kind === 'snow') {
-      const [x0, y0, z0, x1, y1, z1] = a.box, n = a.count || 200;
+      const [x0, y0, z0, x1, y1, z1] = a.box, n = particles(a.count || 200);
       const p = points(n, (i) => toThree(x0 + R(i, 1) * (x1 - x0), y0 + R(i, 2) * (y1 - y0), z0 + R(i, 3) * (z1 - z0)), ['#FFFFFF', '#EEF4FF'], { size: sz(2), opacity: 0.95, hd });
       scene.add(p);
       const pos = p.geometry.attributes.position;
@@ -369,7 +371,7 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
         pos.needsUpdate = true;
       });
     } else if (a.kind === 'leaves') {
-      const [x0, y0, z0, x1, y1, z1] = a.box, n = a.count || 50;
+      const [x0, y0, z0, x1, y1, z1] = a.box, n = particles(a.count || 50);
       const p = points(n, (i) => toThree(x0 + R(i, 5) * (x1 - x0), y0 + R(i, 6) * (y1 - y0), z0 + R(i, 7) * (z1 - z0)), ['#F2B3C6', '#E8A24A', '#A9CF72', '#F9D6E0', '#D9853B'], { size: sz(2), hd });
       scene.add(p);
       const pos = p.geometry.attributes.position;
@@ -384,10 +386,10 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
         pos.needsUpdate = true;
       });
     } else if (a.kind === 'spray' || a.kind === 'smoke') {
-      const smoke = a.kind === 'smoke', n = a.count || 20, [cx, cy, cz] = toThree(...a.at), life = smoke ? 3.2 : 0.9;
+      const smoke = a.kind === 'smoke', n = particles(a.count || 20), [cx, cy, cz] = toThree(...a.at), life = smoke ? 3.2 : 0.9;
       if (a.zTop != null) {
         fallingWater(meshes, time, a);
-        const mist = points(9, () => [cx, cy, cz], ['#ECFAFF'], { size: sz(8), opacity: 0.12, hd: true });
+        const mist = points(particles(9), () => [cx, cy, cz], ['#ECFAFF'], { size: sz(8), opacity: 0.12, hd: true });
         mist.renderOrder = 4;
         scene.add(mist);
         const spray = mist.geometry.attributes.position;
@@ -414,7 +416,7 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
         pos.needsUpdate = true;
       });
     } else if (a.kind === 'motes') {
-      const [x0, y0, z0, x1, y1, z1] = a.box, n = a.count || 30;
+      const [x0, y0, z0, x1, y1, z1] = a.box, n = particles(a.count || 30);
       const p = points(n, (i) => toThree(x0 + R(i, 15) * (x1 - x0), y0 + R(i, 16) * (y1 - y0), z0 + R(i, 17) * (z1 - z0)), ['#FFE2B0', '#FFF1D6'], { size: sz(1), opacity: 0.85, hd, blending: THREE.AdditiveBlending });
       scene.add(p);
       const pos = p.geometry.attributes.position, base = Float32Array.from(pos.array);

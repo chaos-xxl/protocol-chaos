@@ -20,6 +20,9 @@ import { makeSound } from './sound.js';
 
 const params = new URLSearchParams(location.search);
 const grow = params.get('grow') === '1';
+// 触屏、窄窗或高于两倍像素的屏幕自动减负。?lite=1 强制开启，?lite=0 可原地比较。
+const mobile = navigator.maxTouchPoints > 0 || window.devicePixelRatio > 2 || matchMedia('(pointer: coarse), (max-width: 720px)').matches;
+const lite = params.has('lite') ? params.get('lite') === '1' : mobile;
 // ?sq=1：方形的画面（宣传页的循环视频用），上下多留出一点背景
 const W = 480, H = params.get('sq') === '1' ? 480 : 400, S = 12, PX = 2;
 const toThree = (x, y, z) => [x, z, -y];
@@ -181,6 +184,8 @@ renderer.setPixelRatio(1);
 renderer.setSize(W * PX, H * PX);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
+// 水和粒子都不投影，树叶的风只改可见表面。镜头和光源不动时，手机可以复用上一帧的阴影。
+renderer.shadowMap.autoUpdate = !lite;
 renderer.toneMapping = params.get('tone') === 'agx' ? THREE.AgXToneMapping : THREE.NoToneMapping;
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
@@ -192,9 +197,10 @@ const target = new THREE.Vector3(...toThree(...F.target));
 const sun = new THREE.DirectionalLight(0xffd9ac, Number(params.get('sun') || 2.65));
 sun.target.position.copy(target);
 sun.castShadow = true;
-sun.shadow.mapSize.set(4096, 4096);
+const shadowSize = lite ? 2048 : 4096;
+sun.shadow.mapSize.set(shadowSize, shadowSize);
 Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 140 });
-sun.shadow.bias = -0.00035; sun.shadow.normalBias = 0.036; sun.shadow.radius = 4.5;
+sun.shadow.bias = -0.00035; sun.shadow.normalBias = 0.036; sun.shadow.radius = 4.5 * shadowSize / 4096;
 scene.add(sun, sun.target);
 scene.add(new THREE.HemisphereLight(0xd7e5ff, 0xb9a2a0, Number(params.get('sky') || 1.65)));
 const lamps = [];
@@ -210,31 +216,45 @@ camera.up.set(0, 1, 0);
 const UP = new THREE.Vector3(0, 1, 0);
 const dir0 = new THREE.Vector3(...toThree(F.ce * Math.SQRT1_2, -F.ce * Math.SQRT1_2, F.se)), sun0 = new THREE.Vector3(...toThree(...VIEW.sun));
 let az = ((Number(params.get('az')) || 0) * Math.PI) / 180, vel = 0, dragging = false, goal = null;
+let placedAz;
 const place = () => {
-  camera.position.copy(target).add(dir0.clone().applyAxisAngle(UP, az).multiplyScalar(150));
+  if (az === placedAz) return;
+  placedAz = az;
+  camera.position.copy(dir0).applyAxisAngle(UP, az).multiplyScalar(150).add(target);
   camera.lookAt(target);
-  sun.position.copy(target).add(sun0.clone().applyAxisAngle(UP, az).multiplyScalar(60));
+  sun.position.copy(sun0).applyAxisAngle(UP, az).multiplyScalar(60).add(target);
+  if (lite) renderer.shadowMap.needsUpdate = true;
 };
 place();
 // 默认不像素化：按屏幕分辨率画（视网膜屏最多两倍），4 倍多重采样抗锯齿。?px=1 改回像素画
 const HD = params.get('px') !== '1';
-if (HD) { renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(W * PX, H * PX); }
+if (HD) { renderer.setPixelRatio(Math.min(lite ? 1 : 2, window.devicePixelRatio || 1)); renderer.setSize(W * PX, H * PX); }
+if (mobile || lite) {
+  // 画布等比放进横屏和竖屏。存图时仍由 card 单独指定两倍、三倍。
+  Object.assign(renderer.domElement.style, { width: 'auto', height: 'auto', maxWidth: '100vw', maxHeight: '100vh', imageRendering: HD ? 'auto' : 'pixelated' });
+}
 const dpr = renderer.getPixelRatio();
+// 手机不支持半浮点颜色时用普通颜色缓冲。颜色和深度都支持两倍采样时才开抗锯齿。
+const gl = renderer.getContext();
+const half = !lite || renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
+const supports2x = format => gl.getInternalformatParameter(gl.RENDERBUFFER, format, gl.SAMPLES)?.includes(2);
+const samples = !lite ? 4 : supports2x(half ? gl.RGBA16F : gl.RGBA8) && supports2x(gl.DEPTH_COMPONENT24) ? 2 : 0;
 const composer = HD ? new EffectComposer(renderer, new THREE.WebGLRenderTarget(W * PX * dpr, H * PX * dpr, {
-  samples: 4, type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(W * PX * dpr, H * PX * dpr),
+  samples, type: half ? THREE.HalfFloatType : THREE.UnsignedByteType, depthTexture: new THREE.DepthTexture(W * PX * dpr, H * PX * dpr),
 })) : new EffectComposer(renderer);
 composer.setPixelRatio(dpr);
 composer.setSize(W * PX, H * PX);
 const renderPass = HD ? new RenderPass(scene, camera) : new RenderPixelatedPass(PX, scene, camera, { normalEdgeStrength: 0.3, depthEdgeStrength: 0.4 });
 composer.addPass(renderPass);
-composer.addPass(HD ? new ClayPass(camera, target, F) : new OutputPass());
+composer.addPass(HD ? new ClayPass(camera, target, F, lite) : new OutputPass());
 // 动态：?still=1 不动（截图、分享卡用），?t= 从某个时刻开始
 const sound = makeSound(world.actors || [], { seed: hashString((world.actors || []).map((a) => a.kind).join(',')) });
-const life = addLife(scene, meshes, world, { hd: HD, lights: lamps, grow, normalMaterial: renderPass._normalMaterial });
+const life = addLife(scene, meshes, world, { hd: HD, lights: lamps, grow, lite, normalMaterial: renderPass._normalMaterial });
 paintGround(meshes);
 let currentTime = 0;
 function update(t, dt) {
   if (grow) {
+    if (lite && (t < LIVE || currentTime < LIVE)) renderer.shadowMap.needsUpdate = true;
     currentTime = t;
     sound.setReady(t >= LIVE);
   }
@@ -248,7 +268,7 @@ const still = params.get('still') === '1';
 const spin = (dt) => {
   if (dragging) return;
   if (goal !== null) { az += (goal - az) * Math.min(1, dt * 6); vel = 0; if (Math.abs(goal - az) < 1e-3) { az = goal; goal = null; } }
-  else if (Math.abs(vel) > 1e-3) { az += vel * dt; vel *= Math.exp(-dt * 4); } else vel = 0;
+  else if (Math.abs(vel) > 1e-3) { az += vel * dt; vel *= Math.exp(-dt * 4); } else { vel = 0; return; }
   place();
 };
 if (!still) {
@@ -286,6 +306,7 @@ const card = (scale = 2) => {
   az = 0; place();   // 分享卡总是正面那一眼
   renderer.setPixelRatio(scale); composer.setPixelRatio(scale); composer.setSize(W * PX, H * PX);
   // 生长中也存完整世界。拍完回到原帧，不改变声音开关。
+  if (lite && grow) renderer.shadowMap.needsUpdate = true;
   life(grow ? LIVE + 0.5 : tStart, 0);
   composer.render();
   const url = renderer.domElement.toDataURL('image/png');

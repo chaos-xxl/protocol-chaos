@@ -5,7 +5,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { BASE } from '../core/rules.js';
 
 export class ClayPass extends ShaderPass {
-  constructor(camera, target, frame) {
+  constructor(camera, target, frame, lite = false) {
     super({
       name: 'Clay',
       uniforms: {
@@ -57,12 +57,14 @@ export class ClayPass extends ShaderPass {
           vec4 shadow = vec4(0.0);
           // 成对的螺旋采样，近处照顾细缝，远处照顾屋檐和树冠。
           vec2 dir = vec2(0.96, 0.28);
-          for (int i = 0; i < 6; i++) {
-            vec2 offset = dir * (0.072 + 0.018 * float(i * i));
+          // 手机只采三对，把采样点拉开，保持大致相同的半径和明暗。
+          for (int i = 0; i < ${lite ? 3 : 6}; i++) {
+            vec2 offset = dir * (0.072 + ${lite ? '0.09' : '0.018'} * float(i * i));
             ao += sampleLight(offset, depth, n, glow, shadow);
             ao += sampleLight(-offset, depth, n, glow, shadow);
             dir = mat2(0.362, 0.932, -0.932, 0.362) * dir;
           }
+          ${lite ? 'ao *= 2.0; glow *= 2.0; shadow *= 2.0;' : ''}
           vec4 base = texture2D(tDiffuse, vUv);
           float groundDepth = ground.x + (vUv.y - 0.5) * metres / pixel.y * ground.y;
           if (abs(groundDepth - depth * rangeZ) < 0.003 && base.r > 0.5) {
