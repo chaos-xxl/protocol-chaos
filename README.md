@@ -29,7 +29,7 @@
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache_2.0-blue"></a>
 </p>
 
-Tell your AI assistants about your life as it goes, and OpenWorld grows it into a small 3D place of your own. The matter with the most going on decides what kind of place it is: a hill town, a harbour, an island, a snowy mountain, a terraced farm, a family house, a flat in the city or a lake with a running track. The next two change a part of it, and the sizes follow how much each one holds.
+Tell your AI assistants about your life as it goes, and OpenWorld grows it into a small 3D place of your own. The matter with the most going on decides what kind of place it is: a hill town, a harbour, an island, a snowy mountain, a terraced farm, a family house, a flat in the city, a lake with a running track or a forest valley. The next two change a part of it, and the sizes follow how much each one holds.
 
 The matters are kept by **Protocol Chaos**, the open memory protocol in this repository. Your assistants (Claude Code, Codex, Hermes, Kiro and others) record what you tell them in one repository that you own: as matters, in your own words, with every change on record, so that one assistant can pick up where another left off. OpenWorld reads a snapshot of that repository and draws it. The world is the top layer of this project, and the protocol is the layer it stands on.
 
@@ -40,7 +40,7 @@ The matters are kept by **Protocol Chaos**, the open memory protocol in this rep
 
 ## Seven people, seven worlds
 
-The worlds above belong to seven fictional people. Each has a life story and about 115 matters, kept as a Protocol Chaos repository in [fangcun/user/examples/](fangcun/user/examples/README.md). Nothing is placed by hand: one set of rules computes every world from its repository. Here are three, with what each part grew from. Click a picture to open the live world.
+The worlds above belong to seven fictional people. Each has a life story and about 115 matters, kept as a Protocol Chaos repository in [fangcun/user/examples/](fangcun/user/examples/README.md). An eighth, a forest ranger whose world is a forest valley, is in the same folder. Nothing is placed by hand: one set of rules computes every world from its repository. Here are three, with what each part grew from. Click a picture to open the live world.
 
 <table>
 <tr>
@@ -131,7 +131,7 @@ OpenWorld reads a read-only snapshot of that tree: each matter's id, title, stat
 1. **Count.** A top-level matter counts itself and all its parts. Cancelled ones are left out, and top-level matters about the same kind of place are counted together.
 2. **Judge.** Your own assistant reads the titles and decides which kind of place each top-level matter belongs to, and which objects a matter involves: a crib, a surfboard, a chairlift, a landmark. It writes this down in a file next to the snapshot. OpenWorld itself calls no model.
 3. **Build.** The largest matter picks the landform, and the next two change a part of it. Sizes follow the counts: a building for each part, with floors by its number of matters; a cut-away room for each part; the height of the mountain; the width of a field. Landmarks are small programs your assistant writes, which OpenWorld checks before drawing them ([ITEMS.md](fangcun/user/ITEMS.md)).
-4. **Pack.** About 7,000 lines of JavaScript turn all of it into triangles, with no models and no image textures, and three.js r187 draws them. Everything packs into one HTML page that opens offline and carries no titles.
+4. **Pack.** About 8,500 lines of JavaScript turn all of it into triangles, with no models and no image textures, and three.js r187 draws them. Everything packs into one HTML page that opens offline and carries no titles.
 
 The world shows how a life is made up. It shows no text, progress or states. It does not change as time passes, only when your matters do, and the same repository always grows the same world.
 
@@ -144,13 +144,13 @@ The world shows how a life is made up. It shows no text, progress or states. It 
 | Home, with a child or a dog | A family house with a yard |
 | Home, with neither | A flat in an old block in the city |
 | Running and other sport | A lake with a running track |
-| A forest: hiking, camping | Not built yet |
+| A forest: hiking, camping | A forest valley |
 
 The full rules, including what the other two matters become in each place, are in [COMPOSE.md](fangcun/user/COMPOSE.md), in Chinese for now.
 
 ## Run it
 
-### The seven worlds, on your computer
+### The eight worlds, on your computer
 
 No accounts and no API keys. Requires Node.js 20 or later.
 
@@ -161,7 +161,7 @@ npm install --prefix fangcun/viewer
 node fangcun/user/serve.mjs
 ~~~
 
-It prints a link for each of the seven people. Drag to turn a world, double-click to come back to the front, and switch on the ambient sound in the corner. `?az=180` starts from behind and `?still=1` stops the motion. [fangcun/README.md](fangcun/README.md) maps the code.
+It prints a link for each of the eight people. Drag to turn a world, double-click to come back to the front, and switch on the ambient sound in the corner. `?az=180` starts from behind and `?still=1` stops the motion. [fangcun/README.md](fangcun/README.md) maps the code.
 
 ### Your own world
 
@@ -191,7 +191,7 @@ It prints a link for each of the seven people. Drag to turn a world, double-clic
 
 | | What works | Not yet |
 |---|---|---|
-| **OpenWorld 0.4** | Eight kinds of place, each with its own rules for the other two matters. A world grown from a real repository through the user's own assistant, packed into one offline page with turning, ambient sound and share cards. The seven example worlds run at 60 frames per second on a recent Mac. | A forest landform. Checks on phones, Safari, Firefox and Windows. A first round with real users. |
+| **OpenWorld 0.4** | Nine kinds of place, each with its own rules for the other two matters. A world grown from a real repository through the user's own assistant, packed into one offline page with turning, ambient sound and share cards. The eight example worlds run at 60 frames per second on a recent Mac, and phones get a lighter mode. | Checks on real phones, Safari, Firefox and Windows. A first round with real users. |
 | **Protocol Chaos, draft 0.3** | The specification, 89 conformance checks, the reference server (0.3.1 on npm), and a second implementation in Python written from the specification alone. Both implementations pass every check. Setup and removal are tested for eleven assistants. | Real sessions recorded for most assistants: done for Hermes, and in part for DeepSeek Harness. Deletion, matters shared by several people, and recognising the same person across applications. |
 
 [The status page](docs/status.md) lists each assistant, what its model is shown, and how to verify it in ten minutes.
@@ -210,10 +210,9 @@ OpenWorld is at its beginning. I've worked out what it is, the rules a world fol
 | **Light, materials and style** | Today it is a warm clay look, and it can be far better |
 | **Motion** | Wind, water, birds and the camera, as fixed loops that never show progress |
 | **Props** | Sixty-odd procedural buildings, trees, furniture and landmarks; more of them, and finer |
-| **New landforms** | People whose largest matter is a forest have no place of their own yet |
 | **Phones and interaction** | Performance on phones; opening a part to look inside; a photo mode |
 
-**How to start.** Run the seven worlds, pick one and look at it from four sides (`?az=0`, `90`, `180`, `270`). Whatever bothers you most is a good place to begin, such as a stiff waterfall, flat light or a lonely tree, or take one of the [good first issues](https://github.com/chaos-xxl/protocol-chaos/labels/good%20first%20issue). The code is plain JavaScript, with three.js as its only runtime library: one file per landform in [fangcun/user/core/land/](fangcun/user/core/land/) (the hill town is in [core/place/](fangcun/user/core/place/)), the props in [library.js](fangcun/user/core/library.js), and the renderer, motion and sound in [fangcun/user/b/](fangcun/user/b/). Before a pull request, look at the seven people from four directions, check that the motion stays at 60 frames, and use fictional data only.
+**How to start.** Run the eight worlds, pick one and look at it from four sides (`?az=0`, `90`, `180`, `270`). Whatever bothers you most is a good place to begin, or take one of the [good first issues](https://github.com/chaos-xxl/protocol-chaos/labels/good%20first%20issue). The code is plain JavaScript, with three.js as its only runtime library: one file per landform in [fangcun/user/core/land/](fangcun/user/core/land/) (the hill town is in [core/place/](fangcun/user/core/place/)), the props in [library.js](fangcun/user/core/library.js), and the renderer, motion and sound in [fangcun/user/b/](fangcun/user/b/). Before a pull request, look at the eight people from four directions, check that the motion stays at 60 frames, and use fictional data only.
 
 **The protocol welcomes help too.** Cases from real use where it falls short, implementations in other languages (the conformance suite tells you when yours is right), setup for more assistants (each one is an object in [server/install.mjs](server/install.mjs)), and real-session checks of an assistant you use.
 
