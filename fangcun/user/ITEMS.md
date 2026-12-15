@@ -24,7 +24,7 @@ export default function build(b, { rand }) {
 
 - 原点在占地中心的地面上。x 向右，y 向后，z 向上，单位是米。正面朝 -y。
 - 镜头固定：从右前方（+x、-y 一侧）水平转 45° 看过来，往下俯 30°，正交投影。地面上的线是 2:1 的像素斜线。
-- 看得见顶面、朝 -y 的面（画面左前）和朝 +x 的面（画面右前）；朝 +y、朝 -x 的面和底面永远看不见，可以不画。
+- 初始视角看得见顶面、朝 -y 和朝 +x 的面。B 可以旋转，背面和左面也要有交代。
 - 太阳在左前方，比较低。受光的顶面最亮，受光的 -y 面暗一档，+x 面和阴影里再暗一档；三种面自然分得开，所以台阶的踏面和踢面也分得开。影子往画面右后方落。
 - 世界里每米 12 像素。0.17 米以下的东西只剩一两个像素。
 
@@ -44,6 +44,25 @@ export default function build(b, { rand }) {
 | `b.wall(x0, x1, y0, y1, z0, z1, mat, openings)` | 带洞口的墙，墙在 x-z 立面上，厚度从 y0 到 y1，正面在 y0。洞口 `{ x, z, w, h, arch, niche, back, glass }`：x 是中线，z 是洞底（绝对高度），w 宽，h 总高；`arch: true` 顶上是半圆（只有半圆一种）；`niche: 深度` 是壁龛（不打穿），后壁用 `back` 材质；`glass: 材质` 是嵌一块玻璃；都不给就是通的。沿 y 方向的墙，用 `b.at(x, y, z, { rot: 90 }, () => b.wall(...))` 转过去 |
 | `b.at(x, y, z, { rot, scale }, fn)` | 在 (x, y, z) 处、转 rot 度、放大 scale 倍画 fn 里的东西。也可以写 `b.at(x, y, z, fn)`。方的东西转角用 90 度的倍数，像素线才整齐；六角、八角和圆的东西不受这条限制 |
 | `b.object(fn)` | 把一组部件包成一个物体。现在只用来统计和检查，描边不看它（见画风规则第 5 条） |
+
+### 组合积木
+
+统一写成 `b.名称(宽, 深, 高, 主材质, 选项)`。原点在底面中心，尺寸含檐口、栏杆和柱础，放到别处用 `b.at`。选项可省略，`trim` 指边饰材质，`levels` 的含义见表。
+
+| 积木 | 可调的部分 | 短例子 |
+|---|---|---|
+| 带檐坡屋顶 | `levels` 叠几重檐，`ridge` 沿 x 或 y，默认沿长边，`end` 是山墙 | `b.gableRoof(4.8, 3, 1.5, 'roof_red', { end: 'cream' })` |
+| 四坡顶 | `levels` 重檐，`ridge` 同上，方的攒尖 | `b.hipRoof(5, 3.2, 1.6, 'roof_grey', { trim: 'stone_trim' })` |
+| 翘檐 | `levels` 重檐，`lift` 是翘角高度占单层高度的比例，`end` 是檐间墙 | `b.sweptRoof(4, 4, 2.15, 'roof_grey', { levels: 2, lift: 0.34, trim: 'column_red' })` |
+| 拱门 | `levels` 拱券的圈数，`opening` 为洞宽占比，过矮时收窄洞口 | `b.arch(3.5, 0.85, 3.6, 'stone', { levels: 2, opening: 0.6 })` |
+| 柱廊 | `levels` 竖向层数，`columns` 横排柱数，`rows` 纵深排数，`sides` 柱子边数 | `b.colonnade(5.2, 1.6, 2.7, 'stp_col', { columns: 5, rows: 2 })` |
+| 塔身 | `levels` 层数，`taper` 顶层收窄的比例，`bays` 每面窗数，`glass: null` 省去窗 | `b.tower(2.6, 2.4, 5, 'brick', { levels: 3, taper: 0.24 })` |
+| 穹顶 | `levels` 自下而上的圈数，`sides` 周向分段，向上取到 4 的倍数 | `b.dome(3.5, 3.5, 2.4, 'teal', { levels: 5, trim: 'gold' })` |
+| 窗格立面 | `levels` 层数，`bays` 每层窗数，`panes` 每扇分几格，`transom` 顶部横档，`glass` 可传材质或 `(列, 层) => 材质`。贴墙用 `back: false` | `b.facade(4.8, 0.5, 3, 'brick', { levels: 2, bays: 3 })` |
+| 阳台 | `levels` 横栏道数，`posts` 前排立柱数，`rail` 栏杆材质，`slabHeight` 楼板厚 | `b.balcony(3.8, 1.45, 1.2, 'stone_trim', { levels: 2, rail: 'wood_dark' })` |
+| 台阶 | 从 -y 向 +y 登高，`levels` 级数，`trim` 是踏步材质 | `b.stairs(3.8, 2.2, 1.5, 'stone_dark', { levels: 6, trim: 'stp_col' })` |
+
+在仓库根目录运行 `node fangcun/user/dev/preview.mjs /tmp/astra --all`，逐块检查尺寸和顶点，输出四向的 `parts-积木名-角度-after.png`。省去 `--all` 只画正面。此命令仅随开发源码提供。
 
 ## 材质
 
@@ -97,5 +116,4 @@ npx protocol-chaos-fangcun item <你的文件.js> --scale <格子的放大倍数
 
 ## 已知的不足（下一稿）
 
-- 没有弯墙、曲面屋顶这类积木：椭圆、檐口起翘只能用很多段直墙和拉伸面拼。
 - 格子在画面上会互相挡：右前格的东西会压在中间格前面。现在写物件时不知道哪一面会被挡。

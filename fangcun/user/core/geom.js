@@ -2,6 +2,7 @@
 // 物件只描述形状和材质，不碰像素：A 把三角形一格一格画出来，B 交给显卡画，同一份积木两边都能用。
 // 坐标：x 向右，y 向后，z 向上（和宣传版的 Blender 一致）；单位大约是米。镜头在右前方（+x、-y 一侧）。
 import { MATERIALS } from './materials.js';
+import { Parts } from './parts.js';
 import { rng } from './rng.js';
 
 const EPS = 1e-9;
@@ -52,8 +53,9 @@ export function triangulate(poly) {
   return out;
 }
 
-export class Builder {
+export class Builder extends Parts {
   constructor({ seed = 1 } = {}) {
+    super();
     this.P = []; this.N = []; this.M = []; this.O = [];
     this.mats = []; this.matIds = new Map(); this.custom = {};
     this.stack = [[0, 0, 0, 1, 0, 1]];   // 平移 x、y、z，旋转 cos、sin，缩放
