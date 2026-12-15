@@ -9,12 +9,12 @@ import { rng } from './rng.js';
 import { SIDE } from './rules.js';
 import { background, boundsOf, makeContext, plinth, worldSeed } from './scene.js';
 import { TONES } from './tones.js';
+import { landmarkTemplate } from './landmarks.js';
 import * as L from './library.js';
 
 /** 一处里出现过的地标名字，用来事先把用户写的物件读进来。 */
-export function landmarkNames(world) {
-  return world.regions.flatMap((r) => r.parts.flatMap((p) => (p.items || []).filter((it) => it.kind === 'landmark').map((it) => it.name)));
-}
+export const landmarks = world => world.regions.flatMap(r => r.parts.flatMap(p => (p.items || []).filter(it => it.kind === 'landmark')));
+export const landmarkNames = world => landmarks(world).map(it => it.name);
 
 /**
  * world：world.json 的内容
@@ -23,6 +23,13 @@ export function landmarkNames(world) {
  * layout：'place'（0.2：最大的那件大事定地形，61 号）、'town'（第 3 轮：每个人都是山城）、'fused'（0.2 第一稿）、'tiles'（0.1，切成几块地）
  */
 export function buildWorld(world, { logo = null, items = new Map(), layout = 'place' } = {}) {
+  // 各种地形都按名字查物件。局部补缺，用户写的文件总是优先，也不污染调用方的缓存。
+  items = new Map(items);
+  for (const mark of landmarks(world)) {
+    if (items.has(mark.name)) continue;
+    const mod = landmarkTemplate(mark);
+    if (mod) items.set(mark.name, mod);
+  }
   if (layout === 'place') return buildLand(world, { logo, items });
   if (layout === 'town') return buildPlace(world, { logo, items });
   if (layout === 'fused') return buildFused(world, { logo, items });

@@ -15,7 +15,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkItemSource } from './core/check.js';
 import { worldSeed } from './core/scene.js';
-import { landmarkNames } from './core/world.js';
+import { landmarks } from './core/world.js';
+import { fallbackName } from './core/landmarks.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DATA = process.env.FANGCUN_DATA || path.join(os.homedir(), '.protocol-chaos', 'fangcun');
@@ -48,11 +49,11 @@ const dir = path.dirname(path.resolve(worldFile));
 
 // ---------------------------------------------------------------- 2. 只带这个世界用到的地标物件（先过检查）和公司标志
 const items = {};
-for (const name of landmarkNames(world)) {
+for (const { name, category } of landmarks(world)) {
   const f = path.join(dir, 'user/items', `${name}.js`);
-  if (!fs.existsSync(f)) { console.log(`注意：地标 ${name} 还没有物件文件，画的时候先放一块石碑`); continue; }
+  if (!fs.existsSync(f)) { console.log(`注意：地标 ${name} 还没有物件文件，先用${fallbackName(category)}`); continue; }
   const src = fs.readFileSync(f, 'utf8'), problems = checkItemSource(src);
-  if (problems.length) { console.log(`注意：${name}.js 没通过检查（${problems.join('；')}），不带`); continue; }
+  if (problems.length) { console.log(`注意：${name}.js 没通过检查（${problems.join('；')}），先用${fallbackName(category)}`); continue; }
   items[name] = src;
 }
 let logo = null;

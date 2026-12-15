@@ -20,12 +20,19 @@ const TONE_WORD = { street: '街角', room: '室内房间', snow_mountain: '雪�
 
 /** 物件写法统一成 { kind, ... }，同一样只留一个。 */
 export function normItems(list) {
-  const out = [], seen = new Set();
+  const out = [], seen = new Map();
   for (const it of list) {
     const o = typeof it === 'string' ? { kind: it } : { ...it };
     const k = o.kind === 'landmark' ? `landmark:${o.name}` : o.kind;
-    if (!o.kind || seen.has(k)) continue;
-    seen.add(k); out.push(o);
+    if (!o.kind) continue;
+    if (seen.has(k)) {
+      // 同一个地标可能先在大事里提到，类型和主色后来才在下级或判断里给出。
+      if (o.kind === 'landmark') for (const key of ['category', 'color']) {
+        if (o[key] != null) seen.get(k)[key] ??= o[key];
+      }
+      continue;
+    }
+    seen.set(k, o); out.push(o);
   }
   return out;
 }

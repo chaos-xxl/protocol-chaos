@@ -39,7 +39,8 @@ export function makeContext(b, seed, { logo = null, items = new Map() }, lines) 
       b.object(() => b.at(slot.x, slot.y, slot.z, { scale: s, rot: slot.rot || 0 }, () => mod.default(b, { rand: ctx.rand(`item:${name}`) })));
       const box = boundsOf(b.P, start);
       const over = box.min[0] < slot.x - slot.w / 2 - 0.15 || box.max[0] > slot.x + slot.w / 2 + 0.15 || box.min[1] < slot.y - slot.d / 2 - 0.15 || box.max[1] > slot.y + slot.d / 2 + 0.15;
-      lines.push(`地标 ${name}（${partKey}）：用户物件，放大 ${s.toFixed(2)} 倍，${(b.P.length - start) / 9} 个三角形${over ? '，超出了格子' : ''}`);
+      const source = mod.category ? mod.category + ' 模板' : '用户物件';
+      lines.push(`地标 ${name}（${partKey}）：${source}，放大 ${s.toFixed(2)} 倍，${(b.P.length - start) / 9} 个三角形${over ? '，超出了格子' : ''}`);
     },
   };
   return ctx;

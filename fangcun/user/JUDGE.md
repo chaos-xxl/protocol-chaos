@@ -44,7 +44,7 @@ npx protocol-chaos-fangcun --open
   "judgedBy": "<你的名字>",
   "tones": { "<顶层大事的 id>": "street", "<另一件>": null },
   "groups": { "<这件大事里件数最多那件的 id>": [ { "key": "work", "title": "职场", "events": ["<id>", "<id>"] } ] },
-  "items": { "<事的 id>": ["laptop", { "kind": "landmark", "name": "lighthouse" }] }
+  "items": { "<事的 id>": ["laptop", { "kind": "landmark", "name": "lighthouse", "category": "tower", "color": "#CF7954" }] }
 }
 ```
 
@@ -76,7 +76,9 @@ npx protocol-chaos-fangcun --open
 
 - 物件要有库里的依据：这件事讲的就是它，或者库里有别的事说明它在（比如有一件讲到家里的狗）。用户画像里有、库里没有的，不加。
 - 公司标志写成 `{ "kind": "logo_sign", "brand": "<品牌>" }`，本机要有 `~/.protocol-chaos/fangcun/assets/logos/<品牌>.svg` 和 `<品牌>.json`（颜色）。
-- 地标是去过或要去的、一眼认得出的建筑或景物，写成 `{ "kind": "landmark", "name": "<英文蛇形名>" }`，每件大事一到三个。每个地标要有 `~/.protocol-chaos/fangcun/user/items/<名字>.js`，照 `ITEMS.md` 写，用 `npx protocol-chaos-fangcun item <文件>`（仓库里是 `node fangcun/user/fangcun.mjs item <文件>`）检查；还没有的，画的时候先放一块石碑。
+- 地标选去过或要去的、有辨识度的建筑或景物。每件大事一到三个，`name` 用英文蛇形名。尽量同时给出可选的类型 `category` 和主色 `color`，例如 `{ "kind": "landmark", "name": "lighthouse", "category": "tower", "color": "#CF7954" }`。
+- 类型可选 `tower` 塔、`gate` 门、`temple` 庙、`bridge` 桥、`statue` 雕像、`hill` 山丘、`building` 楼、`ruin` 遗址。主色用六位十六进制色值（如 `#A45B42`）或内置材质名（如 `teal`）。省略主色时沿用模板配色。
+- 要表现独有轮廓时，照 `ITEMS.md` 写 `user/items/<名字>.js`，用 `npx protocol-chaos-fangcun item <文件>` 检查。通过检查的物件优先。没有物件文件时按类型套模板，旧判断没写类型的地标依然用石碑。
 
 ## 四、以后再更新
 

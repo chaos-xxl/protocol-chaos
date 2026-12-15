@@ -14,6 +14,7 @@ import { deriveWorld, TONES } from './derive.mjs';
 import { BUILDING_KINDS, OUTDOOR } from './core/place/kinds.js';
 import { IN_ROOM } from './core/land/house.js';
 import { floorsFor } from './core/rules.js';
+import { CATEGORIES, validColor, fallbackName } from './core/landmarks.js';
 
 const DATA = process.env.FANGCUN_DATA || path.join(os.homedir(), '.protocol-chaos', 'fangcun');
 const file = (name) => path.join(DATA, name);
@@ -43,17 +44,22 @@ for (const [lead, parts] of Object.entries(judgement.groups || {})) {
     for (const id of p.events || []) if (!ids.has(id)) notes.push(`分法：${lead}/${p.key} 里的 ${id} 不在快照里，不算`);
   }
 }
-const landmarks = new Set();
+const landmarks = new Map();
 for (const [id, list] of Object.entries(judgement.items || {})) {
   if (!ids.has(id)) { notes.push(`物件：${id} 不在快照里，不用`); continue; }
   for (const it of list) {
     const kind = typeof it === 'string' ? it : it?.kind;
     if (!KINDS.has(kind)) problems.push(`物件：${id} 的「${kind}」不在词表里`);
-    if (kind === 'landmark') { if (!/^[a-z0-9_]+$/.test(it.name || '')) problems.push(`物件：${id} 的地标要有英文蛇形的 name`); else landmarks.add(it.name); }
+    if (kind === 'landmark') {
+      if (!/^[a-z0-9_]+$/.test(it.name || '')) problems.push(`物件：${id} 的地标要有英文蛇形的 name`);
+      else landmarks.set(it.name, landmarks.get(it.name) ?? it.category);
+      if (it.category != null && !CATEGORIES.includes(it.category)) notes.push(`地标 ${it.name} 的类型不在词表里，可选 ${CATEGORIES.join('、')}`);
+      if (it.color != null && !validColor(it.color)) notes.push(`地标 ${it.name} 的主色应为 #RRGGBB 或材质名，先用模板原色`);
+    }
     if (kind === 'logo_sign') { if (!it.brand) problems.push(`物件：${id} 的 logo_sign 要写 brand`); else if (!fs.existsSync(file(`assets/logos/${it.brand}.svg`))) notes.push(`物件：公司标志 ${it.brand} 还没有 assets/logos/${it.brand}.svg，画的时候是一块空牌子`); }
   }
 }
-for (const name of landmarks) if (!fs.existsSync(file(`user/items/${name}.js`))) notes.push(`地标 ${name} 还没有物件文件 user/items/${name}.js（照 ITEMS.md 写，画的时候先放一块石碑）`);
+for (const [name, category] of landmarks) if (!fs.existsSync(file(`user/items/${name}.js`))) notes.push(`地标 ${name} 还没有物件文件 user/items/${name}.js，先用${fallbackName(category)}`);
 if (judgement.repositoryVersion && judgement.repositoryVersion !== snap.version) notes.push(`判断是照 ${judgement.repositoryVersion} 做的，快照是 ${snap.version}：只有新出现的顶层大事要补调性，新的事要不要摆东西看情况`);
 
 // ---------------------------------------------------------------- 算世界
