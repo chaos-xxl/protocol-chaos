@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "protocol-chaos",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "The user's long-lived matters, kept from their own words in a repository on their machine and shared by every assistant they use: an MCP server, a skill for reading and recording, and a map of the open matters before the first answer.",
   "author": {
     "name": "Chaos Xue",

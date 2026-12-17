@@ -20,7 +20,11 @@ const VALUED = ['--data', '--format', '--budget', '--client'];
 const DIRECTORY_PAGE = 200;
 const DIRECTORY_MAX = 2000;
 const STDIN_WAIT_MS = 2000;
-const USAGE = 'Usage: protocol-chaos hook session-start [--format claude|agent-plugins|text] [--budget chars] [--client name] [--data dir]';
+// The smallest budget the hook takes. Its fixed text (the marking, how to read and how to record)
+// is about 900 code points; below about 1,050 no matter fits beside it, and a budget under the
+// fixed text could not be kept at all.
+export const MIN_BUDGET = 1200;
+const USAGE = `Usage: protocol-chaos hook session-start [--format claude|agent-plugins|text] [--budget chars, at least ${MIN_BUDGET}] [--client name] [--data dir]`;
 
 /** The hook's input is read and set aside: the map does not depend on it, and a client that writes it must not block. */
 function drain(stdin) {
@@ -78,7 +82,7 @@ export async function runHook(argv, { env = process.env, stdin = process.stdin, 
   const budget = option('--budget') === undefined ? 3000 : Number(option('--budget'));
   const client = option('--client') ?? 'local';
   if (!EVENTS.includes(event) || positional.length > 1 || !FORMATS.includes(format)
-      || !Number.isInteger(budget) || budget < 500 || VALUED.some((name) => argv.includes(name) && option(name) === undefined)) {
+      || !Number.isInteger(budget) || budget < MIN_BUDGET || VALUED.some((name) => argv.includes(name) && option(name) === undefined)) {
     await write(stderr, `${USAGE}\n`);
     return 2;
   }

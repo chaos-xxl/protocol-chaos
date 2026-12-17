@@ -46,7 +46,7 @@ If `npx protocol-chaos init` already connected an assistant, that assistant has 
 ## How it is put together
 
 - The server runs as the repository's owner, without `--client`, so each assistant names itself when it writes, as the skill says.
-- The plugin pins the package version it was released with (`protocol-chaos@0.3.2` in this version). Updating the plugin moves the pin.
+- The plugin pins the package version it was released with (`protocol-chaos@0.3.3` in this version). Updating the plugin moves the pin.
 - `plugin.json` and `mcp.json` follow [Agent Plugins](https://agent-plugins.org) 1.0.0, which Codex reads. `.claude-plugin/plugin.json` and `.mcp.json` are the same in Claude Code's format, which Copilot CLI also reads. The hook is in `hooks/hooks.json`, in the format Claude Code and Codex share: Agent Plugins 1.0.0 has no portable hooks, and the hooks of 1.1.0 are a working draft.
 - These files are generated: edit `scripts/agent-plugin.mjs` and run `node scripts/agent-plugin.mjs`. A test fails when they are out of date.
 - The hook is `protocol-chaos hook session-start` (`server/hook.mjs`). The map is the one the Hermes plugin shows (`server/overview.mjs`); a test checks the two give the same text.

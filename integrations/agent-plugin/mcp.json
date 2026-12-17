@@ -6,7 +6,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "protocol-chaos@0.3.2",
+        "protocol-chaos@0.3.3",
         "--tools",
         "writer"
       ]

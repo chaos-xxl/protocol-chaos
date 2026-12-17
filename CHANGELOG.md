@@ -2,6 +2,11 @@
 
 The specification and the `protocol-chaos` package, which holds the reference server and the conformance tests, are listed together. A package version follows the draft it implements: 0.2.x implements draft 0.2 and 0.3.x implements draft 0.3.
 
+## protocol-chaos 0.3.3 (2026-12-17)
+
+- **`hook session-start` takes a budget of at least 1,200.** It accepted 500, but its fixed text (the marking, how to read and how to record) is about 900 code points: below about 1,050 it listed no matter, and at 500 it printed about 940, more than its budget. A smaller budget is now a usage error (exit 2). The default, 3,000, is unchanged, and the plugin passes none.
+- The Agent Plugin pins 0.3.3.
+
 ## protocol-chaos 0.3.2 (2026-12-09)
 
 - **One plugin for Claude Code, Codex and GitHub Copilot CLI.** [integrations/agent-plugin](integrations/agent-plugin/README.md) connects an assistant without `init`: the `protocol_chaos` server run with `npx protocol-chaos@0.3.2 --tools writer` as the repository's owner, the server's instructions as the skill `protocol-chaos`, and a `SessionStart` hook. The repository's `.claude-plugin/marketplace.json` lists it, so `/plugin marketplace add chaos-xxl/protocol-chaos` finds it. `plugin.json` and `mcp.json` follow Agent Plugins 1.0.0; `.claude-plugin/plugin.json`, `.mcp.json` and `hooks/hooks.json` are in Claude Code's format, which Codex and Copilot CLI also read. `scripts/agent-plugin.mjs` writes them all from `package.json` and the instructions, and a test fails when they are out of date. Checked with `claude plugin validate` and one Claude Code 2.1.7 session on fictional data; not yet tried in Codex or Copilot CLI.

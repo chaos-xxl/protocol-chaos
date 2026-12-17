@@ -9,6 +9,7 @@ import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { MIN_BUDGET } from '../hook.mjs';
 import { HEADER, RECORDING_NOTE, clip, overview, overviewText, sessionContext } from '../overview.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -66,6 +67,21 @@ test('the map keeps the most recently changed, with what they belong to, when no
   for (const id of listed) assert.ok(text.includes(`[id:${id}]`));
 });
 
+test('at the smallest budget the hook takes, the session context stays within it and lists a matter', () => {
+  const many = Array.from({ length: 40 }, (_, index) => entry(`evt_${String(index).padStart(2, '0')}`, `Matter number ${index}`, {
+    updatedAt: `2026-03-${String((index % 28) + 1).padStart(2, '0')}T00:00:00.000Z`,
+  }));
+  const { text, listed } = sessionContext(many, { budget: MIN_BUDGET });
+  assert.ok(length(text) <= MIN_BUDGET, `${length(text)} code points at a budget of ${MIN_BUDGET}`);
+  assert.ok(listed.length >= 1);
+  assert.ok(length(sessionContext([], { budget: MIN_BUDGET }).text) <= MIN_BUDGET, 'the fixed text alone fits');
+  // Long ids, long titles, and the newest matter three levels deep: nothing may fit, but the budget holds.
+  const id = (n) => `evt_${String(n).padStart(8, '0')}-0c6e-4369-81b6-4da43d4275c6`;
+  const deep = Array.from({ length: 30 }, (_, n) => entry(id(n), '长'.repeat(60), {
+    state: 'emerging', parents: n % 3 ? [id(n - 1)] : [], updatedAt: `2026-03-01T00:${String(n).padStart(2, '0')}:00.000Z`,
+  }));
+  assert.ok(length(sessionContext(deep, { budget: MIN_BUDGET }).text) <= MIN_BUDGET);
+});
 test('the empty map, and titles cut by code points', () => {
   assert.ok(overviewText([], 3000).endsWith('\n- (none yet)'));
   assert.equal(clip('  a   b  ', 10), 'a b');
@@ -188,4 +204,6 @@ test('hook refuses what it does not know', () => {
   assert.equal(hook(['user-prompt-submit']).status, 2);
   assert.equal(hook(['session-start', '--format', 'xml']).status, 2);
   assert.equal(hook(['session-start', '--budget', '10']).status, 2);
+  assert.equal(hook(['session-start', '--budget', '500']).status, 2, 'the fixed text alone is longer than 500');
+  assert.equal(hook(['session-start', '--budget', String(MIN_BUDGET - 1)]).status, 2);
 });
