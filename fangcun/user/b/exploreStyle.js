@@ -34,6 +34,9 @@ body.fc { --ink: #243e38; --warm: #b44b2c; --soft: #716c62; --line: #77694527; -
 .fc .fc-logo { width:29px; height:29px; stroke:none }
 .fc .fc-brand strong { font-size:21px; font-weight:800; letter-spacing:1px; line-height:1.1 }
 .fc .fc-brand small { color:var(--soft); font-size:11px; font-weight:500; letter-spacing:.02em }
+.fc .fc-brand .fc-file { background:#e2eee6; color:#225444; padding:0 10px; height:35px; font-size:13px; white-space:nowrap; }
+.fc.open:not(.closeup) .fc-brand .fc-file { display:none }
+.fc .fc-brand .fc-file:hover { background:#d3e6d9; }
 .fc .fc-samples { display:flex; flex-direction:column; line-height:1.2; border-left:1px solid #71614542; padding-left:14px; margin-left:5px; gap:3px; }
 .fc .fc-select { display:flex; align-items:center; position:relative; font-size:14px; font-weight:650; gap:5px; cursor:pointer }
 .fc .fc-select select { position:absolute; inset:0; width:100%; opacity:0 }
@@ -59,6 +62,7 @@ body.fc { --ink: #243e38; --warm: #b44b2c; --soft: #716c62; --line: #77694527; -
 .fc .fc-tip, .fc .fc-toast { position:fixed; z-index:9; width:max-content; max-width:min(280px,88vw); border-radius:13px;
    background:#fffdf6f7; box-shadow:0 8px 26px #3d311e24; border:1px solid #79613c28; padding:10px 14px; pointer-events:none; overflow-wrap:anywhere }
 .fc .fc-tip b { display:block; font-size:14px; }
+.fc .fc-tip small { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; color:#706657; margin-top:3px; font-size:12px; }
 .fc .fc-tip span { font-size:13px; color:#675e51; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden }
 .fc .fc-toast { top:80px; left:50%; transform:translateX(-50%); color:#fff; background:#20463e; }
 .fc #fc-panel { position:fixed; right:var(--gap); top:calc(72px + var(--gap)); bottom:var(--gap); width:var(--aside);
@@ -126,6 +130,8 @@ body.fc { --ink: #243e38; --warm: #b44b2c; --soft: #716c62; --line: #77694527; -
   .fc .fc-top { gap:4px; }
   .fc .fc-tools,.fc .fc-brand { gap:5px }
   .fc .fc-brand strong { display:none }
+  .fc .fc-brand .fc-file { font-size:12px; padding:0 7px; gap:4px }
+  .fc .fc-brand .fc-file svg { width:15px }
   .fc .fc-logo { width:24px; height:24px }
   .fc .fc-tools button,.fc .fc-modes button { min-width:32px; min-height:33px; height:33px; padding:0 6px; font-size:12px }
   .fc .fc-tools .fc-buttons,.fc .fc-tools .fc-modes { padding:3px; gap:0 }

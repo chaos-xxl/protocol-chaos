@@ -118,7 +118,8 @@ export function explore({ canvas, camera, world, meshes, orbit, reveal, sound, c
   function tooltip(f, x, y) {
     const { title, records } = describe(f, stories), first = records[0];
     tip.replaceChildren(el('b', '', title));
-    if (first) tip.append(el('span', '', first.summary || first.title));
+    if (first?.title && first.title !== title) tip.append(el('span', '', first.title));
+    if (first?.summary) tip.append(el('small', '', first.summary));
     tip.hidden = false;
     tip.style.left = Math.max(10, Math.min(x + 16, innerWidth - tip.offsetWidth - 12)) + 'px';
     tip.style.top = Math.max(10, Math.min(y - tip.offsetHeight - 12, innerHeight - tip.offsetHeight - 12)) + 'px';
@@ -327,7 +328,23 @@ export function explore({ canvas, camera, world, meshes, orbit, reveal, sound, c
   // 本机记录仅用于当前页。移除或离开时也清空搜索词，不写入网址和浏览器存储。
   const file = el('input');
   file.type = 'file'; file.accept = '.json,application/json'; file.hidden = true;
-  if (pair) document.body.append(file);
+  function recordsButton() {
+    return stories ? button('移除记录', 'close', removeRecords, true, 'fc-file') :
+      button('载入记录', 'file', () => file.click(), true, 'fc-file');
+  }
+  function showSource() {
+    brand.querySelector('.fc-file')?.remove();
+    if (pair) brand.append(recordsButton());
+  }
+  function removeRecords() {
+    generation++; stories = null; query = '';
+    leave(); showSource();
+    for (const p of pins) { p.pin.title = p.f.word; p.pin.setAttribute('aria-label', p.f.word); }
+    if (open) index(true);
+    else start.focus({ preventScroll: true });
+    notify('已从本页移除记录。原文件仍保存在本机。');
+  }
+  if (pair) { document.body.append(file); showSource(); }
   file.onchange = async () => {
     const selected = file.files?.[0], request = ++generation;
     file.value = '';
@@ -335,7 +352,7 @@ export function explore({ canvas, camera, world, meshes, orbit, reveal, sound, c
     try {
       const loaded = openStories(JSON.parse(await selected.text()), pair);
       if (request !== generation) return;
-      stories = loaded;
+      stories = loaded; showSource();
       query = '';
       if (active) { const f = active; active = null; select(f); } else index(true);
       notify('记录已载入，仅在此页查看。');
@@ -345,18 +362,12 @@ export function explore({ canvas, camera, world, meshes, orbit, reveal, sound, c
   };
   function recordsControl() {
     const box = el('div', 'fc-source');
-    if (stories) {
-      box.append(button('移除本页记录', 'close', () => {
-        generation++; stories = null; index(true); notify('已从本页移除记录。原文件仍保存在本机。');
-      }, true));
-    } else {
-      box.append(button('载入记录', 'file', () => file.click(), true),
-        el('p', '', '选择与这份方寸一起生成的 .local.json。文件只在本页读取，请勿转发。'));
-    }
+    box.append(recordsButton());
+    if (!stories) box.append(el('p', '', '选择一起生成的 .local.json。文件只在本页读取，请勿转发。'));
     content.append(box);
   }
   if (pair) addEventListener('pagehide', () => {
-    generation++; stories = null; leave(); close();
+    generation++; stories = null; query = ''; leave(); close(); showSource();
     for (const p of pins) { p.pin.title = p.f.word; p.pin.setAttribute('aria-label', p.f.word); }
   });
   gestures(canvas, orbit, {

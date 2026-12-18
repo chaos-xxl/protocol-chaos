@@ -2,13 +2,15 @@
 // 方寸：一条命令，从你的事情库得到一个双击就能打开的网页（0.4，59 号第五节）。私人数据在 ~/.protocol-chaos/fangcun/（或 FANGCUN_DATA）。
 //   fangcun                  有快照就先长一遍（grow.mjs），再打出 ~/.protocol-chaos/fangcun/fangcun.html
 //   fangcun --explore        另写一份仅留在本机的 .local.json，主动选中后能看物件的来由
+//   fangcun --summaries       与 --explore 一起用，记录里额外带快照已有的近况
+//   fangcun --records <文件>  使用 --world 时为 --explore 指定同一次生成的记录
 //   fangcun --open           打完用默认浏览器打开
 //   fangcun guide            打出给助手的说明（JUDGE.md）
 //   fangcun --world <文件>    直接用指定的 world.json，不长（物件和公司标志从它旁边的 user/items/、assets/logos/ 找）
 //   fangcun --out <文件>      写到别处
 //   fangcun item <文件>       检查一个地标物件文件（照 ITEMS.md 写的）；fangcun materials 看调色板
 // 页面不用联网、不用起服务。里面不带事情的标题和 id（页面可能被转发），长相的种子事先算好，和带标题时一模一样。
-// 拖动可以转，双击回正面；右下角「开声音」放环境声，「存图」存两倍、三倍两张没有文字的 PNG（分享卡）。
+// 拖动可以转，双击回正面；右上角「开声音」放环境声，「存图」存两倍、三倍两张没有文字的 PNG（分享卡）。
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
