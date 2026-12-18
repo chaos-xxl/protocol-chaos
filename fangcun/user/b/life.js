@@ -640,6 +640,8 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
       for (let i = 0; i < seats.count; i++) seats.setColorAt(i, dye.setHex(parts[i % parts.length].color));
       seats.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       seats.castShadow = !lite;
+      // 吊椅用实例矩阵，群鸟用普通顶点。分开深度材质，避免拼完的第一帧重新编译两种投影。
+      if (!lite) seats.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
       seats.userData.ownerFace = a.face;
       seats.boundingSphere = new THREE.Sphere().setFromPoints(a.pts.map(p => new THREE.Vector3(...toThree(...p))));
       seats.boundingSphere.radius += 1.7;
@@ -667,6 +669,11 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
     }
   }
   rig.mount(scene, updates, lite);
+  // 在传到显卡的单精度时钟之前就折回周期。开场的淡入只做一次，不跟着环境重播。
+  function animate(t, dt, fade) {
+    time.value = (t % 18 + 18) % 18;
+    for (let i = 0; i < updates.length; i++) updates[i](time.value, dt, fade);
+  }
   // ---------------------------------------------------------------- 灯微微闪
   lights.forEach((l, i) => {
     const base = l.intensity;
@@ -685,17 +692,17 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
       // 拼装期间环境时钟始终为零。回拖时复位一次，无需每帧重算鱼群和粒子。
       if (held && t <= LIVE) return;
       held = t <= LIVE;
-      time.value = Math.max(0, t - LIVE);
-      const u = Math.min(1, time.value / 0.46), fade = u * u * (3 - 2 * u);
+      const age = Math.max(0, t - LIVE);
+      const u = Math.min(1, age / 0.46), fade = u * u * (3 - 2 * u);
       for (let i = 0; i < actors.length; i++) {
         const a = actors[i];
         a.visible = fade > 0;
         if (a.isPoints) a.material.opacity = opacity[i] * fade;
         else if (a.isGroup) a.scale.setScalar(fade);
       }
-      for (let i = 0; i < updates.length; i++) updates[i](time.value, dt, fade);
+      animate(age, dt, fade);
       for (let i = 0; i < lights.length; i++) lights[i].intensity *= fade;
     };
   }
-  return (t, dt) => { time.value = t; for (const u of updates) u(t, dt); };
+  return (t, dt) => animate(t, dt, 1);
 }

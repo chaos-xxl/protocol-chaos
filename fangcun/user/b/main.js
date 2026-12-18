@@ -196,7 +196,7 @@ renderer.setPixelRatio(1);
 renderer.setSize(W * PX, H * PX);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
-// 水和粒子都不投影，树叶的风只改可见表面。镜头和光源不动时，手机可以复用上一帧的阴影。
+// 桌面上树影、鸟影跟着风和飞行移动。轻量模式关掉活动物体的投影，静止视角可复用树影。
 renderer.shadowMap.autoUpdate = !lite;
 renderer.toneMapping = params.get('tone') === 'agx' ? THREE.AgXToneMapping : THREE.NoToneMapping;
 document.body.appendChild(renderer.domElement);
