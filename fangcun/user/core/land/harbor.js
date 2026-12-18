@@ -52,14 +52,18 @@ export function buildHarbor(world, plan, opts) {
   const onReef = used.some((u) => u.slot.key === 'reef');
 
   // ---------------------------------------------------------------- 地面
-  const creek = routeCreek([[-2.6 + j(1.0), 11.4], [-3.4, 7.4], [-1.6, 4.2], [quayX + 0.4, rowY - 0.6], [quayX + 0.6, coast.yAt(quayX + 0.6) - 0.6]], land0, { level: SEA, wet: (x, y) => coast.signed(x, y) < 0 });
+  // 从山坡绕过街角楼的地基，沿着码头与小屋之间的空隙入海。河床用压平后的地面定高。
+  const creek = routeCreek([[-2.6 + j(1.0), 11.4], [-3.4, 7.4], [-1.55, 6.0],
+    [quayX - 0.45, rowY + 6.25], [quayX + 0.12, rowY + 5.2], [quayX + 0.13, rowY + 2.75],
+    [quayX + 0.1, rowY + 1.2], [quayX + 0.4, rowY - 0.6], [quayX + 0.6, coast.yAt(quayX + 0.6) - 0.6]],
+    (x, y) => flatten(land0(x, y), x, y, pads), { level: SEA, wet: (x, y) => coast.signed(x, y) < 0 });
   const height = (x, y) => {
     const d = coast.signed(x, y);
     let h = d < 0 ? seaH(x, y) : flatten(land0(x, y), x, y, pads);
     if (x < quayX && d >= 0 && d < 0.35) h = Math.max(h, QUAY + SEA);
     const r = reef.d(x, y);
     if (r < 1.3) h = Math.max(h, SEA - 0.5 + 0.85 * (1 - smooth(0.55, 1.15, r)) + (noise2(x * 1.4, y * 1.4, seed + 45) - 0.5) * 0.25 * smooth(0.4, 0.9, r));
-    h = carve(h, x, y, creek, { inner: 0.22, outer: 0.6 });
+    h = carve(h, x, y, creek, { inner: 0.29, outer: 0.87 });
     return Math.max(-1.2, h);
   };
   groundMaterials(b, { peak: peakH });
@@ -81,7 +85,7 @@ export function buildHarbor(world, plan, opts) {
 
   // ---------------------------------------------------------------- 海、码头的栏杆、栈桥、溪
   seaBody(b, ctx, { coast: { ...coast, loops: [coast.pts.filter(([x]) => x >= quayX - 0.2), reef.loop] }, zAt, seed, avoid: (x, y) => reef.d(x, y) < 1.3 });
-  drawCreek(b, creek, 0.45);
+  drawCreek(b, creek, 0.52, { banks: ctx.rand('harbor:brook') });
   b.object(() => { for (let x = -11.6; x < quayX - 0.3; x += 0.9) { const y = coast.yAt(x) + 0.25; b.box(x - 0.05, y - 0.05, T + SEA + QUAY, x + 0.05, y + 0.05, T + SEA + QUAY + 0.7, 'metal_dark'); } for (let x = -11.6; x + 0.9 < quayX - 0.3; x += 0.9) { const y0 = coast.yAt(x) + 0.25, y1 = coast.yAt(x + 0.9) + 0.25; b.quad([x, y0, T + SEA + QUAY + 0.64], [x + 0.9, y1, T + SEA + QUAY + 0.64], [x + 0.9, y1, T + SEA + QUAY + 0.7], [x, y0, T + SEA + QUAY + 0.7], 'metal_dark', [0, 0, 1]); } });
   const pierX = -4.2 + j(1.2), pierY0 = coast.yAt(pierX) + 0.2, pierY1 = -H + 0.6;
   b.object(() => {
@@ -90,7 +94,18 @@ export function buildHarbor(world, plan, opts) {
     b.at(pierX + 0.4, pierY1 + 0.5, T + SEA + QUAY, () => stoneLantern(b));
   });
   cl.add(pierX, (pierY0 + pierY1) / 2, 1.8, pierY0 - pierY1, '栈桥');
-  if (creek.length) { const k = creek.findIndex(([x, y]) => y < rowY + 0.2); if (k > 0) { const [x, y] = creek[k]; b.object(() => archBridge(b, x - 1.1, x + 1.1, y + 0.6, zAt(x - 1.1, y + 0.6) - 0.05, 1.0, 0.35)); } }
+  // 让桥接在步道上，沙滩一侧补一对落地的桥墩和几级下沙滩的石阶。
+  const crossing = creek.find(([, y]) => y < rowY - 0.5);
+  if (crossing) b.object(() => {
+    const [x, y] = crossing, l = x - 1.22, r = x + 1.06, z = zAt(l, y) - 0.075;
+    cl.add(x + 0.24, y, 3.04, 1.1, '石桥');
+    archBridge(b, l, r, y, z, 1.0, 0.28);
+    for (const at of [l, r]) b.box(at - 0.16, y - 0.49, zAt(at, y) - 0.16, at + 0.16, y + 0.49, z + 0.13, 'bridge_stone');
+    for (let i = 0; i < 3; i++) {
+      const px = r + 0.16 + i * 0.22, base = zAt(px, y) - 0.13;
+      b.box(px, y - 0.48, base, px + 0.22, y + 0.48, Math.max(base + 0.09, z - i * 0.12), 'bridge_stone');
+    }
+  });
 
   // ---------------------------------------------------------------- 楼：沿码头一排，正面朝海；咖啡馆门口摆桌椅
   const blds = settlement(b, ctx, main, { ...rowSlot, z: zAt((rowSlot.x0 + rowSlot.x1) / 2, rowY + 1.0) }, { lines });

@@ -97,7 +97,7 @@ export function buildForest(world, plan, opts) {
       ...(coast ? BAY_MATS : []), ...(snow ? ['mountain_scene'] : [])] });
 
   // 溪从木桥下穿过去，进潭和出潭两处都给水留缺口。
-  drawCreek(b, creek, 1.26);
+  drawCreek(b, creek, 1.26, { banks: ctx.rand('forest:brook') });
   if (coast) seaBody(b, ctx, { coast, zAt, seed });
   else {
     pond(b, ctx, pool, zAt, { koi: 4, skip: (x, y) => streamDist(x, y) < 0.65, outlet: [pool.x, pool.y - pool.ry] });

@@ -35,7 +35,7 @@ export function growthPlan({ count, pos, mat, materials, obj }) {
     const { ids, x0, x1, y0, y1, z0, z1 } = g, x = (x0 + x1) / 2, y = (y0 + y1) / 2;
     if (ids.has('terrain') || ids.has('soil_a') || z1 < 0 && ids.has('rock')) return [0, -BASE, 0, 0];
     if (ids.has('sea') || ids.has('foam')) return [x, -1.26, -y, 1];
-    if (ids.has('water') || ids.has('waterfall')) return [x, z0, -y, 1.5];
+    if (ids.has('water') || ids.has('brook') || ids.has('waterfall')) return [x, z0, -y, 1.5];
     if (ids.has('edge_fall')) return [x, z1, -y, 2];
     // 有些物件是散布全岛的一组花或卵石，沿地面长出，不要从这一组的中心横穿山坡。
     if (ids.has('coral') || ids.has('track_red') || (g.leaves && (x1 - x0 > 12 || y1 - y0 > 12))) return [x, z0, -y, 2.5];

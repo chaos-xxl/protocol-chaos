@@ -9,7 +9,7 @@ import { floorsFor } from '../rules.js';
 import { FIT, OUTDOOR } from '../place/kinds.js';
 import { archBridge, bigTree, flowers, railing, stairs, stoneLantern, vineRow } from '../place/parts.js';
 import { byCount, has, resample, ribbon, smooth } from '../place/util.js';
-import { BAY_MATS, bay, bayBed, bayGround, begin, claims, distTo, edgeFall, edgeTrees, end, flatten, groundMaterials, H, label, rim, scatter, SEA, seaBody, T, terrain, TOP_LAYERS, tree } from './kit.js';
+import { BAY_MATS, bay, bayBed, bayGround, begin, claims, distTo, drawCreek, edgeFall, edgeTrees, end, flatten, groundMaterials, H, label, rim, scatter, SEA, seaBody, T, terrain, TOP_LAYERS, tree } from './kit.js';
 import { assignMarks, itemsOf, marksOf, placeOutdoor, settlement } from './dress.js';
 import { furnish, homeOf, IN_ROOM, roomTypes, TYPE_WORD, WALLS } from './house.js';
 
@@ -91,7 +91,7 @@ export function buildFlat(world, plan, opts) {
   const zAt = terrain(b, { height, ground, cut, base: coast ? -TOP_LAYERS : 0, mats: ['grass', 'mrock', 'mrock_cut', 'soil_top', 'leaf_light_ground', 'stone_wall', 'paving_plaza', 'paving', 'forest_floor', 'leaf_litter', 'carpet_yellow', 'carpet_pink', 'carpet_blue', ...(snowy ? ['mountain_scene'] : []), ...(coast ? BAY_MATS : [])] });
 
   // ---------------------------------------------------------------- 河：水面、栏杆、石拱桥，前沿泻下去
-  b.object(() => ribbon(b, river, RW2 - 0.05, 'water', () => T + level + 0.02));
+  drawCreek(b, river.map(([x, y]) => [x, y, level]), RW2 - 0.05, { canal: true });
   b.object(() => {
     for (const s of [-1, 1]) {
       const edge = river.map(([x, y], i) => { const [ax, ay] = river[Math.max(0, i - 1)], [bx, by] = river[Math.min(river.length - 1, i + 1)], dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy) || 1; return [x - (dy / l) * (RW2 / 2 + 0.12) * s, y + (dx / l) * (RW2 / 2 + 0.12) * s]; });

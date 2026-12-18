@@ -82,7 +82,7 @@ export function buildIsland(world, plan, opts) {
   const coast = { poly: [[-H - 0.01, -H - 0.01], [H + 0.01, -H - 0.01], [H + 0.01, H + 0.01], [-H - 0.01, H + 0.01]], loops: [isl.loop, bar.loop], signed: (x, y) => (1 - near(x, y)) * 6 };
   seaBody(b, ctx, { coast, zAt, seed, avoid: (x, y) => Math.abs(y - PIER_Y) < 1.2 && x > pierX0 });
   edgeFall(b, 'front', -7.8, T + SEA, { w: 1.6 });
-  drawCreek(b, creek, 0.45);
+  drawCreek(b, creek, 0.45, { banks: ctx.rand('island:brook') });
   b.object(() => { for (const [x, y, r] of [[3.4, 7.2, 0.45], [5.0, 6.5, 0.5], [0.9, 9.6, 0.5], [6.9, 5.6, 0.4]]) b.sphere(x, y, zAt(x, y) + r * 0.3, r, 'rock_garden', { sx: 1.2, sy: 0.9, sz: 0.75, segs: 10, rings: 6 }); });
 
   // ---------------------------------------------------------------- 栈桥：木板、桩子、尽头一块平台和一盏灯，探出底座右沿

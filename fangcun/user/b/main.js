@@ -112,6 +112,10 @@ function toMeshes(scene) {
         const i = (t * 3 + o) * 3, x = pos[i], y = pos[i + 1], z = pos[i + 2];
         const tp = toThree(x, y, z), tn = toThree(nrm[i], nrm[i + 1], nrm[i + 2]);
         let u = 0, w = 0;
+        if (def.flow) {
+          const i = (k * 3 + o) * 2;
+          u = def.flow[i]; w = def.flow[i + 1];
+        }
         if (isFoam) {
           // 取翻转绕向前的序号，U 从岸指向海。只在 B 把 0.16 米窄带两边各铺开 0.4 米，岸侧略抬高。
           const corner = (k % 2) * 3 + o, opposite = foamAcross[corner], other = i + (opposite - corner) * 3;

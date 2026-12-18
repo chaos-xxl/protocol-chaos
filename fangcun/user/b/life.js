@@ -344,13 +344,83 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
     };
     m.customProgramCacheKey = () => 'surf';
   }
-  // ---------------------------------------------------------------- 水：贴图慢慢挪
+  // ---------------------------------------------------------------- 溪水：横向看离岸多远，纵向沿河道量，过了弯流向仍然接得上
+  for (const mesh of meshes) {
+    if (mesh.userData.def?.id !== 'brook') continue;
+    const m = mesh.material;
+    const pond = world.actors?.find(a => a.kind === 'koi' && a.pool);
+    m.roughness = 0.48;
+    m.onBeforeCompile = (shader) => {
+      shader.uniforms.uTime = time;
+      // 进潭处轻轻隐去水带，免得透明面重叠画出一块方片。
+      shader.uniforms.uPond = { value: pond
+        ? new THREE.Vector4(pond.at[0], -pond.at[1], 1 / pond.pool[0], 1 / pond.pool[1])
+        : new THREE.Vector4(100, 100, 1, 1) };
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec4 vBrook; uniform vec4 uPond;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBrook = vec4(uv, 1.0 - normal.y, length((position.xz - uPond.xy) * uPond.zw));');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec4 vBrook; uniform float uTime;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          float spin = mod(uTime, 18.0) * (6.28318531 / 18.0);
+          float u = vBrook.x, v = vBrook.y;
+          float shore = abs(u * 2.0 - 1.0);
+          float drift = v * 6.4 - spin * 10.0 + 0.7 * sin(u * 7.0 + v * 2.0 + spin * 3.0);
+          float swell = sin(drift) + 0.52 * cos(v * 13.0 - spin * 21.0 - u * 6.2);
+          float ridge = smoothstep(0.93, 1.52, swell);
+          float jet = sin(v * 9.0 - spin * 17.0 + 0.82 * cos(u * 17.0 + v * 2.0 + spin * 2.0));
+          float fan = u + 0.062 * sin(v * 4.0 - spin * 3.0 + u * 6.2);
+          float sheet = 0.62 * cos(fan * 43.0 + jet) + 0.38 * sin(fan * 66.0 - 2.0 * jet);
+          float threads = smoothstep(0.34, 0.92, sheet) * smoothstep(-0.65, 0.8, jet);
+          float edge = smoothstep(0.42, 1.0, shore + 0.14 * sin(drift * 0.5 + u * 3.0));
+          float white = 0.44 * ridge + 0.27 * threads + 0.054 * jet + 0.10 * edge;
+          white += smoothstep(0.013, 0.38, vBrook.z) * (0.18 + 0.13 * sheet + 0.18 * ridge);
+          vec3 tint = mix(vec3(0.037, 0.28, 0.32), vec3(0.19, 0.60, 0.55),
+              0.43 + 0.22 * sin(v * 2.1) + 0.14 * swell + 0.12 * cos(u * 14.0 + spin * 2.0));
+          diffuseColor.rgb = tint * (1.0 - edge * 0.17) + vec3(0.72, 0.92, 0.85) * max(white, -0.032);
+          diffuseColor.a *= smoothstep(0.91, 1.055, vBrook.w);
+          diffuseColor.a *= 1.0 - 0.52 * smoothstep(0.82, 1.0, shore);`);
+    };
+    m.customProgramCacheKey = () => 'brook';
+  }
+  // ---------------------------------------------------------------- 潭面：浅青色的倒影，鱼不时碰出细圈。和溪、海共用十八秒的时钟。
   for (const mesh of meshes) {
     const def = mesh.userData.def;
     if (!def?.water || def.id === 'sea' || !mesh.material.map) continue;
-    const map = mesh.material.map, fall = def.id === 'waterfall';
-    if (grow) updates.push(t => map.offset.set(fall ? 0 : t * 0.035, t * (fall ? 0.9 : 0.02)));
-    else updates.push((t, dt) => { if (fall) map.offset.y += dt * 0.9; else { map.offset.x += dt * 0.035; map.offset.y += dt * 0.02; } });
+    const m = mesh.material, map = m.map;
+    if (def.id === 'water') {
+      const pond = world.actors?.find(a => a.kind === 'koi');
+      if (pond) m.opacity = 0.61;
+      m.roughness = 0.47;
+      m.onBeforeCompile = (shader) => {
+        shader.uniforms.uTime = time;
+        shader.uniforms.uPool = { value: new THREE.Vector2(pond?.at[0] ?? 0, -(pond?.at[1] ?? 0)) };
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying vec2 vPond;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPond = position.xz;');
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying vec2 vPond; uniform vec2 uPool; uniform float uTime;')
+          .replace('#include <color_fragment>', `#include <color_fragment>
+            vec2 p = vPond - uPool;
+            float t = mod(uTime, 18.0) / 18.0;
+            float a = sin(3.7 * p.x + p.y * 2.1 + PI2 * t);
+            float b = sin(10.1 * p.y + a + 2.0 * sin(p.x - PI2 * t * 2.0) + PI2 * t * 4.0);
+            float c = sin(4.0 * p.x - 5.0 * p.y + b + PI2 * t * 3.0);
+            float light = smoothstep(1.71, 2.85, a + b + c);
+            float u = fract(3.0 * t);
+            vec2 src = vec2(0.67, 0.55) * sin(PI2 * floor(t * 3.0) / 3.0 + vec2(1.2, 4.2));
+            float r = length(p - src) - 1.38 * u;
+            float rings = (1.0 - smoothstep(0.0, 0.046, min(abs(r), abs(r + 0.17)))) * sin(u * PI);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.061, 0.36, 0.36), 0.61)
+              + vec3(0.62, 0.92, 0.83) * (0.16 * light + 0.23 * rings + 0.032 * c + 0.018 * b);`);
+      };
+      m.customProgramCacheKey = () => 'pond';
+    }
+    const fall = def.id === 'waterfall';
+    updates.push(t => {
+      const cycle = (t % 18) / 18;
+      map.offset.set(fall ? 0 : cycle, fall ? cycle * 16 : 0.105 * Math.sin(cycle * 2 * Math.PI));
+    });
   }
   // ---------------------------------------------------------------- 粒子和小东西
   const first = scene.children.length;
@@ -431,18 +501,21 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
         const body = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 6), new THREE.MeshStandardMaterial({ color: i % 2 ? '#F08A3C' : '#F4EEE6', roughness: 0.6 }));
         body.scale.set(2.3, 0.7, 0.9);
         const spot = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 5), new THREE.MeshStandardMaterial({ color: i % 2 ? '#F4EEE6' : '#E2552F', roughness: 0.6 }));
-        spot.position.set(0.04, 0.035, 0); spot.scale.set(1.4, 0.6, 1.0);
+        spot.position.set(0.07, 0.037, 0); spot.scale.set(1.2, 0.64, 1.15);
         const tail = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.14, 6), body.material);
-        tail.rotation.z = Math.PI / 2; tail.position.x = -0.27;
-        g.add(body, spot, tail); scene.add(g); fish.push({ g, tail, ph: (i / n) * Math.PI * 2, sp: 0.35 + R(i, 18) * 0.2, dir: i % 2 ? 1 : -1 });
+        tail.rotation.z = -Math.PI / 2; tail.position.x = -0.27;
+        g.add(body, spot, tail); scene.add(g); fish.push({ g, tail, ph: (i / n) * Math.PI * 2, sp: Math.PI / 9, dir: i % 2 ? 1 : -1 });
       }
       updates.push((t) => {
         for (const f of fish) {
-          const ang = f.ph + t * f.sp * f.dir, x = cx + Math.cos(ang) * a.rx, z = cz - Math.sin(ang) * a.ry;
+          const phase = (t % 18) * f.sp, ang = f.ph + (phase + 0.17 * Math.sin(phase * 2 + f.ph)) * f.dir;
+          const lane = f.dir > 0 ? 0.75 : 1.08;
+          const x = cx + Math.cos(ang) * a.rx * lane, z = cz - Math.sin(ang) * a.ry * lane;
           f.g.position.set(x, cy, z);
           const vx = -Math.sin(ang) * a.rx * f.dir, vz = -Math.cos(ang) * a.ry * f.dir;
           f.g.rotation.y = Math.atan2(-vz, vx);
-          f.tail.rotation.y = Math.sin(t * 9 + f.ph) * 0.5;
+          f.tail.rotation.y = Math.sin(phase * 26 + f.ph) * 0.56;
+          f.tail.position.z = Math.sin(f.tail.rotation.y) * 0.074;
         }
       });
     } else if (a.kind === 'fish') {

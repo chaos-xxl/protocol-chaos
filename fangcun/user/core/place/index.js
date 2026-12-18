@@ -16,7 +16,7 @@ import { background, makeContext, plinth, strata, TOP_LAYERS, worldSeed } from '
 import { office, shop, studio } from '../tones.js';
 import { planPlace, STATIONS } from '../plan.js';
 import { makeCoast } from './coast.js';
-import { shoreFoam } from '../land/kit.js';
+import { drawCreek, shoreFoam } from '../land/kit.js';
 import { homeRoom, ROOM_KINDS } from './home.js';
 import { BUILDING_KINDS, FIT, OUTDOOR } from './kinds.js';
 import { archBridge, bigTree, campfire, carpet, flowers, hayBale, hedge, hydrangea, railing, stairs, stoneLantern, vineRow } from './parts.js';
@@ -404,16 +404,9 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
   }
 
   // ---------------------------------------------------------------- 水
+  drawCreek(b, creek);
+  drawCreek(b, branch, 0.4);
   b.object(() => {
-    ribbon(b, creek, 0.5, 'water', (x, y, i) => T + creek[i][2] + 0.02);
-    for (let i = 0; i + 1 < creek.length; i++) {
-      const [ax, ay, ah] = creek[i], [bx, by, bh] = creek[i + 1];
-      if (ah - bh > 0.12) {
-        const dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy) || 1, nx = (-dy / l) * 0.27, ny = (dx / l) * 0.27;
-        b.quad([bx - nx, by - ny, T + bh], [bx + nx, by + ny, T + bh], [bx + nx, by + ny, T + ah + 0.04], [bx - nx, by - ny, T + ah + 0.04], 'waterfall', [dx / l, dy / l, 0.15]);
-        for (let k = 0; k < 3; k++) b.sphere(bx + (k - 1) * 0.15, by - 0.05, T + bh + 0.04, 0.1, 'white', { sz: 0.5, segs: 8, rings: 4 });
-      }
-    }
     if (pond) {
       const pts = [];
       for (let k = 0; k < 32; k++) { const a = (k / 32) * Math.PI * 2; pts.push([pond.x + Math.cos(a) * pond.rx * 1.04, pond.y + Math.sin(a) * pond.ry * 1.04]); }
@@ -426,7 +419,6 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
     }
     // 破边二：石潭分一股往右，从底座右侧泻下去
     const ry = 3.6, rz = T + branch[0][2];
-    ribbon(b, branch, 0.4, 'water', () => rz + 0.02);
     b.box(H - 0.05, ry - 0.32, -3.6, H + 0.12, ry + 0.32, rz, 'waterfall');
     for (let k = 0; k < 5; k++) b.sphere(H + 0.25 + (k % 3) * 0.25, ry - 0.3 + k * 0.14, -3.55, 0.12, 'white', { sz: 0.55, segs: 8, rings: 4 });
     // 跌水边上和溪边的石头

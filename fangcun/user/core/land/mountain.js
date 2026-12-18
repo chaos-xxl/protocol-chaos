@@ -98,7 +98,7 @@ export function buildMountain(world, plan, opts) {
   const zAt = terrain(b, { height, ground, cut, base: coast ? -TOP_LAYERS : 0, mats: ['grass', 'sand', 'mrock', 'mrock_cut', 'soil_top', 'leaf_light_ground', 'mountain_scene', 'snow', 'ski_run', 'carpet_yellow', 'carpet_pink', 'carpet_blue', ...(coast ? BAY_MATS : [])] });
 
   // ---------------------------------------------------------------- 水
-  drawCreek(b, creek, 0.45);
+  drawCreek(b, creek, 0.45, { banks: ctx.rand('mountain:brook') });
   if (lake) { pond(b, ctx, lake, zAt, { koi: 3, outlet: [lake.x - 0.4, lake.y - lake.ry] }); edgeFall(b, 'front', lake.x - 0.4, T + lake.level, { w: 0.9 }); }
   if (coast) seaBody(b, ctx, { coast, zAt, seed });
   else if (!lake) edgeFall(b, 'right', creek[creek.length - 1][1], T + creek[creek.length - 1][2]);

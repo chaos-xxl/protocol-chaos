@@ -7,7 +7,7 @@ import { noise2 } from '../rng.js';
 import { SIDE, TILE } from '../rules.js';
 import { background, makeContext, plinth, strata, TOP_LAYERS, worldSeed } from '../scene.js';
 import { makeCoast } from '../place/coast.js';
-import { polyDist, resample, ribbon, segDist, smooth } from '../place/util.js';
+import { polyDist, resample, segDist, smooth } from '../place/util.js';
 
 export const T = TILE, H = SIDE / 2, SEA = -0.1;
 export { TOP_LAYERS };
@@ -73,7 +73,9 @@ export function routeCreek(ctl, groundH, { level = -0.12, wet = () => false } = 
     if (h === Infinity || g < h - 0.38) { h = g; acc = 0; } else if (g < h) { acc += h - g; if (acc > 0.3) { h = g; acc = 0; } }
     p[2] = h;
   }
-  return pts;
+  // 圆一下急转弯和跌水的肩部。挖床、铺水共用这条线，转弯处的水也盖住溪床。
+  return pts.map((p, i) => i === 0 || i === pts.length - 1 ? p :
+    p.map((v, k) => 0.6 * v + 0.2 * (pts[i - 1][k] + pts[i + 1][k])));
 }
 /** 在高度 h 上挖出溪床。 */
 export function carve(h, x, y, creek, { inner = 0.22, outer = 0.7 } = {}) {
@@ -81,15 +83,48 @@ export function carve(h, x, y, creek, { inner = 0.22, outer = 0.7 } = {}) {
   const [d, hc] = polyDist(x, y, creek);
   return Math.min(h, hc - 0.1 + smooth(inner, outer, d) * 4);
 }
-export function drawCreek(b, creek, width = 0.5) {
+/** 水沿河道走。两段共用同一个断面，转角不会漏出一条缝。石砌河道沿用原宽，天然溪岸有浅滩和苔石。 */
+export function drawCreek(b, creek, width = 0.5, { canal = false, banks = null } = {}) {
+  if (creek.length < 2) return;
+  // 和材质的面按同一顺序写入。一个世界可以有好几股水，各自从源头算起。
+  const water = b.custom.brook ??= { id: 'brook', c: '#54ABB2', water: true, ground: true, opacity: 0.84, flow: [] };
+  let last, along = 0;
   b.object(() => {
-    ribbon(b, creek, width, 'water', (x, y, i) => T + creek[i][2] + 0.02);
-    for (let i = 0; i + 1 < creek.length; i++) {
-      const [ax, ay, ah] = creek[i], [bx, by, bh] = creek[i + 1];
-      if (ah - bh <= 0.12) continue;
-      const dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy) || 1, nx = (-dy / l) * width * 0.54, ny = (dx / l) * width * 0.54;
-      b.quad([bx - nx, by - ny, T + bh], [bx + nx, by + ny, T + bh], [bx + nx, by + ny, T + ah + 0.04], [bx - nx, by - ny, T + ah + 0.04], 'waterfall', [dx / l, dy / l, 0.15]);
-      for (let k = 0; k < 3; k++) b.sphere(bx + (k - 1) * 0.15, by - 0.05, T + bh + 0.04, 0.1, 'white', { sz: 0.5, segs: 8, rings: 4 });
+    for (let i = 0; i < creek.length; i++) {
+      const [x, y, h] = creek[i], a = creek[i - 1] || creek[i], z = T + h + 0.03;
+      const next = creek[i + 1] || creek[i], dx = next[0] - a[0], dy = next[1] - a[1];
+      const len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+      const f = width * (canal ? 0.5 : 0.62 + 0.06 * Math.sin(0.67 * i) + 0.04 * Math.sin(0.31 * i));
+      const l = [x - nx * f, y - ny * f, z], r = [x + nx * f, y + ny * f, z];
+      const slope = a[2] - next[2], hyp = Math.hypot(len, slope);
+      const n = [ny * slope / hyp, -nx * slope / hyp, len / hyp], m = b.mat('brook');
+      if (last) {
+        const d = Math.hypot(x - a[0], y - a[1]), fall = Math.max(0, a[2] - h), span = Math.hypot(d, fall) || 1;
+        // 急坡水纹拉长，跌水的亮丝顺坡延伸。法线也顺着水面转过去。
+        const v = along + span / (1 + 1.35 * fall / span);
+        b.tri(last.l, l, r, m, last.n, n, n);
+        b.tri(last.l, r, last.r, m, last.n, n, last.n);
+        water.flow.push(0, along, 0, v, 1, v, 0, along, 1, v, 1, along);
+        along = v;
+      }
+      last = { l, r, n };
+      if (!banks || i < 2 || i >= creek.length - 2) continue;
+      // 苔石疏密不均，留出几段看得见浅滩的岸。
+      for (const side of [-1, 1]) {
+        if (banks() < 0.61) continue;
+        const d = side * f * (0.9 + 0.32 * banks()), px = x + nx * d, py = y + ny * d;
+        const size = 0.092 + banks() * 0.13;
+        b.sphere(px, py, z - 0.052, size, banks.pick(['rock_garden', 'stone_rim', 'mrock']),
+          { sx: 1.04 + banks() * 0.42, sy: 0.93, sz: 0.7 + banks() * 0.3, segs: 7, rings: 4 });
+        if (banks() < 0.55) continue;
+        b.sphere(px, py, z - 0.04 + size * 0.46, size * 0.81, 'moss', { sx: 1.2, sy: 0.9, sz: 0.48, segs: 6, rings: 3 });
+        for (let n = 0; n < 4; n++) {
+          const a = banks() * Math.PI * 2, ux = Math.cos(a), uy = Math.sin(a), w = 0.015 + banks() * 0.021;
+          const tx = px + nx * side * 0.13 + 0.052 * ux, ty = py + ny * side * 0.13 + 0.052 * uy;
+          b.tri([tx - uy * w, ty + ux * w, z], [tx + uy * w, ty - ux * w, z],
+            [tx + ux * 0.12, ty + uy * 0.12, z + 0.12 + banks() * 0.19], n % 2 ? 'leaf_light' : 'leaf', [ux * 0.6, uy * 0.6, 0.8]);
+        }
+      }
     }
   });
 }
@@ -139,8 +174,22 @@ export function pond(b, ctx, p, zAt, { skip = () => false, koi = 4, outlet = nul
     for (let k = 0; k < 8; k++) {
       const a = rl() * Math.PI * 2, d = 0.3 + rl() * 0.55, x = p.x + Math.cos(a) * p.rx * d, y = p.y + Math.sin(a) * p.ry * d;
       if (skip(x, y)) continue;
-      b.cyl(x, y, T + p.level + 0.02, 0.18 + rl() * 0.12, 0.02, 'lotus', { sides: 10 });
-      if (k % 3 === 0) b.sphere(x + 0.08, y, T + p.level + 0.1, 0.08, 'lotus_pink', { segs: 6, rings: 4 });
+      // 荷叶微微翘边，留一道缺口。花瓣朝外铺一圈，中心再立一圈。
+      const rad = 0.18 + rl() * 0.12, z = T + p.level + 0.035;
+      const rim = i => [x + Math.cos(a + i * 0.5) * rad, y + Math.sin(a + i * 0.5) * rad,
+        z + (0.031 + 0.016 * Math.cos(2 * i + a))];
+      for (let i = 0; i < 12; i++) b.tri([x, y, z], rim(i), rim(i + 1), 'lotus', [0, 0, 1]);
+      if (k % 3 === 0) {
+        for (let i = 0; i < 9; i++) {
+          const ang = i * 2.4, d = i < 6 ? 0.081 : 0.042, high = i < 6 ? 0.047 : 0.079;
+          const dx = Math.cos(ang), dy = Math.sin(ang);
+          b.quad([x, y, z], [x + dx * d - dy * 0.037, y + dy * d + dx * 0.037, z + high],
+            [x + dx * d * 1.7, y + dy * d * 1.7, z + high * 1.95],
+            [x + dx * d + dy * 0.037, y + dy * d - dx * 0.037, z + high],
+            i < 6 ? 'lotus_pink' : 'blossom_light', [-dx * 0.6, -dy * 0.6, 0.8]);
+        }
+        b.sphere(x, y, z + 0.09, 0.035, 'flower_yellow', { segs: 6, rings: 3 });
+      }
     }
     for (let k = 0; k < 12; k++) {
       const a = Math.PI * (0.55 + k * 0.08) + rl() * 0.05, x = p.x + Math.cos(a) * p.rx * 1.02, y = p.y + Math.sin(a) * p.ry * 1.02;
@@ -152,7 +201,7 @@ export function pond(b, ctx, p, zAt, { skip = () => false, koi = 4, outlet = nul
       b.sphere(x, y, zAt(x, y) + 0.05, 0.16 + rl() * 0.14, 'rock_garden', { sx: 1.3, sz: 0.6, segs: 8, rings: 5 });
     }
   });
-  if (koi) b.actor('koi', { at: [p.x, p.y, T + p.level - 0.09], rx: p.rx * 0.55, ry: p.ry * 0.5, count: koi });
+  if (koi) b.actor('koi', { at: [p.x, p.y, T + p.level - 0.09], rx: p.rx * 0.55, ry: p.ry * 0.5, pool: [p.rx, p.ry], count: koi });
 }
 
 // ---------------------------------------------------------------- 海
