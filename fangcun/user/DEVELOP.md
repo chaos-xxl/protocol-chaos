@@ -9,7 +9,7 @@
 
 ## 目录
 
-- `core/`：两条路共用。`world.js` 入口，`land/` 按件数最多的那件大事定地形（海岛、大雪山、田园、大屋、城里的一套、环湖、港口小镇），另外两件改它的一部分；街角最大的是山城，由 `plan.js` 定每件大事放在哪一部分、`place/` 去画（规则都在 `COMPOSE.md`），`tones.js` 楼和 0.1 的切块摆放，`fuse.js` 0.2 第一稿，`library.js` 内置物件，`geom.js` 积木，`materials.js` 调色板，`patterns.js` 表面图案，`svg.js` 标志转格子，`check.js` 物件文件的检查，`rules.js` 世界规则里的常数。
+- `core/`：两条路共用。`world.js` 入口，`land/` 按件数最多的那件大事定地形（海岛、大雪山、田园、大屋、城里的一套、环湖、港口小镇、林谷），另外两件改它的一部分；街角最大的是山城，由 `plan.js` 定每件大事放在哪一部分、`place/` 去画（规则都在 `COMPOSE.md`），`tones.js` 楼和 0.1 的切块摆放，`fuse.js` 0.2 第一稿，`library.js` 内置物件，`geom.js` 积木，`materials.js` 调色板，`patterns.js` 表面图案，`svg.js` 标志转格子，`check.js` 物件文件的检查，`rules.js` 世界规则里的常数。
 - `examples/`：虚构的人（只有虚构的数据），换人时验证规则用。每人一份生活小传 `life.md` 和事情库 `matters.json`，`world.json` 由 `derive.mjs` 算出来，用到的地标物件在 `user/items/` 下。写法见 `examples/README.md`。
 - `derive.mjs`：从事情库算 `world.json`：同调性的顶层大事先合在一起，按件数取前三，每件取件数最多的三处（或照判断的分法），物件归到它所在的那一处。虚构的人和用户自己的库用的是同一套。
 - `grow.mjs`：从用户自己的库长出方寸（0.3）。读本机的快照和助手的判断，写 `world.auto.json`，并和手工那份逐条对照。给助手的说明在 `JUDGE.md`。
@@ -17,7 +17,7 @@
 - `build.mjs`：开发用，用宣传版查看器装好的 esbuild 把 B 和 three.js 打成 `dist/fangcun.js`（不进仓库；`fangcun.mjs` 发现源码更新会自动重打，`npm pack` 时也会重打）。
 - `package.json`：单独一个包 `protocol-chaos-fangcun`，`bin` 是 `fangcun`，没有依赖。用户 12-07 定了发 npm（D-232）。给外部用户看的说明是 `README.md`，这份开发说明不进包。
 - `a/`：A 的画法（`render.js`）、PNG 编码、命令行、浏览器页面。
-- `b/` 负责实时渲染。`main.js` 组织场景和相机，`life.js` 让水、树、动物和粒子在 18 秒内循环，`paper.js` 给同一场景铺色、描边和排线。`sound.js` 用 WebAudio 合成环境声。
+- `b/` 负责实时渲染。`main.js` 组织场景和相机，`life.js` 让水、树、动物和粒子在 18 秒内循环，`paths.js` 计算锦鲤和缆车的位置，`paper.js` 给同一场景铺色、描边和排线。`sound.js` 用 WebAudio 合成环境声。
 - `core/stories.js` 把绘制字段和本机文字分开。`core/geom.js` 在合批前标记物件的面和可收起的屋顶。`b/features.js` 保留原面号，供点选与查找共用。`b/sight.js` 按遮挡选取视角，`b/view.js` 处理镜头和手势，`b/explore.js` 管理浮层、目录、个人记录和键盘操作。
 - `web/load.js`：浏览器里读私人数据。
 - `serve.mjs`：本机预览服务，只听 127.0.0.1。
@@ -47,3 +47,5 @@ node fangcun/user/serve.mjs
 ## 许可
 
 A 的着色规则（五档色阶的配法、抖色、描边）借自 Pixel Plays，MIT，版权声明见 `NOTICE`；它的画风参考了 shawn. 的 Small plays。其余代码是自己写的。
+
+B 的可选手绘风格参考了 Derek Yao 和贡献者的 [Little City](https://github.com/yaoderek/littlecity.io)（[MIT](https://github.com/yaoderek/littlecity.io/blob/687cfec8f49414cb1d8a67d303015a98129e5aed/LICENSE)）。这里用方寸自己的材质、颜色与正交深度计算明暗、排线和轮廓，没有引入该项目的代码、素材或统计服务。
