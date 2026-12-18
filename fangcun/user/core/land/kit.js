@@ -306,22 +306,12 @@ export function rim(b, rand, zAt, skip = () => false) {
 
 // ---------------------------------------------------------------- 树和撒点
 
-/** 柳树：树冠一个圆顶，四周垂下一条条枝。 */
-export function willow(b, h = 3.2, rand) {
-  b.cyl(0, 0, 0, 0.16, h * 0.62, 'trunk', { r2: 0.1, sides: 8 });
-  b.sphere(0, 0, h * 0.8, 1.05, 'willow', { sz: 0.55, segs: 10, rings: 6 });
-  for (let k = 0; k < 16; k++) {
-    const a = (k / 16) * Math.PI * 2 + rand() * 0.2, r = 0.8 + rand() * 0.3, x = Math.cos(a) * r, y = Math.sin(a) * r, len = 1.1 + rand() * 0.9;
-    for (let j = 0; j < 5; j++) b.sphere(x * (1 + j * 0.05), y * (1 + j * 0.05), h * 0.8 - 0.15 - (j * len) / 5, 0.13 - j * 0.014, j % 2 ? 'willow' : 'leaf_light', { sx: 0.75, sy: 0.75, sz: 1.7, segs: 5, rings: 3 });
-  }
-}
-
 /** 一棵树。kind：round 圆冠、blossom 开花、cypress 柏树、birch 白桦、pine 松、snowpine 雪松、palm 棕榈、willow 柳、fruit 果树。 */
 export function tree(b, x, y, z, kind, rand, s = 1) {
   b.object(() => b.at(x, y, z, () => {
     if (kind === 'pine' || kind === 'snowpine') L.pine(b, (1.5 + rand() * 1.1) * s, kind === 'snowpine');
     else if (kind === 'palm') b.at(0, 0, 0, { rot: rand() * 360 }, () => L.palm(b, (3.0 + rand() * 0.9) * s, rand));
-    else if (kind === 'willow') willow(b, (3.0 + rand() * 0.6) * s, rand);
+    else if (kind === 'willow') L.willow(b, (3.0 + rand() * 0.6) * s, rand);
     else if (kind === 'fruit') {
       L.tree(b, (2.0 + rand() * 0.4) * s, 0.95 * s);
       for (let k = 0; k < 9; k++) { const a = rand() * Math.PI * 2, r = (0.45 + rand() * 0.4) * s; b.sphere(Math.cos(a) * r, Math.sin(a) * r, (1.3 + rand() * 0.8) * s, 0.07, k % 3 ? 'fruit' : 'fruit_red', { segs: 6, rings: 4 }); }

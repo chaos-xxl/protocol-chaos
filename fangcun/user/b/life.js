@@ -228,8 +228,9 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           float ph = position.x * 0.55 + position.z * 0.4;
           float k = smoothstep(0.3, 7.0, position.y);
-          transformed.x += (sin(uTime * 1.7 + ph) + 0.4 * sin(uTime * 3.1 + ph * 2.3)) * 0.045 * k;
-          transformed.z += cos(uTime * 1.3 + ph * 1.2) * 0.03 * k;`);
+          float breeze = mod(uTime, 18.0) * (PI2 / 18.0);
+          transformed.x += (sin(breeze * 5.0 + ph) + 0.4 * sin(breeze * 9.0 + ph * 2.3)) * 0.055 * k;
+          transformed.z += cos(breeze * 4.0 + ph * 1.2) * 0.033 * k;`);
     };
     m.customProgramCacheKey = () => 'sway';
   }
