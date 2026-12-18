@@ -5,7 +5,7 @@ import { buildWorld, landmarkNames } from '../core/world.js';
 import { growthPlan } from '../b/assembly.js';
 
 for (const name of ['diver', 'cafe', 'ranger', 'illustrator', 'gardener', 'newmom', 'skier', 'runner']) {
-  test(name + ' 拼装按时收齐，重播不改变原场景', async () => {
+  test(name + ' 从正上方落定，重播不改变原场景', async () => {
     const file = f => new URL(`../examples/${name}/${f}`, import.meta.url);
     const world = JSON.parse(readFileSync(file('world.json'), 'utf8'));
     const items = new Map();
@@ -15,24 +15,39 @@ for (const name of ['diver', 'cafe', 'ranger', 'illustrator', 'gardener', 'newmo
     const plan = growthPlan(s), again = growthPlan(s);
     const material = i => s.materials[s.mat[i]].id;
     const plate = plan(s.mat.findIndex((_, i) => material(i) === 'terrain'));
-    assert.equal(plate[3], 0);
+    assert.equal(plate[0], 0);
     const moves = new Map();
     for (let i = 0; i < s.count; i++) {
       const p = plan(i);
       if (!moves.has(p)) {
-        assert.equal(p.length, 8);
+        assert.equal(p.length, 3); // 仅有时刻、垂直落差和时长
         assert.ok(p.every(Number.isFinite));
-        assert.ok(p[3] >= 0 && p[7] > 0 && p[3] + p[7] <= 2.4);
+        const [start, height, duration] = p;
+        assert.ok(start >= 0 && height > 0 && duration > 0 && start + duration <= 2.4);
         assert.deepEqual(p, again(i));
         moves.set(p, again(i));
       }
       assert.equal(moves.get(p), again(i));
       if (['sea', 'foam', 'brook', 'terrain', 'soil_a'].includes(material(i))) assert.equal(p, plate);
+      if (['trunk', 'birch', 'palm_trunk'].includes(material(i))) assert.notEqual(p, plate);
     }
     assert.deepEqual(s.pos, pos);
     assert.deepEqual(s.obj, obj);
     assert.deepEqual(s.mat, mat);
 
+    // 屋顶上的设备跟屋顶同时落下。没有单独物件编号的窗也要赶在封顶之前。
+    for (const f of s.features) {
+      if (!['office', 'flat', 'studio'].includes(f.kind)) continue;
+      let roof, window;
+      for (let i = f.start; i < f.end; i++) {
+        if (material(i) === 'membrane' || (f.kind === 'studio' && material(i) === 'deck')) roof = plan(i);
+        if (!s.obj[i] && material(i) === 'glass') window = plan(i);
+      }
+      if (roof && window) assert.ok(window[0] < roof[0]);
+      if (f.kind === 'office' && roof) {
+        for (let i = f.start; i < f.end; i++) if (material(i) === 'solar') assert.deepEqual(plan(i), roof);
+      }
+    }
     if (name !== 'diver') return;
     const parts = (kind, id) => {
       const { start, end } = s.features.find(f => f.kind === kind);
@@ -44,11 +59,12 @@ for (const name of ['diver', 'cafe', 'ranger', 'illustrator', 'gardener', 'newmo
     const roof = parts('cottage', 'roof_grey');
     assert.equal(roof.length, 1);
     assert.equal(roof[0], parts('cottage', 'brick')[0]); // 烟囱和屋顶不分家
-    assert.ok(roof[0][3] > parts('cottage', 'floor_wood')[0][3]);
+    assert.ok(roof[0][0] > parts('cottage', 'floor_wood')[0][0]);
     assert.deepEqual(parts('cottage', 'glass_warm'), parts('cottage', 'frame_dark'));
     const boat = parts('boat');
     assert.equal(boat.length, 1);
-    assert.ok(boat[0][3] > roof[0][3] && Math.hypot(boat[0][4], boat[0][6]) > 0);
+    assert.ok(boat[0][0] > roof[0][0]);
+    assert.deepEqual(boat[0].slice(1), roof[0].slice(1));
   });
 }
 
@@ -60,6 +76,6 @@ test('未编号的相邻面组成一件，隔开的面与含水的地标各自�
   });
   assert.equal(plan(0), plan(1));
   assert.notEqual(plan(0), plan(3));
-  assert.equal(plan(2)[3], 0);
-  assert.ok(plan(4)[3] > 0);
+  assert.equal(plan(2)[0], 0);
+  assert.ok(plan(4)[0] > 0);
 });

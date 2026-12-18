@@ -6,37 +6,27 @@ export const LIVE = 2.4;
 
 // 着色器合批前已经确定每个面的行程。三个顶点共享同一个变换，细分的海水也一样。
 export function bindGrowth(mesh, tris, plan) {
-  const n = mesh.geometry.attributes.position.count, data = new Float32Array(n * 8);
+  const n = mesh.geometry.attributes.position.count, data = new Float32Array(n * 3);
   const sea = mesh.userData.def.id === 'sea';
   for (let j = 0; j < n; j += 3) {
     const p = plan(tris[sea ? 0 : j / 3]);
-    data.set(p, j * 8); data.set(p, j * 8 + 8); data.set(p, j * 8 + 16);
+    data.set(p, j * 3); data.set(p, j * 3 + 3); data.set(p, j * 3 + 6);
   }
-  const moves = new THREE.InterleavedBuffer(data, 8);
-  mesh.geometry.setAttribute('piece', new THREE.InterleavedBufferAttribute(moves, 4, 0));
-  mesh.geometry.setAttribute('flight', new THREE.InterleavedBufferAttribute(moves, 4, 4));
+  mesh.geometry.setAttribute('dropPlan', new THREE.BufferAttribute(data, 3));
 }
 
 const assembly = `
-  attribute vec4 piece, flight;
+  attribute vec3 dropPlan;
   uniform float growing;
   vec3 assemble(vec3 p) {
     if (growing >= ${LIVE}) return p;
-    float u = (growing - piece.w) / flight.w;
+    float u = (growing - dropPlan.x) / dropPlan.z;
     if (u >= 1.) return p;
-    if (piece.w == 0.) {
-      // 底座带着整个地表一同就位，留出时间让目光跟上第一组积木。
-      float drop = pow(1. - clamp(u, 0., 1.), 3.);
-      return mix(p, piece.xyz, .52 * drop) + flight.xyz * drop;
-    }
-    if (u <= 0.) return piece.xyz;
-    // 出场只用开头几帧等比显形。先收拢平面位置，再沿竖直方向扣下最后一小段。
-    float appear = smoothstep(0., .23, u);
-    float slide = 1. - smoothstep(.045, .8, u);
-    float seat = 1. - smoothstep(.18, .86, u);
-    float snap = 1. - smoothstep(.78, 1., u);
-    vec3 travel = flight.xyz * vec3(slide, .84 * seat + .16 * snap, slide);
-    return mix(piece.xyz, p, appear) + travel;
+    if (u < 0.) return vec3(0.);
+    // 每件只在竖直方向平移，快到时收速，贴合后不回弹。
+    float left = 1. - u;
+    p.y += dropPlan.y * left * (.08 + .92 * left * left);
+    return p;
   }
 `;
 

@@ -1,12 +1,14 @@
 // 只在 ?grow=1 时做一次。按建造时的物件分组，合批后同一件积木仍然整块移动。
-// 记录的是中心、出发时间和离终点的偏移、飞行时长，坐标换成 B 的 y 朝上。
-import { BASE, SIDE } from '../core/rules.js';
+// 每件只记录开始时间、正上方的落差和时长，横向坐标始终用原值。
+import { SIDE } from '../core/rules.js';
 
 const buildings = new Set(['cottage', 'house', 'flat', 'shop', 'office', 'studio', 'greenhouse']);
 const foot = new Set(['floor_wood', 'floor_tile', 'paving_plaza']);
 const cap = new Set(['roof_red', 'roof_grey', 'membrane']);
 const land = new Set(['soil_a', 'terrain', 'sea', 'coral', 'foam', 'water', 'brook', 'waterfall', 'edge_fall', 'stone_rim']);
-const plate = [0, -BASE / 2, 0, 0, 0, -2.1, 0, .34];
+const plate = [0, 4.4, .3];
+// 让积木从画面上沿进入。相同的下落距离和时长让处在上下层的积木保持先后顺序。
+const drop = start => [start, 36, .48];
 const box = () => ({ x0: Infinity, y0: Infinity, z0: Infinity, x1: -Infinity, y1: -Infinity, z1: -Infinity });
 const clamp = x => Math.min(1, Math.max(0, x));
 const midX = g => (g.x1 + g.x0) / 2, midY = g => (g.y1 + g.y0) / 2;
@@ -14,17 +16,20 @@ const midX = g => (g.x1 + g.x0) / 2, midY = g => (g.y1 + g.y0) / 2;
 // 同一个 object 有时画了好几层楼和一整个屋顶。只在这些外壳里按层分件，
 // 一段连续同材质的几何体总是一起走，避免把盒子的顶面和侧面拆开。
 export function growthPlan({ count, pos, mat, materials, obj, features = [] }) {
+  // 先给连续的无编号面分配临时编号。这样窗框能认出所属的楼，不会等封顶后再掉进屋里。
+  const owner = new Int32Array(count);
+  for (let i = 0; i < count; i++) owner[i] = obj[i] || (i && !obj[i - 1] ? owner[i - 1] : -i - 1);
   const houses = new Map(), shells = new Set(), landmarks = new Set();
   for (const f of features) {
     if (f.kind === 'landmark') {
-      for (let i = f.start; i < f.end; i++) landmarks.add(obj[i]);
+      for (let i = f.start; i < f.end; i++) landmarks.add(owner[i]);
     }
     if (!buildings.has(f.kind)) continue;
     const h = { ...box(), eaves: Infinity };
     for (let i = f.start; i < f.end; i++) {
-      if (obj[i]) houses.set(obj[i], h);
+      houses.set(owner[i], h);
       const roof = cap.has(materials[mat[i]].id);
-      if (roof) shells.add(obj[i]);
+      if (roof) shells.add(owner[i]);
       for (let j = 9 * i; j < 9 * i + 9; j += 3) {
         h.x0 = Math.min(h.x0, pos[j]); h.x1 = Math.max(h.x1, pos[j]);
         h.y0 = Math.min(h.y0, pos[j + 1]); h.y1 = Math.max(h.y1, pos[j + 1]);
@@ -33,24 +38,23 @@ export function growthPlan({ count, pos, mat, materials, obj, features = [] }) {
       }
     }
   }
-  const pieces = new Map(), owner = new Uint32Array(count);
-  let free = 0;
+  // 扫过某一段后才把物件编号改写为积木编号。
+  const pieces = new Map();
   for (let i = 0, end; i < count; i = end) {
-    if (!obj[i] && (!i || obj[i - 1])) free--;
-    const id = obj[i] || free, house = houses.get(id), m = materials[mat[i]];
+    const id = owner[i], house = houses.get(id), m = materials[mat[i]];
     end = i + 1;
-    while (end < count && obj[end] === obj[i] && mat[end] === mat[i]) end++;
-    let key = id, roof = false;
+    while (end < count && owner[end] === id && mat[end] === mat[i]) end++;
+    let key = id;
     if (house && shells.has(id)) {
       let bottom = Infinity;
       for (let j = 9 * i + 2; j < 9 * end; j += 3) bottom = Math.min(bottom, pos[j]);
       // 山墙、檐口、瓦和烟囱合成整块屋顶。
-      roof = bottom >= house.eaves - .18;
+      const roof = bottom >= house.eaves - .18;
       key = id + '/' + (roof ? 'roof' : Math.floor((bottom - house.z0 + .3) / 2.4));
     } else if (house && foot.has(m.id)) key = id + '/floor';
     let g = pieces.get(key);
     if (!g) {
-      g = { ...box(), id: pieces.size, house, roof, landmark: landmarks.has(id), ids: new Set() };
+      g = { ...box(), id: pieces.size, house, landmark: landmarks.has(id), ids: new Set() };
       pieces.set(key, g);
     }
     owner.fill(g.id, i, end);
@@ -67,8 +71,8 @@ export function growthPlan({ count, pos, mat, materials, obj, features = [] }) {
 }
 
 function flight(g) {
-  const { house, roof, ids, z0, z1 } = g;
-  const x = midX(g), y = midY(g), z = (z0 + z1) / 2;
+  const { house, ids, z0, z1 } = g;
+  const x = midX(g), y = midY(g);
   const size = Math.max(g.x1 - g.x0, g.y1 - g.y0);
   // 地表、水体、岸线和岩层是一整块底座，公共边在任何时刻都吻合。
   if (!g.landmark) {
@@ -77,40 +81,26 @@ function flight(g) {
     if (ids.size === 1 && ids.has('rock_garden')) return plate;
   }
 
-  const radius = Math.hypot(x, y), az = Math.atan2(y, x);
-  const beat = .5 + .5 * Math.sin(1.49 * x + .71 * y + z * 2.3);
-  function from(angle, distance, height, start, duration) {
-    // 越高的楼越贴近原高度滑入，避免顶楼先飞出画面。
-    const edge = Math.hypot(Math.max(-g.x0, g.x1), Math.max(-g.y0, g.y1));
-    const high = clamp((z1 - 7) / 7);
-    distance = Math.min(distance, Math.max(0, SIDE * .79 - edge)) * (1 - .62 * high);
-    const lift = height * (1 - .88 * high);
-    return [x, z, -y, start, Math.cos(angle) * distance, lift, -Math.sin(angle) * distance, duration];
-  }
+  const wave = clamp(.5 + (x - y) / 40);
   if (house) {
-    const hx = midX(house), hy = midY(house);
-    const base = .13 + .52 * clamp(.5 + (hx - hy) / 26);
-    const floor = clamp((z0 - house.z0) / Math.max(1, house.z1 - house.z0));
-    // 同层从四面靠拢，楼板先落，窗框和玻璃一起来，屋顶收尾。
-    const dx = x - hx, dy = y - hy;
-    const side = Math.abs(dx) + Math.abs(dy) > .7 ? Math.atan2(dy, dx) : Math.atan2(hy, hx);
-    if (roof) return from(side - .72, 3.8, 4.6, base + .94, .42);
-    if (ids.has('floor_wood') || ids.has('floor_tile') || ids.has('paving_plaza'))
-      return from(side - .68, 4.6, 1.9, base + .68 * floor, .39);
-    const trim = ids.has('glass') || ids.has('glass_warm') || ids.has('greenhouse_glass');
-    const delay = base + .68 * floor + (size > 3 ? .095 : trim ? .36 : .22) + .06 * beat;
-    const angle = size > 3 ? side + (g.id % 2 ? .77 : -.77) : side;
-    return from(angle, size > 3 ? 5.7 : trim ? 3.7 : 2.7, 2.8, delay, .4);
+    const base = .10 + .45 * clamp(.5 + (midX(house) - midY(house)) / 26);
+    // 屋顶的烟囱和空调跟着屋顶，避免从已经合上的楼板穿过。
+    if (z0 >= house.eaves - .18) return drop(base + .82);
+    const level = clamp((z0 - house.z0) / Math.max(1, house.z1 - house.z0));
+    // 同层的窗、家具和墙面一起到，楼板先行一小步。
+    const start = base + .68 * Math.round(level * 6) / 6;
+    for (const id of ids) if (foot.has(id)) return drop(start);
+    return drop(start + .085);
   }
-  if (g.landmark) return from(az - .45, 3.6, 3.7, .88 + .48 * beat, .43);
-  if ((ids.has('stone_wall') && ids.has('paving_plaza')) || ids.has('track_red') || ids.has('bridge_stone') || size > 6) {
-    const spread = g.leaves;
-    return from(az, spread ? 0 : 1.6, spread ? .5 : 1.25, (spread ? 1.45 : .16) + .19 * beat, .33);
+  if (g.landmark) return drop(.78 + .38 * wave);
+  if (ids.has('hull')) return drop(1.91);
+  // 铺在地面上的成片花草随底座落下，不让细碎的花叶在空中散开。
+  if (g.leaves && ids.has('leaf_dark') && (Math.max(size, z1 - z0) < 1.3 || size > 6)) return plate;
+  if (size > 6 || (ids.has('stone_wall') && ids.has('paving_plaza')) || ids.has('track_red') || ids.has('bridge_stone')) {
+    return drop(.06 + .14 * wave);
   }
-  // 大件先落，小件沿外围向里收。边缘树木缩短行程，树冠不横穿房子。
-  const inward = 1 - clamp(radius / 15);
-  const tall = z1 - z0 > 2.6 && !g.leaves;
-  if (ids.has('hull')) return from(az + .52, 5.4, 1.25, 1.93, .46);
-  const start = (tall ? .74 : g.leaves ? 1.04 : 1.26) + .45 * inward + .27 * beat;
-  return from(az + .86 * (beat - .5), 2.8 + 3.9 * inward, tall ? 2.8 : 1.5 + 1.1 * beat, start, .4);
+  // 树木分批落下，避免满屏同时移动。
+  const row = Math.round(wave * 8) / 8;
+  if (g.leaves) return drop(1.04 + .84 * row);
+  return drop((z1 - z0 > 2.6 ? .88 : 1.16) + .71 * row);
 }
