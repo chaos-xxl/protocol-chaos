@@ -23,7 +23,13 @@ node fangcun/user/serve.mjs
 
 Then open `http://127.0.0.1:5176/b/?world=runner` and try `cafe`, `skier`, `gardener`, `diver`, `newmom`, `illustrator` or `ranger`. Drag to turn the world, double-click to come back to the front, and switch on the ambient sound in the corner. `?az=180` starts from behind, `?still=1` stops the motion.
 
+Try `http://127.0.0.1:5176/b/?world=cafe&style=paper` to visit the café in ink. Hover over its red dot and click to see why the owner opens at nine. Move closer to reveal dots on smaller objects. Choose 沉浸 to hide the annotations, or 黏土 to see the same scene in clay.
+
 To grow your own world, give an assistant that is connected to Protocol Chaos [`user/JUDGE.md`](user/JUDGE.md) and ask it to show you your little world.
+
+### Hand-drawn mode
+
+Thanks to [Derek Yao](https://github.com/yaoderek), [Nano-AI](https://github.com/Nano-AI) and the contributors to [Little City](https://littlecity.io/) for sharing [their renderer](https://github.com/yaoderek/littlecity.io/tree/687cfec8f49414cb1d8a67d303015a98129e5aed/src/render). We [adapted the code](user/b/littleCity.js) for outlines, hatching, water strokes and paper grain to OpenWorld’s own geometry, camera and 18-second loop. The [MIT notice](user/NOTICE#L49-L75) travels with the code in the offline page.
 
 ### Where things are
 
@@ -41,10 +47,10 @@ To grow your own world, give an assistant that is connected to Protocol Chaos [`
 ### Where help is wanted
 
 - Terrain and water: more natural hills, slopes, creeks and waterfalls, the cut-away sea
-- Light, materials and style: today it is a warm clay look, and it can be far better
+- Light, materials and style: softer light on clay and steadier ink lines in motion
 - Animation: wind, water, birds and the camera, as fixed loops that never show progress
 - The prop library: more buildings, trees, furniture and landmarks, and finer ones
-- Performance on phones, and interaction (open a part to look inside, a photo mode)
+- Performance on phones, picking small objects by touch and a photo mode
 
 Start with a [good first issue](https://github.com/chaos-xxl/protocol-chaos/labels/good%20first%20issue), or open an issue or a pull request. Before a pull request, look at the eight people from four directions (`?az=0`, `90`, `180`, `270`) and check that the motion stays at 60 frames. Use fictional data only: no real names, companies or brands. Working with a coding agent? Point it to [AGENTS.md](AGENTS.md): the rules, how to check its work, and what it must not read.
 
@@ -61,6 +67,10 @@ Start with a [good first issue](https://github.com/chaos-xxl/protocol-chaos/labe
 **现在还很早期。** 产品定义、规则和路线已经想清楚了；最需要的是做 3D 世界的人，一起把这些世界做得更好看、更活。
 
 **跑起来：** 照上面英文部分的四行命令，然后打开 `http://127.0.0.1:5176/b/?world=runner`，换成 `cafe`、`skier`、`gardener`、`diver`、`newmom`、`illustrator`、`ranger` 就是另外几个人。拖动可以转，双击回正面，右下角能开环境声。
+
+打开 `http://127.0.0.1:5176/b/?world=cafe&style=paper`，看看手绘的海边咖啡馆。把鼠标停在店铺的红点上，再点一下，读读店主为什么改到九点才开门。拉近后，屋里的小物件也会出现圆点。点「沉浸」可以收起标注，切到「黏土」能从同一角度看原来的画风。
+
+**手绘画法**　感谢 [Derek Yao](https://github.com/yaoderek)、[Nano-AI](https://github.com/Nano-AI) 和 [Little City](https://littlecity.io/) 的贡献者公开[渲染代码](https://github.com/yaoderek/littlecity.io/tree/687cfec8f49414cb1d8a67d303015a98129e5aed/src/render)。我们把描边、排线、水面笔触和纸纹[移植到方寸](user/b/littleCity.js)，沿用方寸的几何体、相机和 18 秒循环。[MIT 许可全文](user/NOTICE#L49-L75)随代码保留在离线网页里。
 
 **想看自己的：** 把 [`user/JUDGE.md`](user/JUDGE.md) 交给连着 Protocol Chaos 的助手，跟它说「看看我的小世界」。
 

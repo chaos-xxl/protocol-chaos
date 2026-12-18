@@ -81,4 +81,6 @@ npx protocol-chaos-fangcun item <地标物件.js>
 
 ## 许可
 
-方寸使用 Apache-2.0。网页打包了 three.js，手绘画风移植了 Derek Yao 和贡献者的 [Little City](https://github.com/yaoderek/littlecity.io) 的描边、排线、波纹和纸纹代码。像素画法借鉴了 Pixel Plays 的着色规则。三者均使用 MIT 许可，见 `NOTICE`。
+方寸使用 Apache-2.0。手绘模式把 [Derek Yao](https://github.com/yaoderek) 和贡献者在 [Little City](https://littlecity.io/) 中的[描边、排线、水面笔触和纸纹代码](https://github.com/yaoderek/littlecity.io/tree/687cfec8f49414cb1d8a67d303015a98129e5aed/src/render)移植到方寸的场景中。感谢他们开放源码。
+
+网页打包了 three.js，像素画法借鉴了 Pixel Plays 的着色规则。三者均使用 MIT 许可，版权和许可全文见 [NOTICE](https://github.com/chaos-xxl/protocol-chaos/blob/main/fangcun/user/NOTICE#L49-L75)。

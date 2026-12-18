@@ -126,14 +126,14 @@ This is part of the designer's repository, the one the family house grew from. E
 
 ### On top: OpenWorld draws them
 
-OpenWorld reads a read-only snapshot of that tree: each matter's id, title, state and parents, and nothing else.
+By default, OpenWorld reads a snapshot with each matter's id, title, state and parents.
 
 1. **Count.** A top-level matter counts itself and all its parts. Cancelled ones are left out, and top-level matters about the same kind of place are counted together.
 2. **Judge.** Your own assistant reads the titles and decides which kind of place each top-level matter belongs to, and which objects a matter involves: a crib, a surfboard, a chairlift, a landmark. It writes this down in a file next to the snapshot. OpenWorld itself calls no model.
 3. **Build.** The largest matter picks the landform, and the next two change a part of it. Sizes follow the counts: a building for each part, with floors by its number of matters; a cut-away room for each part; the height of the mountain; the width of a field. Landmarks are small programs your assistant writes, which OpenWorld checks before drawing them ([ITEMS.md](fangcun/user/ITEMS.md)).
-4. **Pack.** About 8,500 lines of JavaScript turn all of it into triangles, with no models and no image textures, and three.js r187 draws them. Everything packs into one HTML page that opens offline and carries no titles.
+4. **Pack.** JavaScript builds the geometry and surface patterns, and three.js r187 draws the scene. Your personal HTML page opens offline and contains no matter titles.
 
-The world shows how a life is made up. It shows no text, progress or states. It does not change as time passes, only when your matters do, and the same repository always grows the same world.
+The same data always grows the same world. In the source version, you can [load a separate file of your own records](fangcun/user/README.md#在本机看物件和事情的联系) to read the story behind an object. Keep that plain-text file private.
 
 | When the largest matter is about | The place is |
 |---|---|
@@ -161,7 +161,9 @@ npm install --prefix fangcun/viewer
 node fangcun/user/serve.mjs
 ~~~
 
-It prints a link for each of the eight people. Drag to turn a world, double-click to come back to the front, and switch on the ambient sound in the corner. `?az=180` starts from behind and `?still=1` stops the motion. [fangcun/README.md](fangcun/README.md) maps the code.
+**Why does this café open at nine?** With the local server running, open `http://127.0.0.1:5176/b/?world=cafe&style=paper`. Hover over the red dot on the café, then click to read the owner's story in the margin. Switch between 手绘 (ink) and 黏土 (clay) to see the same harbour from the same angle. The sample stories and controls are in Chinese.
+
+Drag to turn a world, double-click to return to the front, or choose 沉浸 to hide the dots and captions. [More examples and controls](fangcun/README.md#run-it).
 
 ### Your own world
 
@@ -191,7 +193,7 @@ It prints a link for each of the eight people. Drag to turn a world, double-clic
 
 | | What works | Not yet |
 |---|---|---|
-| **OpenWorld 0.4** | Nine kinds of place, each with its own rules for the other two matters. A world grown from a real repository through the user's own assistant, packed into one offline page with turning, ambient sound and share cards. The eight example worlds run at 60 frames per second on a recent Mac, and phones get a lighter mode. | Checks on real phones, Safari, Firefox and Windows. A first round with real users. |
+| **OpenWorld on main** | Nine kinds of place, eight fictional examples and one offline page for your own world. Switch between clay and ink, look inside a building or pick an object to see its story. | More testing on real phones, Safari, Firefox and Windows. |
 | **Protocol Chaos, draft 0.3** | The specification, 89 conformance checks, the reference server (0.3.1 on npm), and a second implementation in Python written from the specification alone. Both implementations pass every check. Setup and removal are tested for eleven assistants. | Real sessions recorded for most assistants: done for Hermes, and in part for DeepSeek Harness. Deletion, matters shared by several people, and recognising the same person across applications. |
 
 [The status page](docs/status.md) lists each assistant, what its model is shown, and how to verify it in ten minutes.
@@ -207,10 +209,10 @@ OpenWorld is at its beginning. I've worked out what it is, the rules a world fol
 | Area | What would help |
 |---|---|
 | **Terrain and water** | More natural hills, slopes, creeks and waterfalls; the cut-away sea |
-| **Light, materials and style** | Today it is a warm clay look, and it can be far better |
+| **Light, materials and style** | Softer light on clay and steadier ink lines as the camera moves |
 | **Motion** | Wind, water, birds and the camera, as fixed loops that never show progress |
 | **Props** | Sixty-odd procedural buildings, trees, furniture and landmarks; more of them, and finer |
-| **Phones and interaction** | Performance on phones; opening a part to look inside; a photo mode |
+| **Phones and interaction** | Smoother zooming, easier selection of small objects and a photo mode |
 
 **How to start.** Run the eight worlds, pick one and look at it from four sides (`?az=0`, `90`, `180`, `270`). Whatever bothers you most is a good place to begin, or take one of the [good first issues](https://github.com/chaos-xxl/protocol-chaos/labels/good%20first%20issue). The code is plain JavaScript, with three.js as its only runtime library: one file per landform in [fangcun/user/core/land/](fangcun/user/core/land/) (the hill town is in [core/place/](fangcun/user/core/place/)), the props in [library.js](fangcun/user/core/library.js), and the renderer, motion and sound in [fangcun/user/b/](fangcun/user/b/). Before a pull request, look at the eight people from four directions, check that the motion stays at 60 frames, and use fictional data only.
 
@@ -327,7 +329,7 @@ The [changelog](CHANGELOG.md) lists every release.
 
 **Do I need Blender, a GPU service or API keys?** No. The world is computed in JavaScript and drawn by three.js in your browser.
 
-**Why does the world show no text or progress?** It shows how a life is made up. Matters move at their own pace, and the world does not count anything down or ask you to finish it.
+**Can I just look around?** Choose 沉浸 to hide the dots and captions. The world has no countdowns or progress bars.
 
 **Do I need several assistants?** No. One assistant can use the same matters across new conversations. Connecting more lets them share the records, and the world grows from all of them.
 
@@ -353,3 +355,5 @@ The [changelog](CHANGELOG.md) lists every release.
 ## About
 
 OpenWorld and Protocol Chaos were created by Xue Xinglong ([@chaos-xxl](https://github.com/chaos-xxl)), and are part of the Chaos family, alongside Doctor Chaos. They are licensed under the [Apache License 2.0](LICENSE). OpenWorld draws with [three.js](https://threejs.org) (MIT).
+
+The ink outlines, hatching, water strokes and paper texture in OpenWorld’s hand-drawn mode are adapted from [Little City’s rendering code](https://github.com/yaoderek/littlecity.io/tree/687cfec8f49414cb1d8a67d303015a98129e5aed/src/render). Thanks to [Derek Yao](https://github.com/yaoderek) and the contributors to [Little City](https://littlecity.io/) for sharing their work under the [MIT license](fangcun/user/NOTICE#L49-L75).
