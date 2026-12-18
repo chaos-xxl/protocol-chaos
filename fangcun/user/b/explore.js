@@ -183,10 +183,17 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     tipPin = null; clearTimeout(hoverTimer); tip.hidden = true; tip.replaceChildren(); canvas.style.cursor = 'grab';
   }
   function tooltip(f, x, y) {
-    const { title, records } = describe(f, stories), first = records[0];
+    const { title } = describe(f, stories);
+    const next = onward(current, walked).find(link => link.node.f === f);
+    const node = next?.node || paths.at(f, query);
     tip.replaceChildren(el('b', '', title));
-    if (first?.title && first.title !== title) tip.append(el('span', '', first.title));
-    if (first?.summary) tip.append(el('small', '', first.summary));
+    // 样例的红点先留个问题，走近再看答案。本人记录和搜索命中则直接预览原文。
+    if (node?.question && !query.trim()) tip.append(el('span', '', node.question));
+    else if (node) {
+      const r = node.record;
+      if (r.title !== title) tip.append(el('span', '', r.title));
+      if (r.summary) tip.append(el('small', '', r.summary));
+    }
     tip.hidden = false;
     tip.style.left = Math.max(10, Math.min(x + 16, innerWidth - tip.offsetWidth - 12)) + 'px';
     tip.style.top = Math.max(10, Math.min(y - tip.offsetHeight - 12, innerHeight - tip.offsetHeight - 12)) + 'px';

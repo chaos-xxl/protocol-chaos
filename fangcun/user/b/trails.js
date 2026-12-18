@@ -11,7 +11,10 @@ export function trails(places, stories) {
       const group = story.records.map((record, i) => {
         const node = { f, record, options: [] };
         nodes.push(node);
-        if (story.start?.to === i) start = { node, question: story.start.question };
+        if (story.start?.to === i) {
+          node.question = story.start.question;
+          start = { node, question: node.question };
+        }
         return node;
       });
       byKey.set(key, group);
@@ -23,7 +26,7 @@ export function trails(places, stories) {
     for (const link of stories[key].links || []) {
       const from = group[link.from || 0], node = byKey.get(link.key)?.[link.to || 0];
       if (!from || !node || from === node || (from.f === node.f && !['guide', 'part', 'whole'].includes(link.reason))) continue;
-      if (link.reason === 'guide') from.guided = node.guided = true;
+      if (link.reason === 'guide') node.question = link.question;
       from.options.push({ node, reason: link.reason, question: link.question });
     }
   }
@@ -41,7 +44,7 @@ export function trails(places, stories) {
     if (!nodes) return null;
     const term = query.trim().toLowerCase();
     return (term && nodes.find(({ record: r }) => r.title.toLowerCase().includes(term) || r.summary?.toLowerCase().includes(term)))
-      || nodes.find(n => n.guided && n.options.some(q => q.reason === 'guide')) || nodes[0];
+      || (start?.question && start.node.f === f && start.node) || nodes.find(n => n.question) || nodes[0];
   }
   return { start, at, records: f => byPlace.get(f) || [] };
 }
@@ -49,7 +52,15 @@ export function trails(places, stories) {
 // 一次只给出没有走过的去处。没有依据就停下，不按物件列表顺序凑下一站。
 export function onward(current, history) {
   if (!current) return [];
-  const links = current.options.filter(({ node, reason }) =>
-    (!current.guided || reason === 'guide') && !history.some(old => old === node || (old.f === node.f && reason !== 'guide')));
-  return links.filter(({ node }, i) => links.findIndex(other => other.node.f === node.f) === i);
+  // 一枚奖牌和一座终点拱门可能写着同一场比赛。可以主动换个角度看，
+  // 但从下一站沿线索回来时，不要把读过的内容当成一件新事。
+  const seen = (a, b) => a === b || a.options.some(o => o.reason === 'same' && o.node === b);
+  const result = [];
+  for (const link of current.options) {
+    const { node, reason } = link;
+    if (current.question && reason !== 'guide') continue;
+    if (history.some(old => seen(old, node) || (reason !== 'guide' && old.f === node.f))) continue;
+    if (!result.some(o => o.node.f === node.f || seen(o.node, node))) result.push(link);
+  }
+  return result;
 }

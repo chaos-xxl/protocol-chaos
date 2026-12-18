@@ -27,6 +27,8 @@ test('八条导览的每一步都有已放置的物件和原记录，换一条�
     for (const [id, question] of stops) {
       const e = events.find(r => r.id === id);
       assert.equal(next.question, question, name);
+      assert.equal(next.node.question, question, name);
+      if (!visited.length) assert.equal(paths.at(next.node.f), next.node);
       assert.equal(next.node.record.title, e.title, name);
       assert.equal(next.node.record.summary, e.progress?.text ?? e.progress, name);
       const links = onward(next.node, visited);
@@ -61,6 +63,16 @@ test('没有样例导览时，八份配套文件照样能走。只走有依据�
   assert.equal(second.f, first.f);
   assert.match(second.record.title, /尿结晶/);
   assert.equal(onward(second, [first])[0].node.f.kind, 'cottage');
+});
+
+test('同一场比赛可以从两处看，沿着别的比赛走下去时不会反复推荐读过的内容', () => {
+  const { paths, entries } = example('runner');
+  const first = paths.at(entries.find(f => f.kind === 'medals'));
+  const offers = onward(first, []);
+  assert.ok(offers.some(o => o.reason === 'same' && o.node.f.kind === 'finish_arch'));
+  const next = offers.find(o => o.reason === 'peer').node;
+  const other = onward(next, [first]);
+  assert.ok(other.length && other.every(o => o.node.record.title !== first.record.title));
 });
 
 test('两只猫的共同背景不能使一只猫的就诊记录串进另一只的线索', () => {
