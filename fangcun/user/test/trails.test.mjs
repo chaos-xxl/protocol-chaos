@@ -37,7 +37,8 @@ test('八条导览的每一步都有已放置的物件和原记录，换一条�
       next = links[0];
     }
     assert.equal(next, undefined);
-    if (name === 'newmom') assert.equal(visited[0].f, visited[1].f);
+    assert.ok(new Set(visited.map(n => n.f)).size >= 3, name);
+    if (name === 'newmom') assert.equal(visited[2].f, visited[3].f);
     if (name === 'cafe') assert.notEqual(visited[3].f, visited[4].f);
   }
 });
