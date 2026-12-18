@@ -78,16 +78,23 @@ export function routeCreek(ctl, groundH, { level = -0.12, wet = () => false } = 
     p.map((v, k) => 0.6 * v + 0.2 * (pts[i - 1][k] + pts[i + 1][k])));
 }
 /** 在高度 h 上挖出溪床。 */
-export function carve(h, x, y, creek, { inner = 0.22, outer = 0.7 } = {}) {
+export function carve(h, x, y, creek, { inner = 0.22, outer = 0.7, depth = 0.1 } = {}) {
   if (!creek) return h;
   const [d, hc] = polyDist(x, y, creek);
-  return Math.min(h, hc - 0.1 + smooth(inner, outer, d) * 4);
+  return Math.min(h, hc - depth + smooth(inner, outer, d) * 4);
 }
+// 石头的位置和这段溪的流向留给水面。岸边零碎的小石和溪中的大石都用实际半径。
+export function streamStone(b, creek, i, x, y, radius) {
+  const a = creek[i - 1] || creek[i], c = creek[i + 1] || creek[i];
+  const dx = c[0] - a[0], dy = c[1] - a[1], length = Math.hypot(dx, dy);
+  if (length > 0) b.custom.brook.stones.push({ x, y, radius, dx: dx / length, dy: dy / length });
+}
+
 /** 水沿河道走。两段共用同一个断面，转角不会漏出一条缝。石砌河道沿用原宽，天然溪岸有浅滩和苔石。 */
 export function drawCreek(b, creek, width = 0.5, { canal = false, banks = null } = {}) {
   if (creek.length < 2) return;
   // 和材质的面按同一顺序写入。一个世界可以有好几股水，各自从源头算起。
-  const water = b.custom.brook ??= { id: 'brook', c: '#54ABB2', water: true, ground: true, opacity: 0.84, flow: [] };
+  const water = b.custom.brook ??= { id: 'brook', c: '#54ABB2', water: true, ground: true, opacity: 0.84, flow: [], stones: [] };
   const start = b.M.length;
   let last, along = 0;
   b.object(() => {
@@ -115,6 +122,7 @@ export function drawCreek(b, creek, width = 0.5, { canal = false, banks = null }
         if (banks() < 0.61) continue;
         const d = side * f * (0.9 + 0.32 * banks()), px = x + nx * d, py = y + ny * d;
         const size = 0.092 + banks() * 0.13;
+        streamStone(b, creek, i, px, py, size);
         b.sphere(px, py, z - 0.052, size, banks.pick(['rock_garden', 'stone_rim', 'mrock']),
           { sx: 1.04 + banks() * 0.42, sy: 0.93, sz: 0.7 + banks() * 0.3, segs: 7, rings: 4 });
         if (banks() < 0.55) continue;

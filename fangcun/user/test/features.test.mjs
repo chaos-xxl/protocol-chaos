@@ -24,6 +24,16 @@ for (const name of ['cafe', 'diver', 'ranger', 'newmom', 'illustrator', 'runner'
     assert.deepEqual(scene.features, visual.features);
     assert.ok(scene.features.length >= 5);
     assert.ok(scene.pos.every(Number.isFinite));
+    const brook = scene.materials.find(m => m.id === 'brook');
+    if (brook) {
+      const index = scene.materials.indexOf(brook);
+      assert.equal(brook.flow.length, scene.mat.filter(m => m === index).length * 6);
+      for (const p of brook.stones) {
+        assert.ok(p.radius > 0 && Number.isFinite(p.x) && Number.isFinite(p.y));
+        assert.ok(Math.abs(Math.hypot(p.dx, p.dy) - 1) < 1e-6);
+      }
+      assert.deepEqual(brook.stones, visual.materials.find(m => m.id === 'brook').stones);
+    }
     for (const f of scene.features) {
       assert.ok(f.start >= 0 && f.start < f.end && f.end <= scene.count);
       if (f.scenery) assert.equal(f.keys.length, 0);

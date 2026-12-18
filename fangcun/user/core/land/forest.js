@@ -12,7 +12,7 @@ import { campfire, flowers, hydrangea, railing } from '../place/parts.js';
 import { byCount, regionHas, resample, ribbon, smooth } from '../place/util.js';
 import { assignMarks, cottage, itemsOf, marksOf, placeOutdoor, settlement } from './dress.js';
 import { BAY_MATS, bay, bayBed, bayGround, begin, carve, claims, distTo, drawCreek, edgeFall, edgeTrees, end, flatten,
-  groundMaterials, H, label, pond, pondBed, rim, routeCreek, scatter, seaBody, SEA, T, terrain, TOP_LAYERS, tree } from './kit.js';
+  groundMaterials, H, label, pond, pondBed, rim, routeCreek, scatter, seaBody, SEA, streamStone, T, terrain, TOP_LAYERS, tree } from './kit.js';
 
 export function buildForest(world, plan, opts) {
   const { main, extras } = plan, { room, meadow, street, beach, track, snow_mountain: snow } = extras;
@@ -72,7 +72,7 @@ export function buildForest(world, plan, opts) {
   const pathDist = (x, y) => Math.min(...trails.map(t => distTo(x, y, t)));
   const streamDist = (x, y) => Math.min(distTo(x, y, course), outlet ? distTo(x, y, outlet) : Infinity);
   const height = (x, y) => {
-    let h = carve(slope(x, y), x, y, creek, { inner: 0.54, outer: 1.3 });
+    let h = carve(slope(x, y), x, y, creek, { inner: 0.54, outer: 1.3, depth: .21 });
     if (coast) return Math.max(-1.21, bayBed(h, x, y, coast, seed));
     h = pondBed(h, x, y, pool);
     return Math.max(-0.58, carve(h, x, y, outlet, { inner: 0.43, outer: 1.03 }));
@@ -120,7 +120,9 @@ export function buildForest(world, plan, opts) {
   for (let i = 0; i < creek.length; i += 3) {
     const [x, y, h] = creek[i], s = rocks() < 0.5 ? -1 : 1;
     if (Math.abs(y - bridge.y) < 0.9 || shoreDist(x, y) < 0.2) continue;
-    b.object(() => b.sphere(x + s * 0.74, y, T + h + 0.07, 0.16 + rocks() * 0.19,
+    const radius = 0.16 + rocks() * 0.19;
+    streamStone(b, creek, i, x + s * .74, y, radius);
+    b.object(() => b.sphere(x + s * 0.74, y, T + h + 0.07, radius,
       i % 4 ? 'rock_garden' : 'stone_rim', { sz: 0.94, segs: 7, rings: 4 }));
   }
 

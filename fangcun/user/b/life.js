@@ -25,6 +25,29 @@ const seaWaves = `
     return vec3(dot(amp, sin(angle)), a * slope.x + b * slope.y + c * slope.z);
   }`;
 
+// 只在建场景时算一遍石头周围的水。红、绿分记两股绕行的水，蓝是贴石的细沫，透明度记录背水面的回流。
+function eddies(stones) {
+  const n = stones.length ? 512 : 1, data = new Uint8Array(n * n * 4), k = n / (2 * H);
+  function dab(i, v) { if (v > 0) data[i] = Math.max(data[i], Math.round(255 * Math.min(1, v))); }
+  for (const { x, y, radius, dx, dy } of stones) {
+    const x0 = (x + H) * k, y0 = (y + H) * k, r = radius * k, far = 3.8 * r;
+    for (let j = Math.max(0, Math.floor(y0 - far)); j < Math.min(n, y0 + far); j++) {
+      for (let i = Math.max(0, Math.floor(x0 - far)); i < Math.min(n, x0 + far); i++) {
+        const a = (i + .5 - x0) / r, b = (j + .5 - y0) / r;
+        const v = a * dx + b * dy, u = b * dx - a * dy, d = Math.hypot(u, v);
+        const at = (i + j * n) * 4;
+        const curl = 1 - Math.abs(Math.hypot(u * 0.9, Math.min(0, v)) - 1.16 + .19 * Math.max(0, v)) * 1.35;
+        dab(at + (u < 0 ? 0 : 1), curl * Math.max(0, 1 - .28 * Math.max(0, v)));
+        dab(at + 2, 1 - 2.7 * Math.abs(d - 1.03));
+        dab(at + 3, 1 - Math.hypot(u, (v - 1.37) * .53));
+      }
+    }
+  }
+  const tex = new THREE.DataTexture(data, n, n);
+  tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
+  return tex;
+}
+
 function circleTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 32;
   const g = c.getContext('2d'), grd = g.createRadialGradient(16, 16, 2, 16, 16, 15);
@@ -502,22 +525,26 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
     if (mesh.userData.def?.id !== 'brook') continue;
     const m = mesh.material;
     const pond = world.actors?.find(a => a.kind === 'koi' && a.pool);
+    const eddy = eddies(mesh.userData.def.stones);
     m.roughness = 0.48;
     m.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = time;
+      shader.uniforms.uEddy = { value: eddy };
       // 进潭处轻轻隐去水带，免得透明面重叠画出一块方片。
       shader.uniforms.uPond = { value: pond
         ? new THREE.Vector4(pond.at[0], -pond.at[1], 1 / pond.pool[0], 1 / pond.pool[1])
         : new THREE.Vector4(100, 100, 1, 1) };
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec4 vBrook; uniform vec4 uPond;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBrook = vec4(uv, 1.0 - normal.y, length((position.xz - uPond.xy) * uPond.zw));');
+        .replace('#include <common>', '#include <common>\nvarying vec4 vBrook; varying vec2 vBed; uniform vec4 uPond;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBed = position.xz * vec2(1.,-1.) / ' + (2 * H).toFixed(1) + ' + 0.5; vBrook = vec4(uv, 1.0 - normal.y, length((position.xz - uPond.xy) * uPond.zw));');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec4 vBrook; uniform float uTime;')
+        .replace('#include <common>', '#include <common>\nvarying vec4 vBrook; varying vec2 vBed; uniform sampler2D uEddy; uniform float uTime;')
         .replace('#include <color_fragment>', `#include <color_fragment>
           float spin = mod(uTime, 18.0) * (6.28318531 / 18.0);
-          float u = vBrook.x, v = vBrook.y;
-          float shore = abs(u * 2.0 - 1.0);
+          vec4 wake = texture2D(uEddy, vBed);
+          float shore = abs(vBrook.x * 2.0 - 1.0);
+          float u = vBrook.x + .104 * (wake.r - wake.g);
+          float v = vBrook.y + .073 * wake.a;
           float drift = v * 6.4 - spin * 10.0 + 0.7 * sin(u * 7.0 + v * 2.0 + spin * 3.0);
           float swell = sin(drift) + 0.52 * cos(v * 13.0 - spin * 21.0 - u * 6.2);
           float ridge = smoothstep(0.93, 1.52, swell);
@@ -526,13 +553,21 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
           float sheet = 0.62 * cos(fan * 43.0 + jet) + 0.38 * sin(fan * 66.0 - 2.0 * jet);
           float threads = smoothstep(0.34, 0.92, sheet) * smoothstep(-0.65, 0.8, jet);
           float edge = smoothstep(0.42, 1.0, shore + 0.14 * sin(drift * 0.5 + u * 3.0));
-          float white = 0.44 * ridge + 0.27 * threads + 0.054 * jet + 0.10 * edge;
+          float white = 0.34 * ridge + 0.27 * threads + 0.054 * jet + 0.10 * edge;
           white += smoothstep(0.013, 0.38, vBrook.z) * (0.18 + 0.13 * sheet + 0.18 * ridge);
           vec3 tint = mix(vec3(0.037, 0.28, 0.32), vec3(0.19, 0.60, 0.55),
               0.43 + 0.22 * sin(v * 2.1) + 0.14 * swell + 0.12 * cos(u * 14.0 + spin * 2.0));
-          diffuseColor.rgb = tint * (1.0 - edge * 0.17) + vec3(0.72, 0.92, 0.85) * max(white, -0.032);
+          float splash = .52 + .28 * sheet + .20 * sin(drift * 2. + u * 23.);
+          white += (.67 * wake.b + .36 * max(wake.r, wake.g)) * splash + .36 * wake.a * threads;
+          diffuseColor.rgb = tint * (1.0 - edge * 0.17 - wake.a * .23) + vec3(0.72, 0.92, 0.85) * max(white, -0.032);
           diffuseColor.a *= smoothstep(0.91, 1.055, vBrook.w);
-          diffuseColor.a *= 1.0 - 0.52 * smoothstep(0.82, 1.0, shore);`);
+          diffuseColor.a *= 1.0 - 0.52 * smoothstep(0.82, 1.0, shore);`)
+        .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+          // 林荫里也能看见碎沫。亮痕贴住石缘，绕过去后分成断续的细线。
+          float turn = max(wake.r, wake.g);
+          float flecks = smoothstep(.24, .83, .58 * jet + .42 * sheet);
+          float glint = wake.b * (.15 + .29 * splash) + turn * (.09 + .20 * flecks);
+          gl_FragColor.rgb += vec3(.69, .9, .83) * glint;`);
     };
     m.customProgramCacheKey = () => 'brook';
   }
