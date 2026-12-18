@@ -37,7 +37,7 @@
   - `track` 运动场：跑步、球类、比赛、健身
 - `items`：只写在确实涉及那样东西的事情上，每件事最多两样，只能用这张词表：
   - 屋里：`crib` 婴儿床、`toys` 玩具、`stroller` 推车、`cat` 猫、`dog` 狗、`guitar` 吉他、`laptop` 笔记本、`camera` 相机、`tripod` 三脚架、`espresso_machine` 咖啡机、`window_wall` 落地窗、`curtains` 窗帘、`tall_cabinets` 到顶的柜子、`bookshelf` 书架、`treadmill` 跑步机、`medals` 奖牌墙、`drawing_desk` 画桌、`ceiling_light` 吸顶灯
-  - 户外：`tent` 帐篷、`picnic` 野餐垫、`windmill` 风车、`palm` 棕榈、`surfboard` 冲浪板、`umbrella` 遮阳伞、`lounger` 躺椅、`bike` 自行车、`mushrooms` 蘑菇、`boat` 小船、`greenhouse` 温室、`vegetable_bed` 菜畦、`track` 跑道、`finish_arch` 终点拱门、`ski_lift` 缆车、`dive_gear` 潜水装备、`ski_mountain`（只写在滑雪的事情上，雪山上会下雪）
+  - 户外：`tent` 帐篷、`picnic` 野餐垫、`windmill` 风车、`palm` 棕榈、`surfboard` 冲浪板、`umbrella` 遮阳伞、`lounger` 躺椅、`bike` 自行车、`mushrooms` 蘑菇、`boat` 小船、`greenhouse` 温室、`rose_arch` 月季拱门、`vegetable_bed` 菜畦、`track` 跑道、`finish_arch` 终点拱门、`ski_lift` 缆车、`dive_gear` 潜水装备、`ski_mountain`（只写在滑雪的事情上，雪山上会下雪）
   - 地标：去过或要去的、一眼认得出的建筑或景物，写成 `{ "kind": "landmark", "name": "英文蛇形名" }`。一个人一共一到三个，放在最大的三件大事下面。每个地标在 `user/items/` 下有一个物件文件，格子 3.4 米宽、2.6 米深（`footprint: [3.4, 2.6]`），高 2.5 到 5 米。
 
 ## 检查

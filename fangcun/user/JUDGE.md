@@ -18,7 +18,7 @@
 { "protocolVersion": "draft-0.2", "version": "<context_pack 返回的 version>", "exportedAt": "2026-12-07", "events": [ { "id": "evt_…", "title": "…", "state": "active", "parents": ["evt_…"] } ] }
 ```
 
-不要留进展、时间这些字段，方寸用不到。整个过程不调用任何写入的工具。
+默认省去进展、时间与原始对话。只有本人明确想在自己的网页查看近况时，才为有关的事情额外保留快照已有的 `progress.text`，没有的留空。不要自行编写近况或引语。整个过程对事情库只读。
 
 ## 二、跑命令
 
@@ -26,13 +26,13 @@
 npx protocol-chaos-fangcun --open
 ```
 
-在仓库里开发时是 `node fangcun/user/fangcun.mjs --open`。它先从快照长出世界（`grow.mjs`），再打出一个网页 `~/.protocol-chaos/fangcun/fangcun.html`，`--open` 会用默认浏览器打开。这个网页双击就能打开，不用联网、不用起服务，里面不带事情的标题。右下角「存图」存两张没有文字的分享卡（两倍、三倍）。
+在仓库里开发时是 `node fangcun/user/fangcun.mjs --open`。它先从快照长出世界（`grow.mjs`），再打出一个网页 `~/.protocol-chaos/fangcun/fangcun.html`，`--open` 会用默认浏览器打开。这个网页双击就能打开，不用联网、不用起服务，里面不带事情的标题。右上角「存图」存两张没有文字的分享卡（两倍、三倍）。
 
 - 退出码 0：写好了，把网页的路径告诉用户。
 - 退出码 2：有顶层大事还没有调性，列在 `~/.protocol-chaos/fangcun/judgement.todo.json`。照第三节判断，并进 `judgement.json`，再跑一次。
 - 退出码 1：快照或判断写错了，照提示改。
 
-命令会把结果和以前手工归组的 `world.json`（有的话）逐条对照：三件大事、每一处的件数和层数、物件。在仓库里开发时，也可以只跑 `node fangcun/user/grow.mjs`，再起 `node fangcun/user/serve.mjs`，用 http://127.0.0.1:5176/b/?auto=1 看。
+本人要求查看物件的来源时，加 `--explore`。只有同时需要近况时才加 `--summaries`。默认生成的网页和配套记录是两个文件，只有用户在网页里主动选择本次的 `.local.json` 后才显示事情。告诉用户两份文件的路径和「载入记录」「移除记录」入口。记录是本机明文，配对码只防拿错文件。使用 `--world` 时还须用 `--records` 指向这次生成所用的快照。仓库内的 `examples/preview.mjs` 只用于虚构样例。
 
 ## 三、判断
 
@@ -70,7 +70,7 @@ npx protocol-chaos-fangcun --open
 
 - 屋里：`crib` 婴儿床、`toys` 玩具、`stroller` 推车、`cat` 猫、`dog` 狗、`guitar` 吉他、`laptop` 笔记本、`camera` 相机、`tripod` 三脚架、`espresso_machine` 咖啡机、`window_wall` 落地窗、`curtains` 窗帘、`tall_cabinets` 到顶的柜子、`bookshelf` 书架、`treadmill` 跑步机、`medals` 奖牌墙、`drawing_desk` 画桌、`ceiling_light` 吸顶灯、`network_cabinet` 网络机柜
 - 楼里：`logo_sign` 公司标志、`mini_pc` 小主机、`tiny_cube` 小方寸
-- 户外：`tent` 帐篷、`picnic` 野餐垫、`windmill` 风车、`palm` 棕榈、`surfboard` 冲浪板、`umbrella` 遮阳伞、`lounger` 躺椅、`bike` 自行车、`mushrooms` 蘑菇、`boat` 小船、`greenhouse` 温室、`vegetable_bed` 菜畦、`dive_gear` 潜水装备
+- 户外：`tent` 帐篷、`picnic` 野餐垫、`windmill` 风车、`palm` 棕榈、`surfboard` 冲浪板、`umbrella` 遮阳伞、`lounger` 躺椅、`bike` 自行车、`mushrooms` 蘑菇、`boat` 小船、`greenhouse` 温室、`rose_arch` 月季拱门、`vegetable_bed` 菜畦、`dive_gear` 潜水装备
 - 地形的一部分：`track` 跑道、`finish_arch` 终点拱门、`ski_lift` 缆车，只在对应的地形里画得出来，画不出来的会报出来；`ski_mountain` 只写在滑雪的事情上，雪山上会下雪
 - 地标：见下面
 
@@ -80,8 +80,16 @@ npx protocol-chaos-fangcun --open
 - 类型可选 `tower` 塔、`gate` 门、`temple` 庙、`bridge` 桥、`statue` 雕像、`hill` 山丘、`building` 楼、`ruin` 遗址。主色用六位十六进制色值（如 `#A45B42`）或内置材质名（如 `teal`）。省略主色时沿用模板配色。
 - 要表现独有轮廓时，照 `ITEMS.md` 写 `user/items/<名字>.js`，用 `npx protocol-chaos-fangcun item <文件>` 检查。通过检查的物件优先。没有物件文件时按类型套模板，旧判断没写类型的地标依然用石碑。
 
+**物件的来由。** 物件写在直接讲到它的事情下面。合并时会保留多条来由。想在一个地点优先看到某件小事，可以在 `judgement.json` 顶层写 `"highlights": { "上级的 id": "直接下级的 id" }`。只接受确有父子关系的记录，不会把旁边的事拼进来。
+
+同类物件有明确区别时，可把字符串换成对象。没有依据的字段省略，沿用原画法。
+
+- `{ "kind": "cat", "ref": "cat1", "label": "麦芽", "coat": "ginger" }`。两只不同的猫给不同的本机代号，反复提到同一只沿用同一代号。`label` 只出现在记录里。猫和狗的 `coat` 可选 `black`、`white`、`grey`、`tan`、`ginger`。
+- 明确讲过自行车侧挂冲浪板时，把同一片地方的 `bike` 和 `surfboard` 都加上 `"rack": true`。有相邻空位时会把车和板摆在一起，两边仍可分别查看。
+- 有婴儿房或卧室的户型，可以给窗帘写 `{ "kind": "curtains", "room": "nursery" }` 或 `"room": "bedroom"`。其他情况按房间和空位摆放。
+
 ## 四、以后再更新
 
 `judgement.json` 一直留着。库变了，重新导快照、重跑：判断照 id 复用，只有新出现的顶层大事要补调性；新的事要不要摆东西，看它是不是改了这个人的生活。
 
-`snapshot.json`、`judgement.json`、`world.auto.json`、`fangcun.html` 都只在 `~/.protocol-chaos/fangcun/`，不进仓库、不发出去，也不往用户的库里写任何东西。要分享，用「存图」存下来的分享卡，图上没有文字。
+`snapshot.json`、`judgement.json`、`world.auto.json`、`fangcun.html` 和可选的 `fangcun.local.json` 默认都只在 `~/.protocol-chaos/fangcun/`，不进仓库、不发出去，也不往用户的库里写任何东西。要分享，用「存图」存下来的分享卡，图上没有文字。
