@@ -29,7 +29,7 @@ const order = ['cat', 'dog', 'bike', 'surfboard', 'boat', 'dive_gear', 'crib', '
   'drawing_desk', 'shop', 'camera', 'track', 'vegetable_bed', 'espresso_machine', 'tent', 'cottage', 'landmark'];
 const priority = f => order.includes(f.kind) ? order.indexOf(f.kind) : f.scenery ? order.length + 1 : order.length;
 
-export function explore({ canvas, camera, world, meshes, orbit, reveal, sound, card, who, pair, stories, redraw, art }) {
+export function explore({ canvas, camera, world, meshes, moving, orbit, reveal, sound, card, who, pair, stories, redraw, art }) {
   const fictional = !!stories && !pair;
   const { entries, face } = featuresOf(world);
   const viewpoint = sight(world);
@@ -126,7 +126,7 @@ export function explore({ canvas, camera, world, meshes, orbit, reveal, sound, c
   }
   // 只有鼠标停留或点下时才发射线。看不见的部件不会拦住后面的东西，普通墙和树会。
   const ray = new THREE.Raycaster(), pointer = new THREE.Vector2(), hits = [];
-  const pickable = meshes.filter(m => m.userData.faces);
+  const pickable = meshes.filter(m => m.userData.faces).concat(moving);
   function hit(x, y) {
     if (!enabled) return;
     const rect = canvas.getBoundingClientRect();
@@ -136,8 +136,9 @@ export function explore({ canvas, camera, world, meshes, orbit, reveal, sound, c
     ray.intersectObjects(pickable, false, hits);
     for (const h of hits) {
       if (!h.object.visible) continue;
-      const f = entries[face[h.object.userData.faces[h.faceIndex]]];
-      if (f || !h.object.userData.def.water) return f;
+      const meta = h.object.userData;
+      const f = entries[face[meta.ownerFace ?? meta.faces[h.faceIndex]]];
+      if (f || !meta.def?.water) return f;
     }
   }
   function hover(e) {

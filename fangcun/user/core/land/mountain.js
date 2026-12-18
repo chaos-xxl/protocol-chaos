@@ -113,13 +113,23 @@ export function buildMountain(world, plan, opts) {
       if (k > 0 && k < liftPts.length - 1) b.object(() => b.at(x, y, z - 0.05, { rot: ang + 90 }, () => L.liftTower(b, h)));
       tops.push([x, y, z + h + 0.08]);
     });
-    for (const [s, st] of [[lb, 0], [lt, 1]]) b.object(() => b.at(s[0], s[1], zAt(s[0], s[1]) - 0.02, { rot: ang + 90 }, () => {
-      const wall = st ? 'chalet_wood' : 'white';
-      b.box(-1.0, -0.8, 0, 1.0, 0.8, 2.23, wall);
-      b.at(0, 0, 2.23, () => b.gableRoof(2.3, 1.9, 0.52, 'roof_grey', { end: wall }));
-      b.at(0, -0.8, 0.1, () => L.entryDoor(b, 1, 1.8));
-      b.at(0, 0.8, 0.85, 180, () => L.window(b, 0, 0, 1.1, 0.91, st));
-      for (const s of [-1, 1]) b.at(s, 0, 0.85, s * 90, () => L.window(b, 0, 0, 0.83, 0.91, !st));
+    // 控制室上面是敞开的站台。吊椅在半径 0.62 米的轮下转弯，不再穿过封闭的屋顶。
+    for (const [s, st] of [[lb, 0], [lt, 1]]) b.object(() => b.at(s[0], s[1], zAt(s[0], s[1]), { rot: ang + 90 + st * 180 }, () => {
+      const wall = st ? 'chalet_wood' : 'cream';
+      b.box(-1.05, -0.35, -0.22, 1.05, 1.04, 1.47, wall);
+      b.box(-1.16, -0.43, 1.46, 1.16, 1.13, 1.61, 'wood_dark');
+      b.at(0, 1.04, 0.04, 180, () => L.entryDoor(b, 0.72, 1.34));
+      for (const side of [-1, 1]) {
+        b.at(side * 1.05, 0.35, 0.48, side * 90, () => L.window(b, 0, 0, 0.85, 0.71, !st));
+        const x = side * 1.07;
+        for (const y of [-0.27, 1.01]) b.box(x - .065, y - .065, 1.6, x + .065, y + .065, 3.09, 'chalet_wood');
+        b.box(x - .05, -.26, 2.04, x + .05, 1, 2.13, 'wood_dark');
+        b.box(x - .08, -.36, 2.94, x + .08, 1.11, 3.13, 'wood_dark');
+      }
+      b.box(-1.13, 1.02, 2.04, 1.13, 1.10, 2.13, 'wood_dark');
+      b.cyl(0, 0, 2.67, 0.62, 0.10, 'steel', { sides: 24 });
+      b.cyl(0, 0, 2.75, 0.13, 0.46, 'black', { sides: 8 });
+      b.at(0, .4, 3.12, () => b.gableRoof(2.62, 1.74, .51, 'roof_grey', { end: wall }));
     }));
     b.object(() => {
       for (const s of [-1, 1]) for (let k = 0; k + 1 < tops.length; k++) {
@@ -127,8 +137,9 @@ export function buildMountain(world, plan, opts) {
         b.quad([ax + ox - 0.015, ay + oy, az], [bx + ox - 0.015, by + oy, bz], [bx + ox + 0.015, by + oy, bz + 0.03], [ax + ox + 0.015, ay + oy, az + 0.03], 'black', [0, 0, 1]);
       }
     });
-    b.tag(start, itemsOf(main).filter(it => it.kind === 'ski_lift'), 'ski_lift', { angle: -18 });
-    b.actor('lift', { pts: tops, off: 0.62, count: 12 });
+    const [x, y, z] = tops[2];
+    b.tag(start, itemsOf(main).filter(it => it.kind === 'ski_lift'), 'ski_lift', { focus: [x, y, z - .55], angle: -54, elevation: 25 });
+    b.actor('lift', { pts: tops, off: 0.62, count: 12, face: start });
     for (const [x, y] of liftPts) cl.add(x, y, 1.6, 1.6, '缆车');
     lines.push(`大雪山 · ${label(main)}：一条缆车从山脚拉到半山（${liftPts.length - 2} 根塔），两条雪道从林子里下来`);
   }

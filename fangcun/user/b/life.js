@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { H, SEA, T } from '../core/land/kit.js';
 import { LIVE, growWorld } from './grow.js';
-import { surfacing, swimAt } from './paths.js';
+import { chairRoute, surfacing, swimAt } from './paths.js';
 
 const toThree = (x, y, z) => [x, z, -y];
 const fract = (v) => v - Math.floor(v);
@@ -649,34 +649,42 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
       carp(scene, a, updates);
     } else if (a.kind === 'fish') {
       if (a.paths.length) addSchools(scene, meshes, a.paths, updates);
-    } else if (a.kind === 'lift') {
-      // 缆车：吊椅沿缆绳一侧上山、另一侧下山，循环
-      const pts = (a.pts || []).map((p) => new THREE.Vector3(...toThree(...p)));
-      if (pts.length < 2) continue;
-      const seg = [], total = pts.slice(1).reduce((s, p, i) => { const l = p.distanceTo(pts[i]); seg.push(l); return s + l; }, 0);
-      const side = new THREE.Vector3().subVectors(pts[pts.length - 1], pts[0]).setY(0).normalize().cross(new THREE.Vector3(0, 1, 0)).multiplyScalar(a.off || 0.62);
-      const mat = new THREE.MeshStandardMaterial({ color: '#D9483A', roughness: 0.6 }), rod = new THREE.MeshStandardMaterial({ color: '#3B3A44', roughness: 0.7 });
-      const n = a.count || 12, chairs = [];
-      for (let i = 0; i < n; i++) {
-        const g = new THREE.Group();
-        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.34), mat); seat.position.y = -0.78;
-        const back = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.05), mat); back.position.set(0, -0.62, -0.15);
-        const hang = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.75, 0.03), rod); hang.position.y = -0.38;
-        g.add(seat, back, hang); scene.add(g); chairs.push({ g, s: i / n });
+    } else if (a.kind === 'lift' && a.pts?.length > 1) {
+      // 吊椅、靠背、护栏和挂钩共用一批方块。挂钩始终在缆绳上，站内圆弧与两侧缆绳相切。
+      const n = a.count || 12, route = chairRoute(a), pose = {}, parts = [];
+      const red = 0xd9483a, rod = 0x423c40;
+      function piece(x, y, z, w, h, d, color) {
+        parts.push({ local: new THREE.Matrix4().makeScale(w, h, d).setPosition(x, y, z), color });
       }
-      const at = (p, d) => {
-        let k = 0;
-        while (k < seg.length - 1 && d > seg[k]) { d -= seg[k]; k++; }
-        return p.lerpVectors(pts[k], pts[k + 1], Math.min(1, d / seg[k]));
-      };
-      // 每圈前进整数个椅距，接缝处相邻的同款吊椅自然接替。椅背垂直于缆绳。
-      const ang = Math.atan2(side.z, -side.x), spaces = Math.max(1, Math.round(n * 0.216));
-      updates.push((t) => {
-        for (const c of chairs) {
-          const u = (c.s + (t % 18) / 18 * spaces / n) % 1, up = u < 0.5, d = (up ? u * 2 : (1 - u) * 2) * total;
-          at(c.g.position, d).addScaledVector(side, up ? 1 : -1);
-          c.g.rotation.y = up ? ang : ang + Math.PI;
+      piece(0, -.78, 0, .55, .085, .36, red);
+      piece(0, -.59, -.16, .55, .31, .06, red);
+      piece(0, -.49, -.19, .54, .048, .029, 0xffe4aa);
+      piece(0, -.04, -.075, .046, .06, .21, rod);
+      piece(0, -.35, -.18, .04, .61, .04, rod);
+      for (const s of [-1, 1]) {
+        piece(s * .255, -.59, 0, .032, .035, .37, rod);
+        piece(s * .255, -.69, .14, .032, .18, .035, rod);
+      }
+      const seats = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ roughness: .65 }), n * parts.length);
+      const frame = new THREE.Object3D(), stamp = new THREE.Matrix4(), dye = new THREE.Color();
+      for (let i = 0; i < seats.count; i++) seats.setColorAt(i, dye.setHex(parts[i % parts.length].color));
+      seats.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      seats.castShadow = !lite;
+      seats.userData.ownerFace = a.face;
+      seats.boundingSphere = new THREE.Sphere().setFromPoints(a.pts.map(p => new THREE.Vector3(...toThree(...p))));
+      seats.boundingSphere.radius += 1.7;
+      scene.add(seats);
+      updates.push((t, dt, fade = 1) => {
+        frame.scale.setScalar(fade);
+        for (let i = 0; i < n; i++) {
+          route(i, t, pose);
+          frame.position.set(pose.x, pose.y, pose.z);
+          frame.rotation.y = pose.yaw;
+          frame.updateMatrix();
+          for (let j = 0; j < parts.length; j++)
+            seats.setMatrixAt(i * parts.length + j, stamp.multiplyMatrices(frame.matrix, parts[j].local));
         }
+        seats.instanceMatrix.needsUpdate = true;
       });
     } else if (a.kind === 'birds') {
       flock(scene, a, updates);

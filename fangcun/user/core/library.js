@@ -1244,6 +1244,10 @@ export function finishArch(b, w = 2.6) {
 /** 缆车的一根塔：钢柱、横梁、两只滑轮。h 是塔高，横梁沿 x。 */
 export function liftTower(b, h = 3.6) {
   b.cyl(0, 0, 0, 0.12, h, 'steel', { r2: 0.09, sides: 8 });
-  b.box(-0.75, -0.06, h, 0.75, 0.06, h + 0.12, 'steel');
-  for (const s of [-1, 1]) b.cylY(-0.1, 0.1, s * 0.62, h + 0.02, 0.1, 'black', { sides: 10 });
+  b.box(-0.75, -0.06, h - 0.15, 0.75, 0.06, h - 0.03, 'steel');
+  for (const s of [-1, 1]) {
+    const x = s * 0.62;
+    b.cylX(x - .062, x + .062, 0, h + .02, .11, 'black', { sides: 10 });
+    b.cylX(x - .075, x + .075, 0, h + .02, .043, 'steel', { sides: 8 });
+  }
 }

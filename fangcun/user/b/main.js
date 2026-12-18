@@ -323,6 +323,7 @@ const hash = () => { let h = 2166136261 >>> 0; const u8 = new Uint8Array(Float32
 if (interactive) {
   ui = explore({
     canvas: renderer.domElement, camera, world, meshes, orbit, reveal, sound, card, who, pair, stories, art,
+    moving: scene.children.filter(m => m.userData.ownerFace != null),
     redraw() { if (still) composer.render(); },
   });
   ui.ready(!grow || currentTime >= LIVE);
