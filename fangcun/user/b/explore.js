@@ -25,7 +25,7 @@ const samples = {
   cafe: '海边咖啡馆', diver: '潜水小岛', ranger: '森林邮站', illustrator: '河畔画室',
   gardener: '花园小院', newmom: '有宝宝的家', skier: '雪山缆车', runner: '跑道旁',
 };
-const order = ['cat', 'dog', 'bike', 'surfboard', 'boat', 'dive_gear', 'crib', 'ski_lift', 'medals', 'rose', 'greenhouse',
+const order = ['cat', 'dog', 'bike', 'surfboard', 'boat', 'dive_gear', 'crib', 'ski_lift', 'medals', 'rose_arch', 'rose', 'greenhouse',
   'drawing_desk', 'shop', 'camera', 'track', 'vegetable_bed', 'espresso_machine', 'tent', 'cottage', 'landmark'];
 const priority = f => order.includes(f.kind) ? order.indexOf(f.kind) : f.scenery ? order.length + 1 : order.length;
 

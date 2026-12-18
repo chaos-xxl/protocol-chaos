@@ -108,6 +108,7 @@ export function buildFarm(world, plan, opts) {
 
   // ---------------------------------------------------------------- 田
   const rv = ctx.rand('farm-veg');
+  let placedArch = false;
   const roseCols = ['flower_pink', 'flower_red', 'flower_white', 'hydrangea_pink'];
   for (const r of plots) {
     const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2, w = r.x1 - r.x0, d = r.y1 - r.y0, z = flatZ(cx, cy);
@@ -131,11 +132,35 @@ export function buildFarm(world, plan, opts) {
       b.tag(bedEnd, r.p.items.find(it => it.kind === 'mushrooms'), 'mushrooms', { angle: 107, elevation: 45 });
       lines.push(`田园 · ${label(r.p)}：${r.p.count} 件 → ${rows * cols} 畦菜`);
     } else {
-      b.object(() => { for (let yy = r.y0 + 0.45; yy < r.y1 - 0.3; yy += 0.9) for (let xx = r.x0 + 0.4; xx < r.x1 - 0.3; xx += 0.62) { const c = roseCols[Math.floor(rv() * 4)]; b.at(xx, yy, flatZ(xx, yy), () => { L.bush(b, 0.2, 3, rv); for (let q = 0; q < 4; q++) b.sphere((rv() - 0.5) * 0.3, (rv() - 0.5) * 0.3, 0.32 + rv() * 0.1, 0.06, c, { segs: 5, rings: 3 }); }); } });
+      const arch = r.p.items?.find(it => it.kind === 'rose_arch');
+      if (arch && d > 1.9) {
+        const x = r.x0 + 0.337;
+        b.feature(arch, 'rose_arch', () => b.object(() => b.at(x, cy, flatZ(x, cy), -90, () => L.roseArch(b))), { angle: -151, elevation: 23 });
+        b.object(() => {
+          for (let i = 0; i < 6 && x + i * 0.38 < r.x1; i++) {
+            const u = x + i * 0.38, v = cy + (i % 2 ? 0.05 : -0.05);
+            b.cyl(u, v, flatZ(u, v) - 0.03, 0.147, 0.073, 'stp_col', { sides: 8 });
+          }
+        });
+        placedArch = true;
+      }
+      b.object(() => {
+        for (let yy = r.y0 + 0.45; yy < r.y1 - 0.3; yy += 0.9) for (let xx = r.x0 + 0.4; xx < r.x1 - 0.3; xx += 0.62) {
+          if (arch && xx < r.x0 + 0.72 && Math.abs(yy - cy) < 1.22) continue;
+          const c = roseCols[Math.floor(rv() * 4)];
+          b.at(xx, yy, flatZ(xx, yy), () => {
+            L.bush(b, 0.212, 3, rv);
+            for (let q = 0; q < 4; q++) {
+              const x = (rv() - 0.5) * 0.38, y = (rv() - 0.5) * 0.38;
+              L.bloom(b, x, y, 0.328 + rv() * 0.135, 0.094, c);
+            }
+          });
+        }
+      });
       lines.push(`田园 · ${label(r.p)}：${r.p.count} 件 → 一行行开花的灌木`);
     }
     const kind = r.kind === 'veg' ? 'vegetable_bed' : r.kind;
-    b.tag(start, r.p.items?.find(it => it.kind === kind) || r.p, kind, kind === 'rose' ? { angle: 60, elevation: 56 } : { angle: -12 });
+    b.tag(start, r.p.items?.find(it => it.kind === kind) || r.p, kind, kind === 'rose' ? { angle: -114, elevation: 48 } : { angle: -13, elevation: 26 });
   }
 
   // ---------------------------------------------------------------- 水
@@ -159,6 +184,7 @@ export function buildFarm(world, plan, opts) {
 
   // ---------------------------------------------------------------- 户外物件
   const out = [], seen = new Set(['greenhouse', 'vegetable_bed', 'mushrooms']);
+  if (placedArch) seen.add('rose_arch');
   for (const r of [main, ...Object.values(extras)]) for (const it of itemsOf(r)) {
     if (r === home && ROOM_KINDS.has(it.kind)) continue;
     if (r === town && ['logo_sign', 'mini_pc', 'tiny_cube', 'espresso_machine', 'laptop'].includes(it.kind)) continue;

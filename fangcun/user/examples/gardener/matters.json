@@ -1,6 +1,6 @@
 [
   { "id": "m001", "title": "打理北郊老房子的院子", "state": "active", "parent": null, "progress": "入冬了，月季这茬花快谢完，温室开始防冻", "tone": "meadow" },
-  { "id": "m002", "title": "院子里的四十多棵月季", "state": "active", "parent": "m001", "progress": "冬天这茬花快谢完了，准备冬剪" },
+  { "id": "m002", "title": "院子里的四十多棵月季", "label": "月季花圃", "highlight": "m014", "state": "active", "parent": "m001", "progress": "冬天这茬花快谢完了，准备冬剪" },
   { "id": "m003", "title": "2026 年冬天的月季冬剪", "state": "waiting", "parent": "m002", "progress": "等 1 月中旬叶子落得差不多再剪" },
   { "id": "m004", "title": "2027 年 1 月冬剪后给月季埋底肥", "state": "waiting", "parent": "m002", "progress": "羊粪和骨粉买好了，堆在门口等小工来搬" },
   { "id": "m005", "title": "2027 年 4 月带一盆月季去参加市里的月季展", "state": "emerging", "parent": "m002", "progress": "还没报名，先把要参展的那盆养着" },
@@ -8,7 +8,7 @@
   { "id": "m007", "title": "给参展那盆换一个好看的陶盆", "state": "emerging", "parent": "m005", "progress": "" },
   { "id": "m008", "title": "打听 2027 年月季展怎么报名、要不要交钱", "state": "waiting", "parent": "m005", "progress": "花友会会长说 2 月才出通知" },
   { "id": "m009", "title": "参展那盆晚一个月剪，算着 4 月下旬开花", "state": "active", "parent": "m005", "progress": "打算 2 月底单独剪，那时候人还在家" },
-  { "id": "m010", "title": "西墙那棵藤本月季搭个拱门", "state": "active", "parent": "m002", "progress": "老周画了图，钢管买回来了，说好请人焊" },
+  { "id": "m010", "title": "西墙那棵藤本月季搭个拱门", "items": ["rose_arch"], "state": "active", "parent": "m002", "progress": "老周画了图，钢管买回来了，说好请人焊" },
   { "id": "m011", "title": "2026 年雨季月季的黑斑病", "state": "done", "parent": "m002", "progress": "摘了病叶、隔周喷药，入秋压下去了" },
   { "id": "m012", "title": "2026 年 10 月在斗南买的三棵新品种月季", "state": "active", "parent": "m002", "progress": "两棵活了，黄色那棵根烂了" },
   { "id": "m013", "title": "2027 年 5 月摘食用玫瑰做玫瑰糖", "state": "dormant", "parent": "m002", "progress": "今年做了六瓶，分给花友和儿子" },

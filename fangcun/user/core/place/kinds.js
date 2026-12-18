@@ -3,6 +3,7 @@
 import * as L from '../library.js';
 
 export const OUTDOOR = {
+  rose_arch: { size: 'big', build: b => L.roseArch(b) },
   tent: { size: 'big', build: (b) => L.tent(b) },
   picnic: { size: 'big', build: (b, r) => L.picnic(b, r) },
   windmill: { size: 'tall', build: (b) => L.windmill(b) },

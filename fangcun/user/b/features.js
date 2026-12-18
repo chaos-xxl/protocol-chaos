@@ -44,7 +44,7 @@ const words = {
   curtains: '窗帘', window_wall: '窗户', tall_cabinets: '收纳柜', ceiling_light: '吸顶灯', network_cabinet: '机柜',
   medals: '奖牌', finish_arch: '终点拱门', track: '跑道', ski_lift: '缆车', treadmill: '跑步机',
   tent: '帐篷', picnic: '野餐垫', greenhouse: '温室', vegetable_bed: '菜畦', mushrooms: '蘑菇',
-  rose: '玫瑰', windmill: '风车', palm: '棕榈树', umbrella: '遮阳伞', lounger: '躺椅',
+  rose: '花圃', rose_arch: '月季拱门', windmill: '风车', palm: '棕榈树', umbrella: '遮阳伞', lounger: '躺椅',
   shop: '街边小店', studio: '街角小楼', cottage: '小屋', flat: '公寓', house: '家', office: '办公楼',
   landmark: '地标', logo_sign: '标志', tiny_cube: '小方寸', mini_pc: '主机', creek: '溪流', pond: '池塘', canal: '河道',
 };

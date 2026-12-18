@@ -24,7 +24,14 @@
       "m002"
      ],
      "count": 13,
-     "items": []
+     "items": [
+      {
+       "kind": "rose_arch",
+       "eventIds": [
+        "m010"
+       ]
+      }
+     ]
     },
     {
      "key": "m015",

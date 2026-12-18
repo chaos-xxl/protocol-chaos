@@ -74,6 +74,11 @@ for (const name of ['cafe', 'diver', 'ranger', 'newmom', 'illustrator', 'runner'
     }
     if (name === 'illustrator') assert.deepEqual(of('cat').map(o => o.label), ['黑猫墨鱼', '橘白猫年糕']);
     if (name === 'newmom') assert.equal(of('crib')[0].records.length, 2);
+    if (name === 'gardener') {
+      assert.match(of('rose_arch')[0].records[0].title, /西墙/);
+      assert.match(of('rose')[0].records[0].title, /扦插/);
+      assert.match(of('greenhouse')[0].records[0].title, /多肉/);
+    }
     if (name === 'ranger') assert.match(of('dog')[0].records[0].title, /饭团/);
   });
 }

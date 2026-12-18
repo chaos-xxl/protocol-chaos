@@ -1045,24 +1045,73 @@ export function bed(b, w = 1.6, d = 2.0) {
   b.box(-w / 2, d / 2 - 0.08, 0, w / 2, d / 2, 0.95, 'wood_dark');
 }
 
-/** 温室：白框玻璃房，两坡玻璃顶，里面两排花台。w 沿 x，d 沿 y，正面朝 -y。 */
+// 肥厚的莲座叶。用两个斜面画一片，外圈向外展，内圈向上收。
+function rosette(b, x, y, z, r, phase, light, dark) {
+  for (let i = 0; i < 13; i++) {
+    const a = phase + i * 2.4, u = Math.cos(a), v = Math.sin(a), k = i / 12;
+    const w = r * (0.36 - 0.2 * k), d = r * (1 - 0.74 * k);
+    const pt = (l, s, h) => [x + u * d * l - v * w * s, y + v * d * l + u * w * s, z + r * (h + k * 0.75)];
+    const p = pt(0, 0, 0), tip = pt(1, 0, 0.39), mid = pt(0.59, 0, 0.29);
+    for (const s of [-1, 1]) b.quad(p, pt(0.61, s, 0.15), tip, mid, i < 5 ? dark : light, norm([-u * 0.56 - s * v * 0.41, -v * 0.56 + s * u * 0.41, 1]));
+  }
+}
+
+/** 温室：玻璃沿白框收边，中间留一条进门的通道。 */
 export function greenhouse(b, w = 3.0, d = 2.2, rand) {
-  const h = 1.7, rise = 0.75;
-  b.box(-w / 2, -d / 2, 0, w / 2, d / 2, 0.12, 'stone_trim');
-  for (const y of [-d / 2 + 0.55, d / 2 - 0.55]) {
-    b.box(-w / 2 + 0.3, y - 0.28, 0.12, w / 2 - 0.3, y + 0.28, 0.75, 'wood_light');
-    for (let k = 0; k < 6; k++) { const x = -w / 2 + 0.5 + (k * (w - 1.0)) / 5; b.cyl(x, y, 0.75, 0.09, 0.14, 'pot', { r2: 0.11, sides: 8 }); b.sphere(x, y, 0.98, 0.15 + rand() * 0.06, k % 3 ? 'leaf' : 'flower_pink', { segs: 7, rings: 5 }); }
+  const h = 1.7, rise = 0.75, front = -d / 2;
+  b.box(-w / 2, front, 0, w / 2, d / 2, 0.12, 'stone_trim');
+  for (const s of [-1, 1]) {
+    const x = (w / 2 - 0.51) * s;
+    for (const yy of [front + 0.46, d / 2 - 0.46]) for (const dx of [-0.218, 0.218])
+      b.box(x + dx - 0.038, yy - 0.04, 0.12, x + dx + 0.038, yy + 0.04, 0.69, 'wood_dark');
+    b.box(x - 0.34, front + 0.28, 0.68, x + 0.34, d / 2 - 0.28, 0.75, 'wood_light');
+    for (let k = 0; k < 6; k++) {
+      const y = front + 0.49 + (k / 5) * (d - 0.98), px = x + (k % 2 ? -0.118 : 0.118);
+      const size = 0.15 + rand() * 0.042;
+      b.cyl(px, y, 0.75, 0.117, 0.179, k % 3 ? 'pot' : 'pot_white', { r2: 0.147, sides: 9 });
+      b.cyl(px, y, 0.911, 0.158, 0.04, k % 3 ? 'pot' : 'pot_white', { sides: 9 });
+      rosette(b, px, y, 0.946, size, k, k % 3 ? 'leaf_light' : 'petal_shade', k % 3 ? 'leaf' : 'leaf_dark');
+    }
+    b.box(s * w / 2 - 0.024, front, 0.12, s * w / 2 + 0.024, d / 2, 0.277, 'shop_green');
+    for (const z of [0.14, 1.034, h]) b.box(-w / 2, s * d / 2 - 0.028, z - 0.026, w / 2, s * d / 2 + 0.028, z + 0.026, 'white');
+    for (const y of [0, front, -front]) rod(b, [s * w / 2, y, 0.154], [s * w / 2, y, y === 0 ? h + rise : h], 0.027, 'white');
   }
-  b.box(-w / 2 + 0.05, -d / 2 + 0.05, 0.12, w / 2 - 0.05, d / 2 - 0.05, h, 'greenhouse_glass');
-  b.gable(-w / 2, -d / 2, w / 2, d / 2, h, rise, 'greenhouse_glass', { ridge: 'x', over: 0.04, end: 'greenhouse_glass' });
+  b.box(-w / 2 + 0.03, front + 0.03, 0.12, w / 2 - 0.03, -front - 0.03, h, 'greenhouse_glass');
+  b.gable(-w / 2, front, w / 2, -front, h, rise, 'greenhouse_glass', { ridge: 'x', end: 'greenhouse_glass' });
   for (let k = 0; k <= 4; k++) {
-    const x = -w / 2 + (k * w) / 4;
-    for (const y of [-d / 2, d / 2]) b.box(x - 0.03, y - 0.03, 0.12, x + 0.03, y + 0.03, h, 'white');
-    b.extrude([[-d / 2, h], [0, h + rise], [d / 2, h], [d / 2 - 0.05, h], [0, h + rise - 0.06], [-d / 2 + 0.05, h]], 'x', x - 0.03, x + 0.03, 'white');
+    const x = -w / 2 + k * w / 4;
+    for (const s of [-1, 1]) {
+      rod(b, [x, s * d / 2, h], [x, 0, h + rise], 0.032, 'white');
+      if (k !== 0 && k !== 4 && (k !== 2 || s > 0))
+        rod(b, [x, s * d / 2, 0.12], [x, s * d / 2, h], 0.023, 'white');
+    }
   }
-  for (const s of [-1, 1]) b.box(s * w / 2 - 0.03, -d / 2, 0.12, s * w / 2 + 0.03, d / 2, 0.16, 'white');
-  b.box(-w / 2, -d / 2 - 0.02, h - 0.04, w / 2, d / 2 + 0.02, h + 0.02, 'white');
-  b.box(-0.35, -d / 2 - 0.03, 0.12, 0.35, -d / 2 + 0.02, 1.5, 'white');
+  b.box(-w / 2 - 0.047, -0.057, h + rise - 0.02, w / 2 + 0.047, 0.057, h + rise + 0.061, 'teal');
+  b.box(-0.373, front - 0.049, 0.12, 0.373, front - 0.011, 1.61, 'shop_green');
+  b.box(-0.299, front - 0.065, 0.518, 0.299, front - 0.044, 1.523, 'glass');
+  b.box(-0.015, front - 0.081, 0.518, 0.015, front - 0.064, 1.523, 'white');
+  b.box(-0.298, front - 0.081, 1.003, 0.298, front - 0.064, 1.036, 'white');
+  b.cylY(front - 0.116, front - 0.046, 0.305, 0.769, 0.043, 'gold', { sides: 8 });
+}
+
+export function roseArch(b) {
+  const point = (k, y) => [0.68 * Math.cos(Math.PI * k / 12), y, 1.105 + 0.68 * Math.sin(Math.PI * k / 12)];
+  for (const y of [-0.14, 0.14]) {
+    for (const x of [-0.68, 0.68]) rod(b, [x, y, 0], [x, y, 1.106], 0.028, 'shop_green');
+    for (let i = 0; i < 12; i++) rod(b, point(i, y), point(i + 1, y), 0.026, 'shop_green');
+  }
+  for (let i = 0; i <= 12; i++) {
+    const [x, y, z] = point(i, 0);
+    if (i % 2 === 0) rod(b, [x, -0.14, z], [x, 0.14, z], 0.025, 'shop_green');
+    if (i === 7 || i === 8) continue;
+    b.sphere(x, y, z, 0.136, 'leaf_dark', { sy: 1.47, segs: 6, rings: 4 });
+    bloom(b, x, -0.15, z + 0.061, 0.105, i % 2 ? 'flower_pink' : 'flower_red');
+  }
+  for (let i = 0; i < 8; i++) {
+    const x = 0.68 + 0.081 * Math.cos(i * 1.43), y = 0.17 * Math.sin(i * 1.43), z = 0.17 + i * 0.124;
+    b.sphere(x, y, z, 0.148, i % 2 ? 'leaf' : 'leaf_dark', { segs: 6, rings: 4 });
+    if (i % 3 === 1) bloom(b, x - 0.06, y - 0.108, z + 0.11, 0.1, 'flower_white');
+  }
 }
 
 /** 菜畦：一个木框，里面几行菜。 */
@@ -1073,8 +1122,16 @@ export function vegetableBed(b, w = 2.4, d = 1.1, rand) {
   for (let r = 0; r < rows; r++) {
     const y = -d / 2 + ((r + 0.5) * d) / rows, kind = r % 3;
     for (let x = -w / 2 + 0.22; x < w / 2 - 0.15; x += 0.3) {
-      if (kind === 0) b.sphere(x, y, 0.36, 0.11 + rand() * 0.03, 'cabbage', { sz: 0.75, segs: 7, rings: 4 });
-      else if (kind === 1) for (let j = 0; j < 3; j++) b.cyl(x + (j - 1) * 0.05, y, 0.3, 0.015, 0.18 + rand() * 0.08, 'leaf', { r2: 0, sides: 4 });
+      if (kind === 0) rosette(b, x, y, 0.301, 0.13 + rand() * 0.03, x + y, 'cabbage', 'leaf');
+      else if (kind === 1) {
+        const h = 0.507 + rand() * 0.09;
+        b.cyl(x, y, 0.3, 0.013, h - 0.3, 'cabbage', { r2: 0.006, sides: 5 });
+        for (const s of [-1, 1]) {
+          const yy = y + (rand() - 0.5) * 0.167;
+          b.quad([x, y, h - 0.101], [x + s * 0.046, yy - 0.067, h - 0.047],
+            [x + s * 0.138, yy, h], [x + s * 0.046, yy + 0.067, h - 0.046], 'leaf', [0,0,1]);
+        }
+      }
       else { b.sphere(x, y, 0.38, 0.09, 'leaf_dark', { segs: 6, rings: 4 }); if (rand() < 0.4) b.sphere(x + 0.05, y - 0.06, 0.34, 0.04, 'fruit_red', { segs: 5, rings: 3 }); }
     }
   }
