@@ -10,6 +10,7 @@ import { flock } from './birds.js';
 import { ocean, reefFish } from './ocean.js';
 import { startle } from './tide.js';
 import { breeze } from './breeze.js';
+import { paintGround } from './ground.js';
 import { people } from './people.js';
 import { glade, butterflies } from './woodland.js';
 import { H, SEA, T } from '../core/land/kit.js';
@@ -669,6 +670,7 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
     }
   }
   rig.mount(scene, updates, lite);
+  paintGround(meshes, time);
   // 在传到显卡的单精度时钟之前就折回周期。开场的淡入只做一次，不跟着环境重播。
   function animate(t, dt, fade) {
     time.value = (t % 18 + 18) % 18;

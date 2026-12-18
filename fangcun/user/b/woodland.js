@@ -56,7 +56,7 @@ function deer({ root, body, oval }, updates, a, calf) {
     const yaw = calf ? -Math.PI * (outward ? turn : 1 - turn) : .18;
     animal.position.set(x + (calf ? walk * 2.53 : 0), h + .254 * lift, -y);
     animal.scale.setScalar((calf ? .716 : 1) * fade);
-    animal.rotation.set(0, yaw, calf ? .155 * Math.sin(arc * tau) : a.slope);
+    animal.rotation.set(calf ? 0 : a.roll, yaw, calf ? .155 * Math.sin(arc * tau) : a.slope);
     const grazing = calf ? smooth((sec - 2.35) / 1.54) * (1 - smooth((sec - 5.27) / .89))
       : smooth((Math.cos(beat * 2 - 3.87) + .27) * 1.32);
     const look = (1 - grazing) * (.37 * Math.sin(beat * 3 + (calf ? .3 : 2.3)) - .35);

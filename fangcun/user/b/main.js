@@ -17,7 +17,7 @@ import { crownFlex } from './breeze.js';
 import { LIVE, bindGrowth, growthPlan } from './grow.js';
 import { ClayPass } from './light.js';
 import { PaperPass } from './paper.js';
-import { cover, paintGround } from './ground.js';
+import { cover } from './ground.js';
 import { makeSound } from './sound.js';
 import { batches } from './features.js';
 import { cameraView, gestures } from './view.js';
@@ -287,7 +287,6 @@ const art = HD ? { paper: () => !finish.enabled, change(on) { changeStyle(on); f
 // 动态：?still=1 不动（截图、分享卡用），?t= 从某个时刻开始
 const sound = makeSound(world.actors || [], { seed: hashString((world.actors || []).map((a) => a.kind).join(',')) });
 const life = addLife(scene, meshes, world, { hd: HD, lights: lamps, grow: motion, lite, normalMaterial: renderPass._normalMaterial });
-paintGround(meshes);
 if (HD && startOnPaper) changeStyle(true);
 // 一次只让开目标所在的屋顶或栏杆。烟也跟着对应的烟囱收起。
 const covers = scene.children.filter(m => m.userData.cover);

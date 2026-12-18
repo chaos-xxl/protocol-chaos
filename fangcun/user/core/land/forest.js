@@ -236,12 +236,21 @@ export function buildForest(world, plan, opts) {
   const edge = edgeTrees(b, zAt, woods, [[-11.56, 4.15, 'round'], [-9.9, -11.5, 'birch'], [11.55, 0.68, 'round']],
     (x, y) => shoreDist(x, y) < 0.81);
   rim(b, ctx.rand('rim'), zAt, (side, u) => coast ? coast.seaAt(side, u) : side === 'front' && Math.abs(u - pool.x) < 0.98);
-  // 林缘的空地。避开有跑道的田、海湾和已经长了灌木的地方，给成鹿的前后蹄分别取地高。
-  const clear = (x, y, r) => !taken.some(([a, c]) => Math.hypot(a - x, c - y) < r);
-  if (!coast && !track && meadow && clear(-3.34, -4.18, .85)) {
-    const fawn = !taken.some(([x, y]) => Math.hypot(Math.max(-6.6 - x, x + 3.39, 0), y + 5.54) < .48);
-    b.actor('glade', { at: [-3.34, -4.18, zAt(-3.34, -4.18)], slope: zAt(-2.9, -4.1) - zAt(-3.78, -4.26),
+  // 顺着两岸找林间空地，让开房屋、花田、跑道和实际摆下的物件。树太密就不放鹿。
+  const clear = (x0, x1, y, r) => !taken.some(([a, c]) => Math.hypot(Math.max(x0 - a, a - x1, 0), y - c) < r);
+  search: for (const side of [-1, 1]) for (let row = 0; row < 8; row++) for (let col = 0; col < 10; col++) {
+    const x = side * (3.34 + col * .65), y = -4.18 - row * .72;
+    if (pads.some(p => Math.abs(p.x - x) < p.w / 2 + 1.53 && Math.abs(p.y - y) < p.d / 2 + .48)
+      || spots.some(p => p.used && Math.abs(p.x - x) < 2 && Math.abs(p.y - y) < 1.21)
+      || streamDist(x, y) < 2.32 || shoreDist(x, y) < 1.65 || !clear(x - .64, x + 1.08, y, .64)) continue;
+    // 顺着身体和横跨两蹄分别量坡度。身体偏向溪水约十度。
+    const rise = zAt(x + .44, y + .08) - zAt(x - .44, y - .08);
+    const bank = zAt(x - .036, y + .2) - zAt(x + .036, y - .2);
+    if (Math.abs(rise) > .18 || Math.abs(bank) > .12) continue;
+    const fawn = meadow && !coast && !track && x < 0 && row === 0 && clear(-6.6, -3.39, -5.54, .48);
+    b.actor('glade', { at: [x, y, zAt(x, y)], slope: Math.atan2(rise, .894), roll: Math.atan2(bank, .406),
       calf: fawn ? [-6.3, -5.54, T + field.h] : null });
+    break search;
   }
   if (meadow) b.actor('butterflies', { at: [field.x, field.y, T + field.h + 1.24], r: field.w * .37, count: 5 });
   b.actor('butterflies', { at: [bridge.x, bridge.y + .9, T + bridge.h + 1.57], r: 1.66, count: 3 });

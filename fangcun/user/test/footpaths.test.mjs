@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildWorld } from '../core/world.js';
+import { drawingWorld } from '../core/stories.js';
 import { foot, onBridge, onTrack } from '../b/footpaths.js';
 
 function actor(name, kind) {
@@ -48,4 +49,19 @@ test('环湖跑者各走一圈，经过桥和山脚不爬台阶、不重叠，�
     }
   }
   for (let i = 0; i < group.length; i++) assert.deepEqual(group[i], move(0, {}, i));
+});
+
+test('鹿跟着林间空地选位置，没有花田也能落脚，没有平地时留空', () => {
+  const w = drawingWorld(JSON.parse(readFileSync(new URL('../examples/ranger/world.json', import.meta.url))));
+  const clearing = world => buildWorld(world).scene.actors.find(a => a.kind === 'glade');
+  assert.ok(clearing(w).calf);
+  const forest = w.regions[0];
+  for (const [seed, tone] of [[7900], [7902, 'beach'], [7906, 'track']]) {
+    const regions = tone ? [forest, { tone, count: 10, parts: [] }] : [forest];
+    const { at, roll, slope, calf } = clearing({ ...w, seed, regions });
+    assert.ok(at[2] > .18 && Math.abs(roll) < .3 && Math.abs(slope) < .2);
+    assert.equal(calf, null);
+    if (tone === 'track') assert.ok(at[0] > 0);
+  }
+  assert.equal(clearing({ ...w, seed: 7904, regions: [forest, { tone: 'meadow', count: 10, parts: [] }] }), undefined);
 });

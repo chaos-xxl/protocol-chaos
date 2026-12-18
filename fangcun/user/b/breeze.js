@@ -2,6 +2,11 @@
 // 只在合批时求一次，相同积木的深、浅树冠共用一个原点，每个叶顶点一个字节。
 import * as THREE from 'three';
 
+// 树梢先弯，脚下的草地稍晚一点泛起亮边。两边用同一个世界坐标，镜头转动不改变风向。
+export const windField = `float windField(vec2 p) {
+  return dot(p, vec2(.39, .25)) + .27 * sin(p.y * .64);
+}`;
+
 export function crownFlex({ obj, pos }) {
   const roots = [];
   for (let i = 0; i < obj.length; i++) {
@@ -25,10 +30,11 @@ export function breeze(meshes, time) {
       shader.uniforms.uTime = time;
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>
-          uniform float uTime; attribute float flex; varying float vSun;`)
+          uniform float uTime; attribute float flex; varying float vSun;
+          ${windField}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           float phase = mod(uTime, 18.) * (PI2 / 18.);
-          float field = dot(position.xz, vec2(.39, .25)) + .27 * sin(position.z * .64);
+          float field = windField(position.xz);
           float wave = field - 2. * phase + .46 * flex;
           float gust = smoothstep(-.08, 1., cos(wave));
           float rustle = sin(phase * 8. - field * 2. + position.y);

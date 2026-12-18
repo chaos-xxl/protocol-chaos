@@ -2,6 +2,7 @@
 import { Color } from 'three';
 import { MATERIALS } from '../core/materials.js';
 import { SIDE } from '../core/rules.js';
+import { windField } from './breeze.js';
 
 // 和海底光纹共用现有 UV 的另一半。花毯的颜色由草地材质定。
 const carpet = { carpet_yellow: 2, carpet_pink: 3, carpet_blue: 4 };
@@ -26,12 +27,14 @@ const lawn = `
   float fleck = (speck(floor(p * 18.0)) - 0.5) * (1.0 - smoothstep(0.045, 0.15, length(fwidth(p))));
   if (kind > 0.55) {
     float tufts = sin(p.x * 2.3 + sin(p.y * 2.5)) * cos(p.y * 1.8 - p.x * 0.64);
-    diffuseColor.rgb *= 1.0 + tufts * 0.08 + fleck * 0.09;
+    float breeze = vBreeze * (.77 + .23 * tufts);
+    diffuseColor.rgb *= 1.0 + tufts * 0.08 + fleck * 0.09 + (breeze - .19) * vec3(.31,.19,.08);
     // 每个格子里的花都错开一点，花毯比野草密，边缘留出断续的草色。
     vec2 cell = floor(p * 5.0);
     float seed = speck(cell + 4.5);
     if (seed < mix(0.011, 0.37, smoothstep(1.1, 1.9, kind)) * (1.0 + tufts * 0.65)) {
       vec2 q = fract(p * 5.0) - 0.32 - 0.36 * vec2(speck(cell), speck(cell.yx + 7.2));
+      q -= breeze * vec2(.043,-.026);
       float d = length(q);
       float flower = 1.0 - smoothstep(0.16, 0.35, d);
       float hue = kind > 1.5 ? kind : 1.5 + 2.0 * speck(cell.yx + 1.4);
@@ -70,7 +73,7 @@ const strata = `
     diffuseColor.rgb = mix(diffuseColor.rgb, k > 0.90 ? ${rgb('stone_rim')} : ${rgb('soil_c')}, 0.35 * stone);
   }`;
 
-export function paintGround(meshes) {
+export function paintGround(meshes, time) {
   for (const mesh of meshes) {
     const id = mesh.userData.def?.id, terrain = id === 'terrain';
     const base = ['soil_top', 'soil_a', 'soil_b', 'soil_c', 'rock'].includes(id);
@@ -80,6 +83,18 @@ export function paintGround(meshes) {
     m.customProgramCacheKey = () => key + (terrain ? '-lawn' : base ? '-base' : '-cut');
     m.onBeforeCompile = (shader, renderer) => {
       prior.call(m, shader, renderer);
+      if (terrain) {
+        // 一阵风从树冠掠向花田。按顶点求强度，只在草地上用，水下和石头保留原色。
+        shader.uniforms.uGrassTime = time;
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', `#include <common>
+            uniform float uGrassTime; varying float vBreeze;
+            ${windField}`)
+          .replace('#include <begin_vertex>', `#include <begin_vertex>
+            float wave = windField(position.xz) - uGrassTime * (PI2 / 9.) + .76;
+            vBreeze = smoothstep(-.08, 1., cos(wave));`);
+        shader.fragmentShader = 'varying float vBreeze;\n' + shader.fragmentShader;
+      }
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec4 vGround;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
