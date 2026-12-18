@@ -41,7 +41,7 @@ const words = {
   cat: '猫', dog: '狗', bike: '自行车', surfboard: '冲浪板', boat: '船', dive_gear: '潜水装备',
   camera: '相机', tripod: '三脚架', laptop: '笔记本电脑', guitar: '吉他', bookshelf: '书架',
   drawing_desk: '画桌', espresso_machine: '咖啡机', crib: '婴儿床', toys: '玩具', stroller: '婴儿车',
-  curtains: '窗帘', window_wall: '窗户', tall_cabinets: '收纳柜', ceiling_light: '吊灯', network_cabinet: '机柜',
+  curtains: '窗帘', window_wall: '窗户', tall_cabinets: '收纳柜', ceiling_light: '吸顶灯', network_cabinet: '机柜',
   medals: '奖牌', finish_arch: '终点拱门', track: '跑道', ski_lift: '缆车', treadmill: '跑步机',
   tent: '帐篷', picnic: '野餐垫', greenhouse: '温室', vegetable_bed: '菜畦', mushrooms: '蘑菇',
   rose: '玫瑰', windmill: '风车', palm: '棕榈树', umbrella: '遮阳伞', lounger: '躺椅',

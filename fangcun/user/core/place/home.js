@@ -17,8 +17,8 @@ export function homeRoom(b, ctx, region, R, rand, { report = true, roof = false 
     if (!it) return;
     placed.add(kind);
     const side = kind === 'curtains' || kind === 'window_wall';
-    b.feature(it, kind, () => fn(it), { inside: region.key, roof, angle: side ? 8 : -36,
-      elevation: kind === 'laptop' ? 48 : side ? 33 : undefined });
+    b.feature(it, kind, () => fn(it), { inside: region.key, roof, angle: side ? 18 : kind === 'ceiling_light' ? -18 : -36,
+      elevation: kind === 'laptop' ? 48 : side ? 32 : kind === 'ceiling_light' ? 10 : undefined });
   };
   const { x0, x1, y0, y1, zf, zc } = R;
   b.object(() => {
@@ -35,11 +35,29 @@ export function homeRoom(b, ctx, region, R, rand, { report = true, roof = false 
     b.box(x0 + 0.1, y0 + 1.0, zf + 0.45, x0 + 0.14, y1 - 1.0, zc - 0.35, 'glass_warm');
     for (let k = 0; k <= 4; k++) { const yy = y0 + 1.0 + (k * (y1 - y0 - 2.0)) / 4; b.box(x0 + 0.1, yy - 0.04, zf + 0.45, x0 + 0.18, yy + 0.04, zc - 0.35, 'frame_dark'); }
   }));
-  put('curtains', () => { for (const yy of [y0 + 0.75, y1 - 0.75]) b.object(() => b.at(x0 + 0.3, yy, zf, { rot: 90 }, () => L.curtain(b, 0.6, zc - zf - 0.4))); });
+  put('curtains', () => b.object(() => {
+    const my = (y0 + y1) / 2;
+    if (!items.has('window_wall')) {
+      b.box(x0 + 0.117, my - 0.97, zf + 0.45, x0 + 0.15, my + 0.97, zc - 0.38, 'wood_light');
+      for (const y of [my - 0.9, my + 0.023])
+        b.box(x0 + 0.15, y, zf + 0.524, x0 + 0.164, y + 0.877, zc - 0.45, 'glass');
+    }
+    const half = items.has('window_wall') ? (y1 - y0) / 2 - 0.78 : 0.91;
+    b.cylY(my - half - 0.44, my + half + 0.44, x0 + 0.263, zc - 0.34, 0.027, 'wood_dark');
+    for (const s of [-1, 1]) b.at(x0 + 0.263, my + s * half, zf, { rot: 90 }, () => L.curtain(b, 0.69, zc - zf - 0.34));
+  }));
   put('tall_cabinets', () => b.object(() => b.at((x0 + x1) / 2 - 1.2, y1 - 0.12, zf, { rot: -90 }, () => L.tallCabinets(b, 3.6, zc - zf - 0.1, rand))));
   put('network_cabinet', () => b.object(() => b.at(x1 - 0.6, y1 - 0.6, zf, { rot: -90 }, () => L.networkCabinet(b))));
   put('ceiling_light', () => {
-    b.object(() => b.box(x0 + 0.6, y0 + 0.4, zc - 0.08, x1 - 0.6, y0 + 0.5, zc - 0.03, 'lamp'));
+    // 屋顶收起后也能看清吸顶灯和固定它的木梁。
+    b.object(() => {
+      const x = (x0 + x1) / 2 + 0.26, y = y1 - 1.23;
+      b.box(x - 0.064, y + 0.26, zc - 0.084, x + 0.064, y1 - 0.043, zc - 0.018, 'wood_light');
+      b.cyl(x, y, zc - 0.092, 0.348, 0.084, 'ceramic', { r2: 0.283, sides: 18 });
+      b.cyl(x, y, zc - 0.119, 0.355, 0.035, 'gold', { sides: 18 });
+      b.cyl(x, y, zc - 0.22, 0.299, 0.103, 'lamp', { r2: 0.339, sides: 18 });
+      b.cyl(x, y, zc - 0.256, 0.23, 0.038, 'lamp', { r2: 0.298, sides: 18 });
+    });
     b.light((x0 + x1) / 2, (y0 + y1) / 2, zc - 0.4, '#FFC890', 1.6, 6);
   });
   // 厨房一角：右后，台面上一台咖啡机
