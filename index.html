@@ -10,24 +10,24 @@
   <meta property="og:site_name" content="Protocol Chaos">
   <meta property="og:url" content="https://chaos-xxl.github.io/protocol-chaos/">
   <meta property="og:title" content="OpenWorld (方寸) · Your life in miniature">
-  <meta property="og:description" content="Explore seven tiny 3D worlds built with three.js. See how the stories you tell your AI assistant can grow into a world of your own.">
-  <meta property="og:image" content="https://chaos-xxl.github.io/protocol-chaos/og.jpg">
+  <meta property="og:description" content="Step into eight tiny worlds made with three.js. Switch from clay to ink and follow the red dots to a story behind each object.">
+  <meta property="og:image" content="https://chaos-xxl.github.io/protocol-chaos/og.jpg?v=060">
   <meta property="og:image:width" content="1440">
   <meta property="og:image:height" content="720">
-  <meta property="og:image:alt" content="Seven miniature landscapes, from a diving instructor’s island to a forest ranger’s valley">
+  <meta property="og:image:alt" content="OpenWorld in two styles, a miniature island in clay and a seaside café in ink">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="OpenWorld (方寸) · Your life in miniature">
-  <meta name="twitter:image" content="https://chaos-xxl.github.io/protocol-chaos/og.jpg">
-  <link rel="stylesheet" href="site.css">
+  <meta name="twitter:image" content="https://chaos-xxl.github.io/protocol-chaos/og.jpg?v=060">
+  <link rel="stylesheet" href="site.css?v=060">
   <script>
     const lang = new URLSearchParams(location.search).get('lang');
     if (lang === 'en' || (lang !== 'zh' && !navigator.language.startsWith('zh'))) document.documentElement.lang = 'en';
   </script>
   <noscript>
-    <style>.tools button, .collection, #grow, .viewer-tools, #copy-prompt, #preview { display: none; }</style>
+    <style>.tools button, .collection, #grow, .viewer-tools, #copy-prompt, #preview, .hint { display: none; }</style>
   </noscript>
   <script defer src="ambient.js"></script>
-  <script defer src="site.js"></script>
+  <script defer src="site.js?v=060"></script>
 </head>
 <body id="top">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -59,7 +59,7 @@
       <span data-zh>方寸</span><span data-en>OpenWorld</span><small data-zh>OpenWorld</small>
     </a>
     <nav>
-      <a href="#worlds"><span data-zh>七个世界</span><span data-en>Worlds</span></a>
+      <a href="#worlds"><span data-zh>八个世界</span><span data-en>Worlds</span></a>
       <a href="#make"><span data-zh>生成指南</span><span data-en>Make yours</span></a>
       <a href="#join"><span data-zh>一起共创</span><span data-en>Contribute</span></a>
     </nav>
@@ -90,8 +90,8 @@
             <span data-en>Your life,<br><em>in miniature.</em></span>
           </h1>
           <p class="lead">
-            <span data-zh>方寸把你和 AI 助手聊过的旅行、爱好和心愿，变成一个可以在手里转动的 3D 世界。</span>
-            <span data-en>OpenWorld turns the trips, hobbies and dreams you share with your AI assistant into a 3D world you can turn in your hands.</span>
+            <span data-zh>你和 AI 助手聊过的旅行、爱好和心愿，会在方寸里长成一个 3D 世界。<span class="hint">点开红点，看看每件小事藏在哪里。</span></span>
+            <span data-en>OpenWorld turns the stories you tell your AI assistant into a tiny 3D world. <span class="hint">Tap a red dot to see the story behind it.</span></span>
           </p>
           <div class="actions">
             <a class="button primary" href="#make"><span data-zh>生成我的世界</span><span data-en>Make my world</span><svg aria-hidden="true"><use href="#next"/></svg></a>
@@ -112,9 +112,14 @@
               <span></span>
             </div>
             <div id="turn" role="slider" tabindex="-1" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-describedby="drag-hint"></div>
+            <div id="pins"></div>
             <noscript><a href="media/diver.mp4"><img src="media/diver.jpg" alt="播放海岛预览 · Play island preview"></a></noscript>
           </div>
           <div class="viewer-tools">
+            <div id="looks" role="group" hidden>
+              <button type="button" id="clay" aria-pressed="true"><span data-zh>黏土</span><span data-en>Clay</span></button>
+              <button type="button" id="ink" aria-pressed="false"><span data-zh>手绘</span><span data-en>Ink</span></button>
+            </div>
             <span id="drag-hint">
               <svg aria-hidden="true"><use href="#rotation"/></svg>
               <span data-zh>左右拖动旋转</span><span data-en>Drag to rotate</span>
@@ -124,7 +129,8 @@
             <button id="pause" type="button" hidden>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M8 5v14m8-14v14"/><path class="play" d="M7 4v16l12-8Z"/></svg>
             </button>
-            <a id="open" target="_blank" rel="noopener">
+            <a id="open" hidden>
+              <span data-zh>走近看看</span><span data-en>Explore</span>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
             </a>
           </div>
@@ -133,7 +139,7 @@
       <div class="collection">
         <div class="caption">
           <div class="story" aria-live="polite" aria-atomic="true">
-            <span class="number"><b id="current">01</b> / 07</span>
+            <span class="number"><b id="current">01</b> / 08</span>
             <h2 id="person"></h2>
             <p id="story"></p>
           </div>
@@ -153,16 +159,16 @@
           <h2 id="make-title"><span data-zh>你的世界会长什么样？</span><span data-en>What would yours look like?</span></h2>
           <p data-zh>如果你记录得最多的是潜水，海就会占去大半个世界。和家人住的房子、和朋友开的潜店，也会在岸边找到自己的位置。</p>
           <p data-en>If you spend your days diving, the sea might fill most of your world. Your home and the dive shop you run with a friend might share the shore.</p>
-          <p data-zh>方寸从你自己保管的 Protocol Chaos 事情库里读取一份快照。记录最多的那件事决定地形，另外两件添上细节。助手在你的电脑上生成一个离线网页，你可以随时打开、转动和存图。</p>
-          <p data-en>OpenWorld reads a snapshot of the things you’ve saved in Protocol Chaos. The one with the most entries shapes the land. Two others add details. Your assistant builds an offline page on your computer that you can open, rotate and take pictures of.</p>
+          <p data-zh>方寸从你自己保管的 Protocol Chaos 事情库里读取一份快照。记录最多的那件事决定地形，另外两件添上细节。助手在你的电脑上生成一个离线网页，你可以随时打开、切换画风和存图。</p>
+          <p data-en>OpenWorld reads a snapshot of the things you’ve saved in Protocol Chaos. The one with the most entries shapes the land. Two others add details. Your assistant builds an offline page on your computer where you can switch between clay and ink and save a picture.</p>
         </div>
         <div class="instructions">
           <h3><span data-zh>把这段话发给你的 AI 助手</span><span data-en>Send this to your AI assistant</span></h3>
           <p data-zh>不用学建模。准备好 Codex 或 Claude Code 等能运行命令的助手、macOS 或 Linux 系统，以及 Node.js 20 或更高版本。</p>
           <p data-en>Use an assistant that can run commands, such as Codex or Claude Code, on macOS or Linux with Node.js 20 or later.</p>
           <blockquote id="prompt">
-            <span data-zh>请阅读 https://github.com/chaos-xxl/protocol-chaos/tree/main/integrations/skills/openworld 里的 SKILL.md，按说明用我在 Protocol Chaos 里记录的事情生成方寸小世界。如果还没接入，请先预演，等我确认后再安装。</span>
-            <span data-en>Read SKILL.md at https://github.com/chaos-xxl/protocol-chaos/tree/main/integrations/skills/openworld and use my saved entries in Protocol Chaos to build my OpenWorld. If setup is needed, show me a dry run and wait for my approval before installing.</span>
+            <span data-zh>请先读 https://github.com/chaos-xxl/protocol-chaos/tree/main/integrations/skills/openworld 的 SKILL.md。若还没接入，先预演，等我确认再安装。接入后运行 npx protocol-chaos-fangcun@latest guide，按最新版说明用我的事情生成方寸。用 --explore 单独导出记录，告诉我怎样在本机载入，不要把记录放进分享页。</span>
+            <span data-en>Read SKILL.md at https://github.com/chaos-xxl/protocol-chaos/tree/main/integrations/skills/openworld. If setup is needed, show me a dry run and ask before installing. Then run npx protocol-chaos-fangcun@latest guide and follow the latest instructions to build my world. Use --explore for a separate file of notes and show me how to load it locally. Keep my notes out of the shareable page.</span>
           </blockquote>
           <div class="actions">
             <button class="button primary" id="copy-prompt" type="button">
@@ -175,7 +181,7 @@
               Read the guide<svg aria-hidden="true"><use href="#external"/></svg>
             </a>
           </div>
-          <p class="small"><span data-zh>刚接入时记录少，世界也会很小。等有了新的故事，再跟助手说“看看我的小世界”。</span><span data-en>Your first world may be small if you’ve only saved a few entries. As you add more, ask your assistant to “show me my world” again.</span></p>
+          <p class="small"><span data-zh>个人记录保存在单独的 <code>.local.json</code> 明文文件里。只在自己的设备上载入。分享前，请先看一眼画面里的地标和物件。</span><span data-en>Your notes are in a separate, unencrypted <code>.local.json</code> file. Keep it on your device. Check the landmarks and objects in the scene before sharing.</span></p>
         </div>
       </div>
     </section>
@@ -194,6 +200,9 @@
         </div>
       </div>
       <div class="resources">
+        <a class="row" href="https://www.npmjs.com/package/protocol-chaos-fangcun" target="_blank" rel="noopener">
+          <span data-zh>在 npm 查看方寸 0.6.0</span><span data-en>OpenWorld 0.6.0 on npm</span><svg aria-hidden="true"><use href="#external"/></svg>
+        </a>
         <a class="row" href="https://github.com/chaos-xxl/protocol-chaos/tree/main/fangcun" target="_blank" rel="noopener">
           <span data-zh>从哪里开始贡献代码</span><span data-en>Explore the source</span><svg aria-hidden="true"><use href="#external"/></svg>
         </a>
@@ -206,8 +215,8 @@
 cd protocol-chaos
 npm install --prefix fangcun/viewer
 node fangcun/user/serve.mjs</pre>
-          <p data-zh>打开 <code>http://127.0.0.1:5176/b/?world=diver</code> 就能看海岛。把 <code>diver</code> 换成 <code>ranger</code> 看森林，换成 <code>newmom</code> 探访第八个世界。</p>
-          <p data-en>Open <code>http://127.0.0.1:5176/b/?world=diver</code> for the island. Change <code>diver</code> to <code>ranger</code> for the forest or <code>newmom</code> for a bonus eighth world.</p>
+          <p data-zh>打开 <code>http://127.0.0.1:5176/b/?world=diver</code> 就能看海岛。把 <code>diver</code> 换成 <code>ranger</code> 看森林，换成 <code>newmom</code> 看有宝宝的家。</p>
+          <p data-en>Open <code>http://127.0.0.1:5176/b/?world=diver</code> for the island. Change <code>diver</code> to <code>ranger</code> for the forest or <code>newmom</code> for the family home.</p>
         </details>
         <details>
           <summary class="row"><span data-zh>项目进展与下一步</span><span data-en>Project history and plans</span></summary>
@@ -216,6 +225,8 @@ node fangcun/user/serve.mjs</pre>
             <dt>0.2</dt><dd data-zh>三块地合为一个世界，最大的事决定地形。</dd><dd data-en>One connected landscape shaped by the biggest story.</dd>
             <dt>0.3</dt><dd data-zh>助手能从你记录的事情生成世界。</dd><dd data-en>Assistants can build from your own records.</dd>
             <dt>0.4</dt><dd data-zh>离线网页可以旋转、听环境声、保存分享卡。</dd><dd data-en>An offline page with rotation, ambient sound and share cards.</dd>
+            <dt>0.5</dt><dd data-zh>海底光纹、沿岸浪花和林谷让小世界动起来。</dd><dd data-en>Light on the seabed, waves on the shore and a forest valley.</dd>
+            <dt>0.6</dt><dd data-zh>切换黏土和手绘，沿着红点走近物件，读它背后的故事。</dd><dd data-en>Switch from clay to ink. Follow a red dot into the story behind an object.</dd>
             <dt data-zh>接下来</dt><dt data-en>Next</dt><dd data-zh>增加地形与物件，打磨光影和动画，邀请更多人试用。</dd><dd data-en>More landscapes and objects, finer light and motion, and feedback from people trying it out.</dd>
           </dl>
         </details>
@@ -223,8 +234,10 @@ node fangcun/user/serve.mjs</pre>
     </section>
   </main>
   <footer class="wrap">
-    <span data-zh>七位人物与故事均为虚构。方寸基于 Protocol Chaos，代码采用 Apache-2.0 许可，three.js 采用 MIT 许可。</span>
-    <span data-en>All seven stories and people are fictional. Built on Protocol Chaos (Apache-2.0) with three.js (MIT).</span>
+    <div class="credits">
+      <p><span data-zh>八个样例的人物与故事均为虚构。方寸基于 Protocol Chaos（Apache-2.0），用 three.js（MIT）绘制。</span><span data-en>All eight stories are fictional. Built on Protocol Chaos (Apache-2.0) with three.js (MIT).</span></p>
+      <p><span data-zh>手绘的墨线和纸纹移植自</span><span data-en>Ink and paper rendering adapted from</span> <a href="https://littlecity.io/">Little City</a> · <a href="https://github.com/yaoderek/littlecity.io">Derek Yao <span data-zh>及贡献者</span><span data-en>and contributors</span></a> · <a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/fangcun/user/NOTICE#L49-L75"><span data-zh>MIT 许可</span><span data-en>MIT license</span></a></p>
+    </div>
     <a href="#top"><span data-zh>回到顶部</span><span data-en>Back to top</span><svg aria-hidden="true"><use href="#next"/></svg></a>
   </footer>
 </body>

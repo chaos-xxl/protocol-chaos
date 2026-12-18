@@ -1,7 +1,7 @@
 'use strict';
 
-// Only these seven fictional worlds have entries in the gallery. The note
-// coordinates are percentages of the front-facing 6:5 render.
+// Each stop links to the same object in the full viewer. The handwritten
+// arrow is composed for the front view only. Red dots follow the camera.
 const worlds = [
   {
     key: 'diver', land: '一座小岛', pin: [60.5, 64, ''],
@@ -14,7 +14,7 @@ const worlds = [
     en: ['Forest', 'A Li’s forest', 'Nine years on one trail. He wants to put the sounds of the forest into a book for children.', 'The lookout'],
   },
   {
-    key: 'skier', land: '一座雪山', pin: [41, 29, 'upper left'],
+    key: 'skier', land: '一座雪山', pin: [36, 22, 'upper left'],
     zh: ['雪山', '隋峰的雪山', '他在北京写代码。雪季一到，周五下班就坐高铁去崇礼教单板。', '周末的雪道'],
     en: ['Mountain', 'Sui Feng’s mountain', 'He writes code in Beijing. On winter weekends he takes the train to Chongli to teach snowboarding.', 'Weekend runs'],
   },
@@ -38,7 +38,71 @@ const worlds = [
     zh: ['画室', '莫芷晴的画室', '她在广州的出租屋里画插画。每周六，家里的两只猫都会出现在她的连载漫画里。', '在家画画'],
     en: ['Studio', 'Mo Zhiqing’s studio', 'She draws in her Guangzhou flat. Every Saturday her two cats make an appearance in her comic.', 'Home studio'],
   },
+  {
+    key: 'newmom', land: '一个小家', pin: [20, 38, 'upper high'],
+    zh: ['小家', '罗佳宁的小家', '女儿汤圆快满一岁了。罗佳宁想在她生日那周，一家人赶早去看大熊猫。', '第一次看熊猫'],
+    en: ['Home', 'Luo Jianing’s home', 'For her daughter’s first birthday, Jianing wants to take the whole family to see the pandas bright and early.', 'A birthday trip'],
+  },
 ];
+
+const stops = {
+  diver: [
+    ['boat', '她想买下的潜水船', 'The boat she wants to buy'],
+    ['cottage', '后海村的小屋', 'Home in Houhai'],
+    ['dive_gear', '潜店的气瓶', 'Tanks at the dive shop'],
+    ['landmark.2', '巴厘岛的凌晨四点', 'Bali at four in the morning'],
+    ['camera', '夜潜时的相机', 'A camera for night dives'],
+  ],
+  ranger: [
+    ['landmark', '雾铃望台的北窗', 'The lookout’s north window'],
+    ['cottage', '邮站后的小院', 'Behind the post office'],
+    ['tent', '旧营地的一夜', 'A night at the old campsite'],
+    ['vegetable_bed', '留种的两畦豆子', 'Two rows of beans'],
+    ['mushrooms', '一棵倒木的相册', 'An album of one fallen tree'],
+  ],
+  skier: [
+    ['ski_lift', '周末去崇礼', 'Weekends in Chongli'],
+    ['landmark.2', '雪季和朋友合租的家', 'A flat for the winter'],
+    ['cottage', '家里的装修', 'Renovating back home'],
+    ['landmark', '哈尔滨的老房子', 'The old flat in Harbin'],
+    ['camera', '拍下每一次转弯', 'Filming each turn'],
+  ],
+  cafe: [
+    ['shop', '为什么九点才开门？', 'Why open at nine?'],
+    ['surfboard', '下一块冲浪板', 'His next surfboard'],
+    ['cottage', '和麦芽住在店楼上', 'Life with Malt above the café'],
+    ['landmark.2', '去上海开第二家店？', 'A second café in Shanghai?'],
+    ['landmark', '巴厘岛的日落', 'Sunset in Bali'],
+  ],
+  gardener: [
+    ['greenhouse', '温室里的多肉', 'The greenhouse succulents'],
+    ['cat', '来刨菜地的猫', 'The cat in the garden'],
+    ['rose', '二十根月季枝条', 'Twenty rose cuttings'],
+    ['landmark.2', '来年春天去看樱花', 'Cherry blossoms next spring'],
+    ['vegetable_bed', '每天一把青菜', 'A handful of greens'],
+  ],
+  runner: [
+    ['track', '周二的间歇跑', 'Tuesday intervals'],
+    ['medals', '三小时二十四分', 'A 3:24 finish'],
+    ['landmark', '六点在雷峰塔下集合', 'Meet at the pagoda at six'],
+    ['shop', '急诊药房的夜班', 'Night shifts at the pharmacy'],
+    ['landmark.2', '明年去东京跑马', 'Tokyo next March'],
+  ],
+  illustrator: [
+    ['flat', '把客厅变成画室', 'A living room turned studio'],
+    ['studio', '每周六连载十二页', 'Twelve pages on Saturdays'],
+    ['landmark', '阳台外的广州塔', 'Canton Tower from the balcony'],
+    ['landmark.2', '想去东京逛同人展', 'A comics fair in Tokyo'],
+    ['studio.3', '第一次自己出摊', 'Her first booth'],
+  ],
+  newmom: [
+    ['landmark', '周岁那周看熊猫', 'Pandas for her birthday'],
+    ['house', '汤圆九个月了', 'Nine months with Tangyuan'],
+    ['stroller', '一只手能收起的推车', 'A lighter pushchair'],
+    ['landmark.2', '新家对面的公园', 'The park by their new home'],
+    ['toys', '客厅成了游乐场', 'A living room full of toys'],
+  ],
+};
 
 const byId = id => document.getElementById(id);
 const gallery = byId('gallery');
@@ -52,6 +116,10 @@ const grow = byId('grow');
 const reset = byId('reset');
 const pause = byId('pause');
 const openWorld = byId('open');
+const pins = byId('pins'), looks = byId('looks');
+const ink = byId('ink'), clay = byId('clay');
+let paper = new URLSearchParams(location.search).get('style') === 'paper';
+let drawnAngle = null;
 const sound = byId('sound');
 const copy = byId('copy-prompt');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -86,8 +154,69 @@ function updateLink() {
   const url = new URL(location.href);
   url.searchParams.set('world', worlds[current].key);
   url.searchParams.set('lang', language);
+  if (paper) url.searchParams.set('style', 'paper');
+  else url.searchParams.delete('style');
   history.replaceState(null, '', url);
 }
+
+function address(visit) {
+  const key = worlds[current].key;
+  const base = 'worlds/' + key + '.html?world=' + key + '&lang=' + language + (paper ? '&style=paper' : '');
+  if (visit) return base + '&visit=' + visit;
+  return base + (angle ? '&az=' + Math.round(angle) % 360 : '');
+}
+
+function showStyle() {
+  clay.setAttribute('aria-pressed', !paper);
+  ink.setAttribute('aria-pressed', paper);
+  document.documentElement.classList.toggle('paper', paper && !viewer.classList.contains('fallback'));
+  openWorld.href = address();
+}
+function switchStyle(on) {
+  if (!renderer || on === paper) return;
+  renderer.setPaper(on);
+  paper = on;
+  showStyle();
+  updateLink();
+  for (const a of pins.children) a.href = address(a.dataset.key);
+}
+ink.onclick = () => switchStyle(true);
+clay.onclick = () => switchStyle(false);
+
+function createPins() {
+  pins.replaceChildren();
+  for (const [key, zh, en] of stops[worlds[current].key]) {
+    const a = document.createElement('a');
+    a.href = address(key);
+    a.dataset.key = key;
+    const hint = document.createElement('span');
+    hint.textContent = tr(zh, en);
+    a.append(hint);
+    pins.append(a);
+  }
+  positionPins();
+}
+
+// Ask the scene for visible surfaces after the camera moves. While it is
+// still, water and birds keep moving without any DOM or picking work.
+function positionPins() {
+  pins.hidden = !renderer || growing;
+  if (pins.hidden) return;
+  drawnAngle = angle;
+  const w = stage.clientWidth, h = stage.clientHeight;
+  const visible = [];
+  for (const a of pins.children) {
+    const p = renderer.pin(a.dataset.key);
+    a.hidden = !p || visible.length >= (w < 470 ? 3 : 4)
+      || visible.some(q => Math.hypot((q.x - p.x) * w, (q.y - p.y) * h) < 50);
+    if (a.hidden) continue;
+    visible.push(p);
+    a.style.left = 100 * p.x + '%';
+    a.style.top = 100 * p.y + '%';
+    a.style.setProperty('--shift', Math.max(0, 102 - p.x*w) - Math.max(0, 102 - (1-p.x)*w) + 'px');
+  }
+}
+new ResizeObserver(positionPins).observe(stage);
 
 function playLabel() {
   pause.classList.toggle('paused', paused);
@@ -114,7 +243,11 @@ function translate() {
     button.setAttribute('aria-label', item[language][1]);
   });
   label(turn, name + tr('，用左右方向键旋转，按 Home 回正', '. Use arrow keys to rotate and Home to reset.'));
-  label(openWorld, tr('在新窗口打开独立场景', 'Open the full scene in a new tab'));
+  label(openWorld, tr('走近看看，点选物件读故事', 'Explore the full scene and read its stories'));
+  looks.setAttribute('aria-label', tr('切换画风', 'Art style'));
+  ink.title = tr('手绘 · 墨线与纸纹来自 Little City', 'Ink · Lines and paper grain from Little City');
+  showStyle();
+  if (renderer) createPins();
   label(byId('prev'), tr('上一个世界', 'Previous world'));
   label(byId('next-world'), tr('下一个世界', 'Next world'));
   label(sound, tr('环境声 · 风、海浪和鸟鸣', 'Ambient sound · wind, waves and birds'));
@@ -139,9 +272,11 @@ function tick(now) {
   last = now;
   time += dt;
   renderer.step(time, angle, dt);
+  if (!growing && drawnAngle !== angle) positionPins();
   if (growing && time >= frontTime) {
     growing = false;
     updateView();
+    positionPins();
     if (motion.matches) paused = true;
     syncPlayback();
     return;
@@ -170,20 +305,27 @@ function rotate(degrees) {
   if (!renderer) return;
   angle = (degrees % 360 + 360) % 360;
   updateView();
-  if (!frameId) renderer.view(angle);
+  openWorld.href = address();
+  if (!frameId) {
+    renderer.view(angle);
+    positionPins();
+  }
 }
 
 function showVideo() {
   clearTimeout(loadTimer);
   renderer = null;
+  growing = false;
+  looks.hidden = pins.hidden = true;
   scene.replaceChildren();
   viewer.className = 'viewer fallback';
+  document.documentElement.classList.add('video-only');
   stage.setAttribute('aria-busy', 'false');
   turn.tabIndex = -1;
   grow.hidden = true;
   pause.hidden = false;
   openWorld.hidden = true;
-  preview.src = 'media/' + worlds[current].key + '.mp4';
+  preview.src = 'media/' + worlds[current].key + '.mp4?v=060';
   translate();
   updateView();
   syncPlayback();
@@ -197,14 +339,15 @@ function loadScene(world) {
   pointer = null;
   growing = false;
   viewer.className = 'viewer';
+  document.documentElement.classList.remove('video-only');
   stage.setAttribute('aria-busy', 'true');
   turn.tabIndex = -1;
   grow.hidden = false;
   grow.disabled = true;
   pause.hidden = true;
-  openWorld.hidden = false;
-  openWorld.href = 'worlds/' + world.key + '.html?world=' + world.key;
-  preview.poster = 'media/' + world.key + '.jpg';
+  looks.hidden = openWorld.hidden = pins.hidden = true;
+  pins.replaceChildren();
+  preview.poster = 'media/' + world.key + '.jpg?v=060';
   if (preview.hasAttribute('src')) {
     preview.removeAttribute('src');
     preview.load();
@@ -217,17 +360,19 @@ function loadScene(world) {
   const frame = document.createElement('iframe');
   frame.tabIndex = -1;
   frame.title = 'OpenWorld · ' + world.key;
-  frame.src = openWorld.href + '&ui=0&lite=1&grow=1&still=1&t=' + frontTime;
+  frame.src = address() + '&ui=0&lite=1&grow=1&still=1&t=' + frontTime;
   // The scene imports its props asynchronously, so load can precede __fcB.
   function ready() {
     if (!frame.isConnected) return;
     if (!frame.contentDocument) return showVideo();
+    if (frame.contentWindow.sampleUnavailable) return showVideo();
     const api = frame.contentWindow.__fcB;
     if (!api?.ready) {
       setTimeout(ready, 60);
       return;
     }
     clearTimeout(loadTimer);
+    if (!api.pin || !api.setPaper) return showVideo();
     renderer = api;
     frame.contentDocument.querySelector('canvas').addEventListener('webglcontextlost', () => {
       if (frame.isConnected) showVideo();
@@ -237,7 +382,8 @@ function loadScene(world) {
     byId('status').textContent = '';
     turn.tabIndex = 0;
     grow.disabled = false;
-    pause.hidden = false;
+    looks.hidden = openWorld.hidden = pause.hidden = false;
+    createPins();
     syncPlayback();
   }
   frame.onload = () => {
@@ -284,7 +430,7 @@ worlds.forEach((world, index) => {
   img.alt = '';
   img.decoding = 'async';
   img.fetchPriority = 'low';
-  img.src = 'media/' + world.key + '.jpg';
+  img.src = 'media/' + world.key + '.jpg?v=060';
   button.append(img, document.createElement('span'));
   button.onclick = () => select(index);
   gallery.append(button);
@@ -323,6 +469,7 @@ grow.onclick = () => {
   growing = true;
   paused = false;
   time = .45;
+  positionPins();
   updateView();
   syncPlayback();
 };

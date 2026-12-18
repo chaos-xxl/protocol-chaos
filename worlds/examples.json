@@ -1,0 +1,2144 @@
+{
+  "cafe": {
+    "world": {
+      "version": 1,
+      "seed": 34810980,
+      "layout": "place",
+      "regions": [
+        {
+          "key": "r0",
+          "tone": "street",
+          "count": 57,
+          "parts": [
+            {
+              "key": "r0p0",
+              "count": 9,
+              "items": [
+                {
+                  "key": "r0p0i0",
+                  "kind": "espresso_machine"
+                }
+              ]
+            },
+            {
+              "key": "r0p1",
+              "count": 8,
+              "items": [
+                {
+                  "key": "r0p1i0",
+                  "kind": "landmark",
+                  "name": "oriental_pearl_tower"
+                }
+              ]
+            },
+            {
+              "key": "r0p2",
+              "count": 7,
+              "items": [
+                {
+                  "key": "r0p2i0",
+                  "kind": "laptop"
+                }
+              ]
+            },
+            {
+              "key": "r0p3",
+              "count": 6,
+              "items": []
+            }
+          ]
+        },
+        {
+          "key": "r1",
+          "tone": "room",
+          "count": 29,
+          "parts": [
+            {
+              "key": "r1p0",
+              "count": 7,
+              "items": []
+            },
+            {
+              "key": "r1p1",
+              "count": 6,
+              "items": []
+            },
+            {
+              "key": "r1p2",
+              "count": 5,
+              "items": [
+                {
+                  "key": "r1p2i0",
+                  "kind": "camera"
+                }
+              ]
+            },
+            {
+              "key": "r1p3",
+              "count": 4,
+              "items": []
+            },
+            {
+              "key": "r1p4",
+              "count": 4,
+              "items": [
+                {
+                  "key": "r1p4i0",
+                  "kind": "cat",
+                  "coat": "ginger"
+                },
+                {
+                  "key": "r1p4i1",
+                  "kind": "curtains"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "r2",
+          "tone": "beach",
+          "count": 16,
+          "parts": [
+            {
+              "key": "r2p0",
+              "count": 5,
+              "items": [
+                {
+                  "key": "r2p0i0",
+                  "kind": "landmark",
+                  "name": "tanah_lot"
+                }
+              ]
+            },
+            {
+              "key": "r2p1",
+              "count": 3,
+              "items": [
+                {
+                  "key": "r2p1i0",
+                  "kind": "surfboard",
+                  "rack": true
+                }
+              ]
+            },
+            {
+              "key": "r2p2",
+              "count": 3,
+              "items": [
+                {
+                  "key": "r2p2i0",
+                  "kind": "surfboard"
+                },
+                {
+                  "key": "r2p2i1",
+                  "kind": "camera"
+                },
+                {
+                  "key": "r2p2i2",
+                  "kind": "tripod"
+                },
+                {
+                  "key": "r2p2i3",
+                  "kind": "bike",
+                  "rack": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "ground": {
+        "count": 10
+      }
+    },
+    "example": "cafe",
+    "items": {
+      "oriental_pearl_tower": "// 东方明珠。三根支腿之间留空，两颗主球用不同宽度的观景带。\nexport const meta = { name: 'oriental_pearl_tower', footprint: [3.4, 2.6], height: 5.0 };\n\nexport default function build(b) {\n  b.cyl(0, 0, 0, 1.03, 0.12, 'stp_steps', { sides: 16 });\n  b.at(0, -1.04, 0, () => b.stairs(0.83, 0.48, 0.12, 'stone_trim', { levels: 2 }));\n  b.at(0, 0, 0.12, () => b.dome(1.26, 1.26, 0.4, 'glass', { levels: 3, trim: 'metal_light' }));\n  for (const angle of [15, 135, 255]) b.at(0, 0, 0, angle, () => {\n    b.cyl(1.04, 0, 0, 0.24, 0.18, 'bridge_stone', { sides: 8 });\n    b.extrude([[0.9, 0.18], [1.18, 0.18], [0.33, 1.23], [0.13, 1.23]], 'y', -0.11, 0.11, 'metal_light');\n    b.cyl(0.15, 0, 0.22, 0.066, 3.1, 'frame_white', { sides: 6 });\n  });\n  for (const [z, r, band] of [[1.35, 0.61, 0.08], [3.31, 0.48, 0.15], [4.23, 0.18, 0.06]]) {\n    b.sphere(0, 0, z, r, 'flower_pink', { segs: 16, rings: 8 });\n    b.cyl(0, 0, z - band / 2, r * 1.04, band, 'glass');\n    b.cyl(0, 0, z - band / 2 - 0.05, r * 1.055, 0.05, 'metal_light');\n  }\n  for (let i = 0; i < 3; i++) b.sphere(0, 0, 2.05 + i * 0.32, 0.225, 'coral', { sz: 0.68, segs: 10, rings: 6 });\n  b.cyl(0, 0, 3.72, 0.12, 0.56, 'metal_light', { sides: 8 });\n  b.cyl(0, 0, 4.35, 0.07, 0.65, 'frame_white', { sides: 6, r2: 0.025 });\n  b.cyl(0, 0, 4.57, 0.067, 0.13, 'column_red', { sides: 6 });\n}\n",
+      "tanah_lot": "// 海神庙。礁石下留一道穿洞，两座茅顶塔从林冠间冒出来。\nexport const meta = { name: 'tanah_lot', footprint: [3.4, 2.6], height: 4.0 };\n\nexport default function build(b, { rand }) {\n  b.at(0, 0, 0, () => b.arch(2.42, 1.42, 0.74, 'mrock_cut', { opening: 0.36, trim: 'rock' }));\n  for (const [r, z, h, mat] of [[1.64, 0.67, 0.3, 'cliff'], [1.52, 0.97, 0.23, 'rock'], [1.43, 1.2, 0.11, 'moss']]) {\n    const rim = Array.from({ length: 14 }, (_, i) => {\n      const a = i * Math.PI / 7, k = r * (1 - rand() * 0.1);\n      return [k * Math.cos(a), k * 0.73 * Math.sin(a)];\n    });\n    b.extrude(rim, 'z', z, z + h, mat);\n  }\n  for (const [x, y, r] of [[-1.1, -0.62, 0.45], [0.92, -0.84, 0.36], [1.29, 0.42, 0.31], [0.5, 0.79, 0.26]]) {\n    b.sphere(x, y, r * 0.8, r, 'rock_garden', { sz: 0.8, segs: 7, rings: 4 });\n  }\n\n  const shrine = (levels, size) => {\n    b.tower(0.95, 0.9, 0.65, 'brick', { levels: 1, bays: 1, glass: 'wood_dark' });\n    // 每重黑檐下面露一截浅木色的梁。\n    for (let i = 0; i < levels; i++) {\n      const w = size - i * 0.176;\n      b.at(0, 0, 0.65 + i * 0.36, () => {\n        b.hipRoof(w, w, i === levels - 1 ? 0.39 : 0.25, 'black', { trim: 'roof_grey' });\n        if (i < levels - 1) b.box(-w * 0.28, -w * 0.28, 0.17, w * 0.28, w * 0.28, 0.36, 'wood_light');\n      });\n    }\n    b.cyl(0, 0, 0.62 + levels * 0.36, 0.09, 0.27, 'gold', { sides: 6, r2: 0.015 });\n  };\n  b.at(-0.36, 0.07, 1.31, () => shrine(5, 1.48));\n  b.at(0.78, 0.32, 1.31, { scale: 0.83 }, () => shrine(3, 1.13));\n  b.at(-0.36, -0.69, 1.31, () => b.stairs(0.58, 0.5, 0.28, 'stp_steps', { levels: 3 }));\n  for (const [x, y, r, h] of [[-1.15, 0.18, 0.38, 0.7], [0.03, 0.78, 0.36, 0.5], [-0.92, -0.55, 0.26, 0.2],\n    [0.25, -0.73, 0.25, 0.18], [0.84, -0.46, 0.32, 0.26], [1.29, 0, 0.2, 0.12]]) {\n    b.cyl(x, y, 1.26, 0.06, h, 'trunk', { sides: 5 });\n    b.sphere(x, y, 1.31 + h, r, 'leaf_dark', { segs: 8, rings: 5 });\n    b.sphere(x + 0.12, y - 0.05, 1.4 + h, r * 0.78, 'leaf', { segs: 7, rings: 4 });\n  }\n}\n"
+    },
+    "stories": {
+      "r0p0i0": {
+        "records": [
+          {
+            "title": "意式咖啡机 2026 年度保养（12 月 21 日店休那天）",
+            "summary": "约了师傅上门，报价 900"
+          }
+        ]
+      },
+      "r0p0": {
+        "label": "沙坡尾的咖啡馆",
+        "records": [
+          {
+            "title": "2026 年冬天起改成 9 点开门（早上多冲半小时浪）",
+            "summary": "11 月起改的，早上少了十几杯，觉得值"
+          },
+          {
+            "title": "店里每天的出品、菜单和设备",
+            "summary": "冬季菜单 12 月 1 日上了，磨豆机刀盘还在等货"
+          }
+        ]
+      },
+      "r0p1i0": {
+        "label": "东方明珠",
+        "records": [
+          {
+            "title": "2026 年 12 月在上海看第二家店的铺面（陪阿禾终面那趟）",
+            "summary": "约了中介 19 号看三个铺面，还没跟阿禾说"
+          }
+        ]
+      },
+      "r0p1": {
+        "records": [
+          {
+            "title": "第二家店还是做烘豆批发（2027 年上半年定）",
+            "summary": "三条路的账都算过一遍，还没定；阿禾的上海 offer 让上海也成了选项"
+          }
+        ]
+      },
+      "r0p2": {
+        "records": [
+          {
+            "title": "店里的选豆和烘焙（每周二、五下午烘）",
+            "summary": "冬季在用三支单品加一支意式拼配"
+          }
+        ]
+      },
+      "r1p2i0": {
+        "records": [
+          {
+            "title": "求婚那天请老蔡偷偷拍",
+            "summary": "老蔡答应了，地点还没定"
+          }
+        ]
+      },
+      "r1p4i0": {
+        "label": "橘猫麦芽",
+        "records": [
+          {
+            "title": "麦芽换处方粮、多喝水（买了猫用饮水机）",
+            "summary": "饮水机的水不爱喝，还是蹲水龙头"
+          },
+          {
+            "title": "橘猫麦芽的尿结晶（2026 年 10 月急诊过一次）",
+            "summary": "处方粮吃了一个半月，12 月 20 日复查"
+          }
+        ]
+      },
+      "r1p4i1": {
+        "records": [
+          {
+            "title": "卧室装遮光窗帘（阿禾要睡到九点）",
+            "summary": "11 月装好，早上六点开灯换衣服也不吵她"
+          }
+        ]
+      },
+      "r1": {
+        "records": [
+          {
+            "title": "家里（和阿禾、橘猫麦芽住在店楼上）",
+            "summary": "阿禾 12 月 18 日上海终面，家里的事都在等这个结果"
+          },
+          {
+            "title": "钱：开店的贷款和手上的存款",
+            "summary": "手上能动的只有 6 万，戒指、烘豆机、提前还贷都盯着这笔"
+          },
+          {
+            "title": "漳州的爸妈（爸 61 岁还守着五金店）",
+            "summary": "每月店休那个周一回去一趟，11 月没回成"
+          }
+        ]
+      },
+      "r2p0i0": {
+        "label": "海神庙",
+        "records": [
+          {
+            "title": "去巴厘岛海神庙看一次日落（冲浪营第 6 天）",
+            "summary": "教练说那天下午可以带过去"
+          }
+        ]
+      },
+      "r2p1i0": {
+        "records": [
+          {
+            "title": "换板：9 尺 2 的长板换一块 7 尺 6 的中长板",
+            "summary": "看中两块二手的，3,800 和 4,500，周日去试"
+          }
+        ]
+      },
+      "r2p2i1": {
+        "records": [
+          {
+            "title": "请老蔡拍一条冲浪的片子（给店里账号用）",
+            "summary": "老蔡 1 月前有空，要等一个好浪的早上"
+          }
+        ]
+      },
+      "r2p2i3": {
+        "records": [
+          {
+            "title": "自行车侧挂的冲浪板架",
+            "summary": "装好了，沿环岛路骑十分钟到黄厝"
+          }
+        ]
+      }
+    }
+  },
+  "diver": {
+    "world": {
+      "version": 1,
+      "seed": 2783812517,
+      "layout": "place",
+      "regions": [
+        {
+          "key": "r0",
+          "tone": "beach",
+          "count": 57,
+          "parts": [
+            {
+              "key": "r0p0",
+              "count": 10,
+              "items": [
+                {
+                  "key": "r0p0i0",
+                  "kind": "landmark",
+                  "name": "lempuyang_gate"
+                },
+                {
+                  "key": "r0p0i1",
+                  "kind": "landmark",
+                  "name": "chocolate_hills"
+                }
+              ]
+            },
+            {
+              "key": "r0p1",
+              "count": 9,
+              "items": []
+            },
+            {
+              "key": "r0p2",
+              "count": 7,
+              "items": [
+                {
+                  "key": "r0p2i0",
+                  "kind": "camera"
+                },
+                {
+                  "key": "r0p2i1",
+                  "kind": "laptop"
+                }
+              ]
+            },
+            {
+              "key": "r0p3",
+              "count": 6,
+              "items": [
+                {
+                  "key": "r0p3i0",
+                  "kind": "dive_gear"
+                }
+              ]
+            },
+            {
+              "key": "r0p4",
+              "count": 5,
+              "items": [
+                {
+                  "key": "r0p4i0",
+                  "kind": "surfboard"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "r1",
+          "tone": "room",
+          "count": 26,
+          "parts": [
+            {
+              "key": "r1p0",
+              "count": 7,
+              "items": []
+            },
+            {
+              "key": "r1p1",
+              "count": 5,
+              "items": [
+                {
+                  "key": "r1p1i0",
+                  "kind": "ceiling_light"
+                },
+                {
+                  "key": "r1p1i1",
+                  "kind": "palm"
+                }
+              ]
+            },
+            {
+              "key": "r1p2",
+              "count": 5,
+              "items": [
+                {
+                  "key": "r1p2i0",
+                  "kind": "window_wall"
+                }
+              ]
+            },
+            {
+              "key": "r1p3",
+              "count": 5,
+              "items": [
+                {
+                  "key": "r1p3i0",
+                  "kind": "dog",
+                  "coat": "black"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "r2",
+          "tone": "street",
+          "count": 22,
+          "parts": [
+            {
+              "key": "r2p0",
+              "count": 6,
+              "items": [
+                {
+                  "key": "r2p0i0",
+                  "kind": "boat"
+                }
+              ]
+            },
+            {
+              "key": "r2p1",
+              "count": 5,
+              "items": []
+            },
+            {
+              "key": "r2p2",
+              "count": 5,
+              "items": [
+                {
+                  "key": "r2p2i0",
+                  "kind": "dive_gear"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "ground": {
+        "count": 9
+      }
+    },
+    "example": "diver",
+    "items": {
+      "lempuyang_gate": "// 兰普扬山门。外缘层层退台，内侧两道垂直的切口把天光留在正中。\nexport const meta = { name: 'lempuyang_gate', footprint: [3.4, 2.6], height: 5.0 };\n\nexport default function build(b) {\n  b.box(-1.69, -0.5, 0, 1.69, 1.22, 0.5, 'stone_wall');\n  b.box(-1.7, -0.52, 0.5, 1.7, 1.24, 0.62, 'stp_steps');\n  b.at(0, -0.91, 0, () => b.stairs(1.29, 0.78, 0.62, 'rock_garden', { levels: 5, trim: 'bridge_stone' }));\n  for (const side of [-1, 1]) {\n    const x = side * 0.77;\n    b.extrude([[-1.29, 0], [-0.5, 0], [-0.5, 0.98], [-1.03, 0.55], [-1.29, 0.79]], 'x', x - 0.12, x + 0.12, 'mrock');\n    b.sphere(x, -1.12, 0.7, 0.145, 'stone_trim', { segs: 7, rings: 4 });\n    b.at(side * 1.04, 0.18, 0.62, () => {\n      b.tower(1.18, 0.91, 1.63, 'bridge_stone', { levels: 1, glass: null, trim: 'rock_garden' });\n      // 门塔两面各嵌一块菱形石饰。\n      for (const s of [-1, 1]) {\n        const y = s * 0.44;\n        b.box(-0.33, y - 0.06, 0.35, 0.33, y + 0.06, 1.28, 'mrock');\n        b.extrude([[0, 0.44], [0.27, 0.82], [0, 1.2], [-0.27, 0.82]], 'y', y - 0.08, y + 0.08, 'stone_trim');\n      }\n    });\n    // 整座山门只在外侧收窄。每一层的角饰沿着退台上扬。\n    for (let i = 0; i < 6; i++) {\n      const z = 2.25 + 0.39 * i, inner = side * 0.46, outer = side * (1.55 - 0.155 * i), d = 0.46 - 0.045 * i;\n      b.box(inner, 0.18 - d, z, outer, 0.18 + d, z + 0.11, 'mrock');\n      b.box(inner, 0.24 - d, z + 0.11, outer - 0.14 * side, 0.12 + d, z + 0.39, 'bridge_stone');\n      b.extrude([[outer - side * 0.26, z + 0.1], [outer, z + 0.07], [outer + side * 0.1, z + 0.42]],\n        'y', 0.19 - d, 0.17 + d, 'rock_garden');\n    }\n    b.extrude([[side * 0.46, 4.59], [side * 0.73, 4.59], [side * 0.46, 5]], 'y', 0.01, 0.35, 'stone_trim');\n  }\n}\n",
+      "chocolate_hills": "// 巧克力山。错开一片圆丘，从椰树中间沿长阶走到主峰的观景亭。\nexport const meta = { name: 'chocolate_hills', footprint: [3.4, 2.6], height: 2.6 };\n\nexport default function build(b, { rand }) {\n  b.box(-1.68, -1.28, 0, 1.68, 1.28, 0.07, 'meadow');\n  // 一道土路在草地上拐弯，和台阶下端对齐。\n  b.extrude([[-0.58, -1.27], [-0.26, -1.27], [-0.62, -0.6], [-0.92, -0.6]], 'z', 0.07, 0.085, 'path');\n  b.at(-0.76, 0.44, 0.07, () => {\n    b.cyl(0, 0, 0, 0.83, 1.06, 'wood_dark', { r2: 0.63 });\n    b.cyl(0, 0, 1.06, 0.63, 0.65, 'wood_dark', { r2: 0.36 });\n    b.at(0, -0.78, 0, () => b.stairs(0.33, 0.74, 1.71, 'stp_steps', { levels: 11, trim: 'stone_trim' }));\n    b.at(0, 0, 1.71, () => b.balcony(0.82, 0.79, 0.31, 'stone', { levels: 1, posts: 4, rail: 'white' }));\n    b.at(0, 0.07, 1.76, () => b.colonnade(0.52, 0.45, 0.43, 'white', { columns: 2, rows: 2, sides: 4 }));\n    b.at(0, 0.07, 2.19, () => b.hipRoof(0.8, 0.72, 0.34, 'roof_red'));\n  });\n  for (const [x, y, w, h] of [[0.51, 0.86, 0.82, 1.18], [1.33, 0.92, 0.66, 0.85], [0.38, 0.03, 0.67, 0.78],\n    [1.19, 0.01, 0.92, 1.23], [0.18, -0.86, 0.69, 0.73], [1.16, -0.89, 0.72, 0.78], [-1.31, -0.83, 0.67, 0.63]]) {\n    b.at(x, y, 0.07, () => b.dome(w, w, h, rand() < 0.25 ? 'soil_bed' : 'wood_dark', { levels: 4, sides: 12, trim: 'moss' }));\n  }\n  for (const [x, y, h] of [[-0.2, -0.41, 0.89], [0.79, -0.5, 1.03]]) {\n    b.cyl(x, y, 0.07, 0.045, h, 'trunk', { sides: 5 });\n    for (let i = 0; i < 5; i++) b.at(x, y, 0.07 + h, 72 * i, () =>\n      b.extrude([[0, 0], [0.16, 0.11], [0.32, -0.07], [0.14, 0.02], [0, -0.07]], 'y', -0.07, 0.07, 'palm'));\n  }\n}\n"
+    },
+    "stories": {
+      "r0p0i0": {
+        "label": "兰普扬寺的天堂之门",
+        "records": [
+          {
+            "title": "巴厘岛团回程前一天不下水，凌晨去兰普扬寺的天堂之门",
+            "summary": "四点出发，排了两个小时队，团员说是这趟拍得最好的一张"
+          }
+        ]
+      },
+      "r0p0i1": {
+        "label": "巧克力山",
+        "records": [
+          {
+            "title": "薄荷岛团回程前一天不下水，带团员去看巧克力山",
+            "summary": "飞机前 24 小时不能潜水，正好空出这一天"
+          }
+        ]
+      },
+      "r0p2i0": {
+        "records": [
+          {
+            "title": "2026 年 8 月花 2.6 万买的水下相机和防水壳",
+            "summary": "用了四个月，夜潜的补光还没摸透"
+          }
+        ]
+      },
+      "r0p3i0": {
+        "label": "自己的潜水装备",
+        "records": [
+          {
+            "title": "自己那套潜水装备（调节器、电脑表、湿衣）",
+            "summary": "湿衣穿了三年，膝盖磨薄了"
+          }
+        ]
+      },
+      "r1p1i0": {
+        "records": [
+          {
+            "title": "换掉进过水的吸顶灯（2026 年 8 月漏雨跳过一次闸）",
+            "summary": "换了一盏防水的，自己出的钱"
+          }
+        ]
+      },
+      "r1p2i0": {
+        "records": [
+          {
+            "title": "2026 年 11 月看的海棠区两房（客厅一整面落地窗）",
+            "summary": "离后海 15 分钟，到符明的码头要一个钟头"
+          }
+        ]
+      },
+      "r1p3i0": {
+        "label": "小黑狗海带",
+        "records": [
+          {
+            "title": "黑色土狗海带（2024 年台风后在沙滩上捡的）",
+            "summary": "每天早上五点五十带它去沙滩走一圈"
+          }
+        ]
+      },
+      "r1": {
+        "records": [
+          {
+            "title": "家里：后海村的小屋、海带、和符明买房、湖南的爸妈",
+            "summary": "房东说 2027 年 3 月涨租，符明家等着他们先领证"
+          },
+          {
+            "title": "钱：定投、应急金、黄金和保险",
+            "summary": "2026 年到手大概 16 万，比 2025 年少了 6 万"
+          }
+        ]
+      },
+      "r2p0i0": {
+        "label": "潜水船",
+        "records": [
+          {
+            "title": "租来的那条潜水船（船租每月 1.2 万，淡季也照付）",
+            "summary": "1 月年检，2 月船东险到期"
+          }
+        ]
+      },
+      "r2p0": {
+        "records": [
+          {
+            "title": "租来的那条潜水船（船租每月 1.2 万，淡季也照付）",
+            "summary": "1 月年检，2 月船东险到期"
+          }
+        ]
+      },
+      "r2p1": {
+        "records": [
+          {
+            "title": "和老韩的账和利润分成",
+            "summary": "账上 1.3 万对不上，分成的事还没开口"
+          }
+        ]
+      },
+      "r2p2i0": {
+        "label": "潜店的气瓶",
+        "records": [
+          {
+            "title": "店里的设备：气瓶、空压机和租赁装备",
+            "summary": "一批气瓶要送检，换租赁装备老韩还没松口"
+          }
+        ]
+      }
+    }
+  },
+  "ranger": {
+    "world": {
+      "version": 1,
+      "seed": 3673934473,
+      "layout": "place",
+      "regions": [
+        {
+          "key": "r0",
+          "tone": "forest",
+          "count": 49,
+          "parts": [
+            {
+              "key": "r0p0",
+              "count": 17,
+              "items": [
+                {
+                  "key": "r0p0i0",
+                  "kind": "landmark",
+                  "name": "mist_watchtower",
+                  "category": "tower",
+                  "color": "wood_dark"
+                },
+                {
+                  "key": "r0p0i1",
+                  "kind": "bike"
+                }
+              ]
+            },
+            {
+              "key": "r0p1",
+              "count": 16,
+              "items": [
+                {
+                  "key": "r0p1i0",
+                  "kind": "mushrooms"
+                },
+                {
+                  "key": "r0p1i1",
+                  "kind": "camera"
+                },
+                {
+                  "key": "r0p1i2",
+                  "kind": "tripod"
+                }
+              ]
+            },
+            {
+              "key": "r0p2",
+              "count": 15,
+              "items": [
+                {
+                  "key": "r0p2i0",
+                  "kind": "tent"
+                },
+                {
+                  "key": "r0p2i1",
+                  "kind": "picnic"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "r1",
+          "tone": "room",
+          "count": 21,
+          "parts": [
+            {
+              "key": "r1p0",
+              "count": 8,
+              "items": [
+                {
+                  "key": "r1p0i0",
+                  "kind": "drawing_desk"
+                },
+                {
+                  "key": "r1p0i1",
+                  "kind": "bookshelf"
+                },
+                {
+                  "key": "r1p0i2",
+                  "kind": "laptop"
+                },
+                {
+                  "key": "r1p0i3",
+                  "kind": "curtains"
+                }
+              ]
+            },
+            {
+              "key": "r1p1",
+              "count": 7,
+              "items": [
+                {
+                  "key": "r1p1i0",
+                  "kind": "dog",
+                  "coat": "tan"
+                }
+              ]
+            },
+            {
+              "key": "r1p2",
+              "count": 5,
+              "items": []
+            }
+          ]
+        },
+        {
+          "key": "r2",
+          "tone": "meadow",
+          "count": 16,
+          "parts": [
+            {
+              "key": "r2p0",
+              "count": 6,
+              "items": [
+                {
+                  "key": "r2p0i0",
+                  "kind": "vegetable_bed"
+                }
+              ]
+            },
+            {
+              "key": "r2p1",
+              "count": 5,
+              "items": []
+            },
+            {
+              "key": "r2p2",
+              "count": 4,
+              "items": []
+            }
+          ]
+        }
+      ],
+      "ground": {
+        "count": 29
+      }
+    },
+    "example": "ranger",
+    "items": {
+      "mist_watchtower": "// 雾铃望台。四根落地木柱间的斜撑、窗外一圈走廊和檐下的铜铃。\nexport const meta = { name: 'mist_watchtower', footprint: [3.4, 2.6], height: 4.6 };\n\nexport default function build(b) {\n  b.colonnade(2.01, 1.75, 2.48, 'wood_dark', { columns: 2, rows: 2, trim: 'wood', sides: 6 });\n  for (const side of [0, 90, 180, 270]) b.at(0, 0, 0, side, () => {\n    const x = side % 180 ? 0.6 : 0.73, y = side % 180 ? 0.73 : 0.6;\n    for (const s of [-1, 1]) b.extrude([[-x * s, 0.25], [(-x + 0.18) * s, 0.25], [x * s, 1.99], [(x - 0.18) * s, 1.99]],\n      'y', -y - 0.074, -y + 0.074, 'wood_dark');\n  });\n  b.box(-1.49, -1.16, 2.36, 1.49, 1.16, 2.51, 'wood_dark');\n  for (const s of [-1, 1]) b.at(0, 0.91 * s, 2.49, s < 0 ? 0 : 180, () =>\n    b.balcony(2.93, 0.51, 0.49, 'wood', { levels: 1, posts: 5, rail: 'wood_light' }));\n  b.box(-0.99, -0.54, 2.51, 0.99, 0.54, 3.76, 'chalet_wood');\n  for (const a of [0, 90, 180, 270]) b.at(0, 0, 2.8, a, () => {\n    const front = a % 180 === 0;\n    b.at(0, front ? -0.57 : -1.02, 0, () => b.facade(front ? 2 : 1.16, 0.15, 0.91, 'wood_dark',\n      { bays: front ? 3 : 2, glass: 'glass_warm', panes: 1, transom: false, back: false, trim: 'wood_dark' }));\n  });\n  b.at(0, 0, 3.72, () => b.hipRoof(3.24, 2.53, 0.88, 'teal', { trim: 'shop_green' }));\n  b.cyl(1.3, -0.95, 3.47, 0.038, 0.27, 'wood_dark', { sides: 6 });\n  b.cyl(1.3, -0.95, 3.29, 0.15, 0.21, 'gold', { r2: 0.065, sides: 8 });\n}\n"
+    },
+    "stories": {
+      "r0p0i0": {
+        "label": "雾铃望台",
+        "records": [
+          {
+            "title": "雾铃望台北窗的翻修",
+            "summary": "量好窄窗和栏杆的尺寸了"
+          }
+        ]
+      },
+      "r0p0i1": {
+        "records": [
+          {
+            "title": "照溪林口的巡山车棚",
+            "summary": "雨棚已经补齐，车子可以放在里面了"
+          }
+        ]
+      },
+      "r0p1i0": {
+        "records": [
+          {
+            "title": "同一处倒木的菌子照片",
+            "summary": "按颜色把照片理进四个纸袋"
+          }
+        ]
+      },
+      "r0p1i1": {
+        "records": [
+          {
+            "title": "给旧相机配的近摄镜",
+            "summary": "已经在枯木旁试过一回"
+          }
+        ]
+      },
+      "r0p2i0": {
+        "records": [
+          {
+            "title": "双月一次的旧营场过夜",
+            "summary": "上次带齐了防潮布"
+          }
+        ]
+      },
+      "r0p2i1": {
+        "records": [
+          {
+            "title": "营场野餐垫和共用餐篮",
+            "summary": "洗好垫子，餐篮还留在朋友家"
+          }
+        ]
+      },
+      "r1p0i0": {
+        "records": [
+          {
+            "title": "自然笔记的画桌和收纳",
+            "summary": "按纸幅比过两只浅抽屉"
+          }
+        ]
+      },
+      "r1p0i1": {
+        "records": [
+          {
+            "title": "书页和胶片共用的木书架",
+            "summary": "下层三格都腾给了大纸袋"
+          }
+        ]
+      },
+      "r1p0i2": {
+        "records": [
+          {
+            "title": "旧笔记本上的照片目录",
+            "summary": "在按月份改文件夹名字"
+          }
+        ]
+      },
+      "r1p0i3": {
+        "records": [
+          {
+            "title": "窗边的亚麻帘",
+            "summary": "有两块布样还没比色"
+          }
+        ]
+      },
+      "r1p1i0": {
+        "label": "黄狗饭团",
+        "records": [
+          {
+            "title": "黄狗饭团的日常照顾",
+            "summary": "天冷改在午后走河边那一圈"
+          }
+        ]
+      },
+      "r1": {
+        "records": [
+          {
+            "title": "邮站后的小院和两个人的家",
+            "summary": "刚过完搬进来的第二个秋天"
+          }
+        ]
+      },
+      "r2p0i0": {
+        "records": [
+          {
+            "title": "本地豆子的两畦留种试验",
+            "summary": "把今年的种子分开包好了"
+          }
+        ]
+      }
+    }
+  },
+  "illustrator": {
+    "world": {
+      "version": 1,
+      "seed": 3082410054,
+      "layout": "place",
+      "regions": [
+        {
+          "key": "r0",
+          "tone": "room",
+          "count": 79,
+          "parts": [
+            {
+              "key": "r0p0",
+              "count": 13,
+              "items": [
+                {
+                  "key": "r0p0i0",
+                  "kind": "landmark",
+                  "name": "canton_tower"
+                },
+                {
+                  "key": "r0p0i1",
+                  "kind": "drawing_desk"
+                },
+                {
+                  "key": "r0p0i2",
+                  "kind": "curtains",
+                  "room": "bedroom"
+                },
+                {
+                  "key": "r0p0i3",
+                  "kind": "bookshelf"
+                }
+              ]
+            },
+            {
+              "key": "r0p1",
+              "count": 9,
+              "items": [
+                {
+                  "key": "r0p1i0",
+                  "kind": "cat",
+                  "coat": "black"
+                },
+                {
+                  "key": "r0p1i1",
+                  "kind": "cat",
+                  "coat": "ginger"
+                }
+              ]
+            },
+            {
+              "key": "r0p2",
+              "count": 8,
+              "items": []
+            },
+            {
+              "key": "r0p3",
+              "count": 7,
+              "items": []
+            },
+            {
+              "key": "r0p4",
+              "count": 6,
+              "items": [
+                {
+                  "key": "r0p4i0",
+                  "kind": "laptop"
+                }
+              ]
+            },
+            {
+              "key": "r0p5",
+              "count": 5,
+              "items": []
+            },
+            {
+              "key": "r0p6",
+              "count": 5,
+              "items": []
+            }
+          ]
+        },
+        {
+          "key": "r1",
+          "tone": "street",
+          "count": 18,
+          "parts": [
+            {
+              "key": "r1p0",
+              "count": 4,
+              "items": []
+            },
+            {
+              "key": "r1p1",
+              "count": 4,
+              "items": []
+            },
+            {
+              "key": "r1p2",
+              "count": 3,
+              "items": [
+                {
+                  "key": "r1p2i0",
+                  "kind": "landmark",
+                  "name": "tokyo_big_sight"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "r2",
+          "tone": "track",
+          "count": 7,
+          "parts": [
+            {
+              "key": "r2p0",
+              "count": 3,
+              "items": []
+            },
+            {
+              "key": "r2p1",
+              "count": 1,
+              "items": []
+            },
+            {
+              "key": "r2p2",
+              "count": 1,
+              "items": []
+            }
+          ]
+        }
+      ],
+      "ground": {
+        "count": 10
+      }
+    },
+    "example": "illustrator",
+    "items": {
+      "canton_tower": "// 广州塔。上下两圈错开 145°，一根根直柱就能围出中间收紧的腰身。\nexport const meta = { name: 'canton_tower', footprint: [3.4, 2.6], height: 5.0 };\n\nexport default function build(b) {\n  b.cyl(0, 0, 0, 1.05, 0.13, 'stp_steps');\n  b.at(0, 0, 0.13, () => b.dome(1.88, 1.88, 0.39, 'glass', { trim: 'frame_white', levels: 3 }));\n  b.at(0, -1.05, 0, () => b.stairs(0.74, 0.48, 0.14, 'stone_trim', { levels: 2 }));\n  const angle = 145 * Math.PI / 180, r = 0.73, dx = 0.44 * Math.cos(angle) - r, dy = 0.44 * Math.sin(angle);\n  const radius = t => Math.hypot(r + dx * t, dy * t);\n  const length = Math.hypot(dx, dy), turn = Math.atan2(dy, dx) * 180 / Math.PI;\n  for (let i = 0; i < 10; i++) b.at(0, 0, 0.21, 36 * i, () =>\n    b.at(r, 0, 0, turn, () => b.extrude([[-0.04, 0], [0.04, 0], [length + 0.04, 3.66], [length - 0.04, 3.66]],\n      'y', -0.035, 0.035, 'frame_white')));\n  for (let i = 0; i < 12; i++) {\n    const z = 0.21 + i * 0.305, a = radius(i / 12), c = radius((i + 1) / 12);\n    b.cyl(0, 0, z, a - 0.038, 0.305, i === 10 ? 'glass_warm' : 'glass', { r2: c - 0.038, sides: 12 });\n    if (i % 2 === 0) b.cyl(0, 0, z, a + 0.042, 0.054, 'metal_light', { sides: 12 });\n  }\n  b.cyl(0, 0, 3.81, 0.48, 0.09, 'frame_white');\n  b.cyl(0, 0, 3.9, 0.13, 0.41, 'metal_light', { r2: 0.07, sides: 8 });\n  b.cyl(0, 0, 4.31, 0.057, 0.69, 'frame_dark', { r2: 0.014, sides: 6 });\n  for (const s of [-1, 1]) b.at(s * 1.27, s * 0.88, 0, () => {\n    b.cyl(0, 0, 0, 0.056, 0.64, 'trunk', { sides: 6 });\n    b.sphere(0, 0, 0.79, 0.33, 'leaf_dark', { sz: 0.85, segs: 9, rings: 5 });\n    for (const a of [0, 120, 240]) b.at(0, 0, 0.96, a, () =>\n      b.sphere(0.19, 0, 0, 0.12, 'flower_red', { segs: 6, rings: 4 }));\n  });\n}\n",
+      "tokyo_big_sight": "// 东京国际展示场。玻璃厅压低，四个倒金字塔之间留出能看穿的十字缝。\nexport const meta = { name: 'tokyo_big_sight', footprint: [3.4, 2.6], height: 3.0 };\n\nexport default function build(b) {\n  b.at(0, -1, 0, () => b.stairs(1.86, 0.56, 0.24, 'stp_steps', { levels: 3 }));\n  b.box(-1.57, -0.74, 0, 1.57, 1.14, 0.24, 'bridge_stone');\n  b.box(-1.48, -0.61, 0.24, 1.48, 1.01, 0.92, 'glass');\n  for (const side of [0, 90, 180, 270]) b.at(0, 0.2, 0.24, side, () => {\n    const long = side % 180 === 0;\n    b.at(0, long ? -0.84 : -1.51, 0, () => b.facade(long ? 3.1 : 1.64, 0.17, 0.68, 'glass',\n      { bays: long ? 5 : 3, panes: 1, trim: 'frame_white', back: false }));\n  });\n  b.box(-1.62, -0.82, 0.92, 1.62, 1.2, 1.02, 'stone_trim');\n  // 四棱台的半边长乘 √2 得到外接圆半径。三圈银灰幕墙之间夹两条窗带。\n  for (const x of [-0.7, 0.7]) for (const y of [-0.59, 0.68]) {\n    b.cyl(x, y, 1.02, 0.17, 0.43, 'stp_col', { sides: 8 });\n    const tier = (a, c, mat) => b.cyl(x, y, 1.45 + a, (0.14 + a * 0.3) * Math.SQRT2, c - a, mat,\n      { r2: (0.14 + c * 0.3) * Math.SQRT2, sides: 4, start: 45 });\n    tier(0, 0.46, 'metal_light');\n    tier(0.46, 0.55, 'glass');\n    tier(0.55, 0.92, 'metal_light');\n    tier(0.92, 1.03, 'glass');\n    tier(1.03, 1.45, 'metal_light');\n    b.box(x - 0.59, y - 0.59, 2.9, x + 0.59, y + 0.59, 2.98, 'frame_white');\n    b.box(x - 0.32, y - 0.32, 2.98, x + 0.32, y + 0.32, 3, 'art_sky');\n  }\n  // 广场一角的红柄雕塑。\n  b.extrude([[-1.6, 0], [-1.32, 0], [-0.99, 0.56], [-1.21, 0.71]], 'y', -1.19, -1.07, 'metal_light');\n  b.extrude([[-1.36, 0.71], [-0.93, 0.48], [-0.84, 0.78], [-1.13, 0.92]], 'y', -1.24, -1.02, 'art_red');\n}\n"
+    },
+    "stories": {
+      "r0p0i0": {
+        "label": "广州塔",
+        "records": [
+          {
+            "title": "看中赤岗一套带阳台的一房（月租 3,600，阳台正对着广州塔）",
+            "summary": "现在的租客 2 月底才搬走，房东让 1 月再联系"
+          }
+        ]
+      },
+      "r0p0i1": {
+        "records": [
+          {
+            "title": "布置工作台（2026 年 10 月换了电动升降桌）",
+            "summary": "桌子到了，椅子还是旧的"
+          }
+        ]
+      },
+      "r0p0i2": {
+        "records": [
+          {
+            "title": "卧室装遮光窗帘（白天要睡觉）",
+            "summary": "2026 年 5 月装的，下午两点前屋里还是黑的"
+          }
+        ]
+      },
+      "r0p0i3": {
+        "records": [
+          {
+            "title": "书架上的画集和漫画放不下了",
+            "summary": "挑了三十本旧画集挂二手，卖掉九本"
+          }
+        ]
+      },
+      "r0p1i0": {
+        "label": "黑猫墨鱼",
+        "records": [
+          {
+            "title": "墨鱼的慢性肾病（2025 年 8 月查出来，二期）",
+            "summary": "吃处方粮一年多，指标还算稳"
+          },
+          {
+            "title": "两只猫：黑猫墨鱼和橘白的年糕",
+            "summary": "年糕 12 月 15 日绝育，墨鱼 1 月复查肾"
+          }
+        ]
+      },
+      "r0p1i1": {
+        "label": "橘白猫年糕",
+        "records": [
+          {
+            "title": "年糕 2026 年 12 月 15 日绝育",
+            "summary": "术前检查做了，2.8 公斤，可以做"
+          },
+          {
+            "title": "两只猫：黑猫墨鱼和橘白的年糕",
+            "summary": "年糕 12 月 15 日绝育，墨鱼 1 月复查肾"
+          }
+        ]
+      },
+      "r0p4i0": {
+        "records": [
+          {
+            "title": "2027 年春节回家带笔记本画青春小说第二本的书封"
+          }
+        ]
+      },
+      "r0": {
+        "records": [
+          {
+            "title": "自由接稿画插画（2023 年 6 月辞职后在家接稿）",
+            "summary": "12 月四个截稿：一张书封、三张立绘、一张海报、杂志最后一张插画，散文集那张还在改"
+          },
+          {
+            "title": "海珠区昌岗的一室一厅出租屋（2023 年 7 月搬进来，客厅改成了工作室）",
+            "summary": "房东说 2027 年 3 月续约要涨到 3,300"
+          },
+          {
+            "title": "两只猫：黑猫墨鱼和橘白的年糕",
+            "summary": "年糕 12 月 15 日绝育，墨鱼 1 月复查肾"
+          },
+          {
+            "title": "钱：没有单位，社保和存款都靠自己",
+            "summary": "存款 16 万，至少留够半年的开销不动"
+          },
+          {
+            "title": "湛江的爸妈和弟弟（一个月打一两次电话）",
+            "summary": "妈每次都问什么时候找份正经工作"
+          }
+        ]
+      },
+      "r1p0": {
+        "records": [
+          {
+            "title": "每周六晚上更新一话（12 页）",
+            "summary": "12 月商稿太挤，存稿只剩一话"
+          }
+        ]
+      },
+      "r1p1": {
+        "records": [
+          {
+            "title": "2027 年自费印第一卷单行本（500 本）",
+            "summary": "第 1 到 40 话重新排版，排到第 22 话"
+          }
+        ]
+      },
+      "r1p2i0": {
+        "label": "东京国际展示场",
+        "records": [
+          {
+            "title": "2028 年夏天去东京的同人展（在东京国际展示场）",
+            "summary": "画友说先去逛一次，摆摊以后再想"
+          }
+        ]
+      },
+      "r1p2": {
+        "records": [
+          {
+            "title": "2027 年五一在广州的同人展第一次自己出摊",
+            "summary": "摊位 1 月开放申请"
+          }
+        ]
+      },
+      "r2": {
+        "records": [
+          {
+            "title": "腰背、颈椎和颠倒的作息（一天在桌前坐十二个小时）",
+            "summary": "每周推拿一次，赶稿那几周最痛"
+          }
+        ]
+      }
+    }
+  },
+  "gardener": {
+    "world": {
+      "version": 1,
+      "seed": 969951585,
+      "layout": "place",
+      "regions": [
+        {
+          "key": "r0",
+          "tone": "meadow",
+          "count": 48,
+          "parts": [
+            {
+              "key": "r0p0",
+              "count": 13,
+              "items": [
+                {
+                  "key": "r0p0i0",
+                  "kind": "rose_arch"
+                }
+              ]
+            },
+            {
+              "key": "r0p1",
+              "count": 10,
+              "items": [
+                {
+                  "key": "r0p1i0",
+                  "kind": "greenhouse"
+                }
+              ]
+            },
+            {
+              "key": "r0p2",
+              "count": 10,
+              "items": [
+                {
+                  "key": "r0p2i0",
+                  "kind": "vegetable_bed"
+                },
+                {
+                  "key": "r0p2i1",
+                  "kind": "mushrooms"
+                },
+                {
+                  "key": "r0p2i2",
+                  "kind": "cat"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "r1",
+          "tone": "room",
+          "count": 29,
+          "parts": [
+            {
+              "key": "r1p0",
+              "count": 9,
+              "items": [
+                {
+                  "key": "r1p0i0",
+                  "kind": "curtains"
+                },
+                {
+                  "key": "r1p0i1",
+                  "kind": "toys"
+                },
+                {
+                  "key": "r1p0i2",
+                  "kind": "bookshelf"
+                }
+              ]
+            },
+            {
+              "key": "r1p1",
+              "count": 7,
+              "items": []
+            },
+            {
+              "key": "r1p2",
+              "count": 7,
+              "items": [
+                {
+                  "key": "r1p2i0",
+                  "kind": "ceiling_light"
+                }
+              ]
+            },
+            {
+              "key": "r1p3",
+              "count": 4,
+              "items": []
+            }
+          ]
+        },
+        {
+          "key": "r2",
+          "tone": "snow_mountain",
+          "count": 15,
+          "parts": [
+            {
+              "key": "r2p0",
+              "count": 9,
+              "items": [
+                {
+                  "key": "r2p0i0",
+                  "kind": "landmark",
+                  "name": "osaka_castle"
+                }
+              ]
+            },
+            {
+              "key": "r2p1",
+              "count": 4,
+              "items": [
+                {
+                  "key": "r2p1i0",
+                  "kind": "landmark",
+                  "name": "potala_palace"
+                }
+              ]
+            },
+            {
+              "key": "r2p2",
+              "count": 1,
+              "items": []
+            }
+          ]
+        }
+      ],
+      "ground": {
+        "count": 22
+      }
+    },
+    "example": "gardener",
+    "items": {
+      "osaka_castle": "// 大阪城。斜石垣托着五重碧瓦，错向的白山花和金鯱打破层层方盒。\nexport const meta = { name: 'osaka_castle', footprint: [3.4, 2.6], height: 4.5 };\n\nexport default function build(b) {\n  b.cyl(0, 0, 0, 1.79, 0.83, 'stone_wall', { r2: 1.46, sides: 4, start: 45 });\n  b.at(0, -1, 0, () => b.stairs(0.69, 0.58, 0.32, 'stp_steps', { levels: 3 }));\n  b.box(-0.26, -1.24, 0.31, 0.26, -0.97, 0.78, 'wood_dark');\n  for (let i = 0; i < 5; i++) {\n    const z = 0.83 + 0.59 * i, w = 2.1 - i * 0.29, top = i === 4;\n    b.at(0, 0, z, () => b.tower(w, w * 0.83, 0.55, top ? 'black' : 'white',\n      { levels: 1, bays: top ? 2 : 3, glass: top ? 'gold' : 'frame_dark', trim: top ? 'gold' : 'cream' }));\n    b.at(0, 0, z + 0.5, () => {\n      if (top) b.hipRoof(1.55, 0.94, 0.57, 'teal', { trim: 'shop_green' });\n      else b.sweptRoof(w + 0.43, w * 0.83 + 0.41, 0.38, 'teal', { lift: 0.22, trim: 'shop_green' });\n      if (i < 3) for (const side of [0, 180]) b.at(0, 0, 0, (i + 1) * 90 + side, () => {\n        b.at(0, -w * (i % 2 ? 0.45 : 0.52), 0.07, () =>\n          b.gableRoof(w * 0.54, 0.62, 0.35, 'teal', { ridge: 'y', trim: 'shop_green', end: 'white' }));\n      });\n    });\n  }\n  for (const s of [-1, 1]) {\n    b.extrude([[0.16 * s, 4.22], [0.34 * s, 4.16], [0.44 * s, 4.5]], 'y', -0.07, 0.07, 'gold');\n    b.cyl(s * 1.39, s * 0.87, 0, 0.056, 0.68, 'trunk', { sides: 6 });\n    for (const [x, y, z] of [[-0.09, 0, 0.74], [0.08, -0.18, 0.64], [0, 0.12, 0.91]]) {\n      b.sphere(1.39 * s + x, s * 0.87 + y, z, 0.22, z > 0.8 ? 'blossom_light' : 'blossom', { segs: 8, rings: 5 });\n    }\n  }\n}\n",
+      "potala_palace": "// 布达拉宫。两翼白宫沿山势逐级上升，红宫的深色墙帽衬出三座金顶。\nexport const meta = { name: 'potala_palace', footprint: [3.4, 2.6], height: 3.2 };\n\nexport default function build(b) {\n  const wing = (x, y, z, w, d, h, levels, mat, bays) => b.at(x, y, z, () => {\n    b.tower(w, d, h, mat, { levels, bays, trim: mat, glass: 'black', taper: 0.08 });\n    b.box(-w * 0.465, -d * 0.46, h - 0.08, w * 0.465, d * 0.46, h + 0.035, 'soil_c');\n  });\n  b.extrude([[-1.66, 0], [1.67, 0], [1.5, 0.56], [0.34, 0.94], [-1.43, 0.8]], 'y', -0.83, 0.98, 'stone_dark');\n  wing(0, 0.05, 0.51, 3.21, 1.89, 0.69, 1, 'cream', 9);\n  wing(-1.11, 0.16, 1.2, 0.95, 1.55, 0.88, 2, 'white', 3);\n  wing(1.01, 0.08, 1.2, 1.08, 1.67, 0.74, 2, 'white', 3);\n  wing(-0.08, 0.16, 1.2, 1.49, 1.73, 1.53, 3, 'column_red', 4);\n  wing(0.39, -0.57, 1.2, 0.77, 0.59, 0.88, 2, 'wall', 2);\n  for (const [x, y, z, w] of [[-0.3, 0.02, 2.76, 0.92], [0.37, 0.31, 2.76, 0.56], [0.96, 0.08, 1.97, 0.72]]) {\n    b.at(x, y, z, () => {\n      b.box(-w * 0.36, -0.13, 0, w * 0.36, 0.13, 0.14, 'wood_dark');\n      b.at(0, 0, 0.14, () => b.sweptRoof(w, w * 0.7, 0.3, 'gold', { trim: 'wood_light', lift: 0.42 }));\n    });\n  }\n  // 两段阶梯沿白墙上山。\n  b.at(-0.74, -1.03, 0, -90, () => b.stairs(0.39, 1.46, 0.65, 'bridge_stone', { levels: 7, trim: 'white' }));\n  b.at(0.42, -1.03, 0.65, -90, () => b.stairs(0.39, 0.88, 0.55, 'bridge_stone', { levels: 5, trim: 'white' }));\n  b.box(-0.04, -1.22, 0, 0.86, -0.82, 0.65, 'stone_wall');\n  b.box(0.68, -1.245, 0.19, 0.86, -1.22, 0.82, 'wood_dark');\n  for (const x of [-1.48, 1.12, 1.38]) b.sphere(x, -0.98, 0.19, 0.21, 'leaf_dark', { segs: 7, rings: 4, sz: 0.9 });\n}\n"
+    },
+    "stories": {
+      "r0p0i0": {
+        "records": [
+          {
+            "title": "西墙那棵藤本月季搭个拱门",
+            "summary": "老周画了图，钢管买回来了，说好请人焊"
+          }
+        ]
+      },
+      "r0p0": {
+        "label": "月季花圃",
+        "records": [
+          {
+            "title": "2026 年 11 月扦插的二十根月季枝条",
+            "summary": "生根了十二根，开春上盆送花友"
+          },
+          {
+            "title": "院子里的四十多棵月季",
+            "summary": "冬天这茬花快谢完了，准备冬剪"
+          }
+        ]
+      },
+      "r0p1i0": {
+        "records": [
+          {
+            "title": "小温室和里面的多肉",
+            "summary": "多肉入冬上色了，夜里温室要关严"
+          }
+        ]
+      },
+      "r0p2i0": {
+        "records": [
+          {
+            "title": "院子东边的半块菜地",
+            "summary": "蚕豆豌豆出苗了，青菜每天能掐一把"
+          }
+        ]
+      },
+      "r0p2i1": {
+        "records": [
+          {
+            "title": "梨树下的木屑里种大球盖菇",
+            "summary": "雨季出了两茬，第三茬被蛞蝓啃了，明年雨季再接种"
+          }
+        ]
+      },
+      "r0p2i2": {
+        "records": [
+          {
+            "title": "流浪猫进院子刨菜地",
+            "summary": "撒了花椒粉还在刨，孙子在视频里说想养它"
+          }
+        ]
+      },
+      "r1p0i0": {
+        "records": [
+          {
+            "title": "楼上朝南那间收拾给孙子住，换遮光窗帘",
+            "summary": "尺寸量好了，还没去买"
+          }
+        ]
+      },
+      "r1p0i1": {
+        "records": [
+          {
+            "title": "给孙子腾一格书架放绘本、备些玩具",
+            "summary": "旧教案挪走了，腾出一格"
+          }
+        ]
+      },
+      "r1p0i2": {
+        "records": [
+          {
+            "title": "给孙子腾一格书架放绘本、备些玩具",
+            "summary": "旧教案挪走了，腾出一格"
+          }
+        ]
+      },
+      "r1p2i0": {
+        "records": [
+          {
+            "title": "楼梯和过道换亮一点的吸顶灯",
+            "summary": "怕晚上起夜踩空"
+          }
+        ]
+      },
+      "r1": {
+        "records": [
+          {
+            "title": "照顾一家人：老周、上海的儿子一家、陆良的姐姐",
+            "summary": "这个月中旬回陆良看姐姐，孙子 1 月 23 日来"
+          },
+          {
+            "title": "北郊老房子的修修补补",
+            "summary": "卫生间扶手装了，楼顶热水器还在漏"
+          }
+        ]
+      },
+      "r2p0i0": {
+        "label": "大阪城",
+        "records": [
+          {
+            "title": "2027 年 3 月底老年团去日本看樱花（大阪进、东京出）",
+            "summary": "两个人的定金交了，第一站是大阪城公园"
+          }
+        ]
+      },
+      "r2p1i0": {
+        "label": "布达拉宫",
+        "records": [
+          {
+            "title": "这辈子去一次拉萨看布达拉宫",
+            "summary": "医生不让老周上高原，想先试试自己行不行"
+          }
+        ]
+      }
+    }
+  },
+  "newmom": {
+    "world": {
+      "version": 1,
+      "seed": 2701994430,
+      "layout": "place",
+      "regions": [
+        {
+          "key": "r0",
+          "tone": "room",
+          "count": 79,
+          "parts": [
+            {
+              "key": "r0p0",
+              "count": 16,
+              "items": [
+                {
+                  "key": "r0p0i0",
+                  "kind": "tall_cabinets"
+                },
+                {
+                  "key": "r0p0i1",
+                  "kind": "curtains",
+                  "room": "nursery"
+                },
+                {
+                  "key": "r0p0i2",
+                  "kind": "ceiling_light"
+                },
+                {
+                  "key": "r0p0i3",
+                  "kind": "landmark",
+                  "name": "wangjiang_tower"
+                }
+              ]
+            },
+            {
+              "key": "r0p1",
+              "count": 9,
+              "items": []
+            },
+            {
+              "key": "r0p2",
+              "count": 8,
+              "items": []
+            },
+            {
+              "key": "r0p3",
+              "count": 7,
+              "items": []
+            },
+            {
+              "key": "r0p4",
+              "count": 6,
+              "items": [
+                {
+                  "key": "r0p4i0",
+                  "kind": "crib"
+                }
+              ]
+            },
+            {
+              "key": "r0p5",
+              "count": 6,
+              "items": [
+                {
+                  "key": "r0p5i0",
+                  "kind": "landmark",
+                  "name": "chengdu_panda_base"
+                },
+                {
+                  "key": "r0p5i1",
+                  "kind": "camera"
+                },
+                {
+                  "key": "r0p5i2",
+                  "kind": "bookshelf"
+                },
+                {
+                  "key": "r0p5i3",
+                  "kind": "toys"
+                },
+                {
+                  "key": "r0p5i4",
+                  "kind": "stroller"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "r1",
+          "tone": "street",
+          "count": 14,
+          "parts": [
+            {
+              "key": "r1p0",
+              "count": 5,
+              "items": []
+            },
+            {
+              "key": "r1p1",
+              "count": 3,
+              "items": [
+                {
+                  "key": "r1p1i0",
+                  "kind": "laptop"
+                }
+              ]
+            },
+            {
+              "key": "r1p2",
+              "count": 2,
+              "items": []
+            }
+          ]
+        },
+        {
+          "key": "r2",
+          "tone": "track",
+          "count": 7,
+          "parts": [
+            {
+              "key": "r2p0",
+              "count": 2,
+              "items": []
+            },
+            {
+              "key": "r2p1",
+              "count": 1,
+              "items": []
+            },
+            {
+              "key": "r2p2",
+              "count": 1,
+              "items": []
+            }
+          ]
+        }
+      ],
+      "ground": {
+        "count": 15
+      }
+    },
+    "example": "newmom",
+    "items": {
+      "wangjiang_tower": "// 望江楼。下方上八角的四层崇丽阁，两重碧瓦的檐角向上挑起。\nexport const meta = { name: 'wangjiang_tower', footprint: [3.4, 2.6], height: 5.0 };\n\nexport default function build(b) {\n  b.box(-1.14, -0.84, 0, 1.14, 1.02, 0.29, 'stone');\n  b.at(0, -1.07, 0, () => b.stairs(1.12, 0.46, 0.29, 'stp_steps', { levels: 3 }));\n  b.at(0, 0.09, 0.29, () => {\n    for (let i = 0; i < 2; i++) {\n      const w = 1.78 - 0.29 * i;\n      b.at(0, 0, i * 1.03, () => {\n        b.tower(w, w, 0.91, 'column_red', { levels: 1, trim: 'wood_dark', bays: 2, glass: 'black' });\n        b.at(0, 0, 0.9, () => b.sweptRoof(w + 0.6, w + 0.6, 0.59, 'teal', { lift: 0.48, trim: 'gold' }));\n      });\n    }\n    for (let i = 0; i < 2; i++) {\n      const z = 2.06 + i * 1.01, r = 0.68 - 0.13 * i, eave = r + 0.34;\n      const oct = { sides: 8, start: 22.5 };\n      b.cyl(0, 0, z, r, 0.85, 'column_red', oct);\n      b.cyl(0, 0, z + 0.84, eave, 0.26, 'teal', { ...oct, r2: r * 0.87 });\n      for (let j = 0; j < 8; j++) b.at(0, 0, z, 45 * j, () => {\n        b.box(-0.12, -r * 0.95, 0.22, 0.12, -r * 0.9, 0.7, 'black');\n        b.at(0, 0, 0, 22.5, () => b.extrude([[eave - 0.28, 0.84], [eave, 0.8], [eave + 0.1, 1.02]],\n          'y', -0.035, 0.035, 'gold'));\n      });\n    }\n    b.cyl(0, 0, 4.17, 0.49, 0.25, 'teal', { sides: 8, start: 22.5, r2: 0.11 });\n    b.sphere(0, 0, 4.51, 0.13, 'gold', { segs: 8, rings: 5 });\n    b.cyl(0, 0, 4.6, 0.071, 0.11, 'gold', { sides: 8, r2: 0.025 });\n  });\n  for (const s of [-1, 1]) for (let j = 0; j < 3; j++) {\n    const x = (1.26 + 0.115 * j) * s, y = (0.93 - 0.32 * j) * s, h = [2.4, 3, 1.97][j];\n    b.cyl(x, y, 0, 0.04, h, 'seaweed', { sides: 6 });\n    for (let k = 0; k < 6; k++) b.at(x, y, h - k * 0.15, 115 * k, () =>\n      b.sphere(0.086, 0, 0, 0.11, k % 2 ? 'leaf_light' : 'leaf', { sy: 1.6, sz: 0.48, segs: 6, rings: 4 }));\n  }\n}\n",
+      "chengdu_panda_base": "// 成都大熊猫基地。大头、黑肩和朝前的脚掌组成坐姿，竹林只在两侧长高。\nexport const meta = { name: 'chengdu_panda_base', footprint: [3.4, 2.6], height: 3.8 };\n\nfunction panda(b) {\n  const ball = (x, y, z, r, mat, sx = 1, sy = 1, sz = 1) =>\n    b.sphere(x, y, z, r, mat, { sx, sy, sz, segs: r > 0.5 ? 14 : 9, rings: r > 0.5 ? 8 : 6 });\n  ball(0, 0.09, 0.77, 0.74, 'cream', 1.05, 0.91, 1.04);\n  ball(0, 0.13, 1.31, 0.62, 'black', 1.32, 0.96, 0.64);\n  ball(0, -0.08, 1.99, 0.71, 'white', 1.11, 0.92, 0.91);\n  for (const s of [-1, 1]) {\n    ball(s * 0.54, 0, 2.45, 0.25, 'black', 1, 0.74);\n    ball(s * 0.3, -0.65, 2.09, 0.17, 'black', 0.93, 0.64, 1.2);\n    ball(s * 0.29, -0.748, 2.15, 0.042, 'cream');\n    ball(s * 0.54, -0.42, 0.29, 0.33, 'black', 1, 1.24, 0.87);\n    ball(s * 0.47, -0.46, 1.16 + s * 0.12, 0.266, 'black', 1.06, 1.19, 1.36);\n  }\n  ball(0, -0.69, 1.94, 0.24, 'cream', 1.16, 0.72, 0.72);\n  ball(0, -0.85, 2.02, 0.087, 'black', 1.3, 0.7, 0.71);\n  // 竹子斜穿过两只前爪，叶尖避开眼睛。\n  b.extrude([[-0.76, 0.86], [-0.7, 0.75], [0.94, 1.45], [0.9, 1.56]], 'y', -0.77, -0.66, 'seaweed');\n  ball(0.79, -0.69, 1.6, 0.15, 'leaf_light', 0.68, 0.51, 1.45);\n  ball(0.96, -0.65, 1.45, 0.16, 'leaf', 1.32, 0.65, 0.52);\n}\n\nexport default function build(b, { rand }) {\n  b.at(0.18, -0.05, 0, 45, () => {\n    b.colonnade(1.85, 1.34, 0.41, 'trunk', { columns: 3, rows: 2, trim: 'wood_dark', sides: 6 });\n    for (let i = -3; i <= 3; i++) b.cylX(-1, 1, i * 0.2, 0.51, 0.105, 'wood', { sides: 8 });\n    b.at(0, -0.02, 0.61, () => panda(b));\n  });\n  b.at(-1.27, 0, 0, () => b.colonnade(0.71, 0.91, 1.78, 'trunk', { columns: 2, rows: 2, trim: 'wood' }));\n  b.extrude([[-1.14, 0], [-0.97, 0], [-0.27, 1.68], [-0.45, 1.68]], 'x', -1.38, -1.18, 'wood_dark');\n  for (const [x, y, h] of [[-1.23, 0.82, 3.45], [-0.9, 0.86, 3.79], [-1.18, -0.75, 2.32],\n    [0.85, 0.87, 3.32], [1.24, 0.65, 3.65], [1.35, 0.18, 2.78]]) {\n    b.cyl(x, y, 0, 0.059, h, 'seaweed', { sides: 6 });\n    for (let i = 0; i < 7; i++) b.at(x, y, h * (0.62 + i * 0.06), rand() * 360, () =>\n      b.extrude([[0, 0], [0.15, 0.1], [0.31, 0.06], [0.15, -0.04]], 'y', -0.066, 0.066, i % 2 ? 'leaf' : 'leaf_light'));\n  }\n}\n"
+    },
+    "stories": {
+      "r0p0i0": {
+        "records": [
+          {
+            "title": "新房全屋定制柜子做到顶（2026 年 12 月下单）",
+            "summary": "改了三版图，主卧衣柜做不做到顶还在算钱"
+          }
+        ]
+      },
+      "r0p0i1": {
+        "records": [
+          {
+            "title": "新房儿童房的遮光窗帘",
+            "summary": "汤圆白天睡觉怕亮，等柜子装完再量尺寸"
+          }
+        ]
+      },
+      "r0p0i3": {
+        "label": "望江楼",
+        "records": [
+          {
+            "title": "搬过去以后，傍晚推汤圆去对面的望江楼公园走一圈",
+            "summary": "看房那天就想好了"
+          }
+        ]
+      },
+      "r0p4i0": {
+        "records": [
+          {
+            "title": "汤圆的睡眠训练（2026 年 11 月 10 日起，在小床里自己睡着）",
+            "summary": "第一周哭了四十分钟，现在二十分钟能睡着"
+          },
+          {
+            "title": "婴儿床拼到大床边、拆掉一面护栏（2026 年 7 月）",
+            "summary": "夜里伸手就能拍到"
+          }
+        ]
+      },
+      "r0p5i0": {
+        "label": "成都熊猫基地",
+        "records": [
+          {
+            "title": "2027 年 3 月 6 日（汤圆一岁那周的周六）一家人去熊猫基地",
+            "summary": "陈立想七点半一开门就进去，说熊猫上午最精神"
+          }
+        ]
+      },
+      "r0p5i1": {
+        "records": [
+          {
+            "title": "汤圆的周岁照：去影楼拍还是陈立自己拍",
+            "summary": "影楼套餐三千八，陈立说家里那台旧相机就够"
+          },
+          {
+            "title": "每月 3 号给汤圆拍一张月龄照",
+            "summary": "用陈立那台旧相机，拍到九个月，一次没落"
+          }
+        ]
+      },
+      "r0p5i2": {
+        "records": [
+          {
+            "title": "每晚睡前陈立给汤圆读一本绘本",
+            "summary": "纸板书攒了四十多本，书架腾出一格"
+          }
+        ]
+      },
+      "r0p5i3": {
+        "records": [
+          {
+            "title": "客厅铺爬行垫、桌角包防撞条（汤圆会爬了）",
+            "summary": "爬行垫占了客厅一半，玩具都堆在上面"
+          }
+        ]
+      },
+      "r0p5i4": {
+        "records": [
+          {
+            "title": "换一辆能单手收、能上地铁的轻便推车",
+            "summary": "旧的那辆太重，婆婆一个人抬不上公交"
+          }
+        ]
+      },
+      "r0": {
+        "records": [
+          {
+            "title": "女儿汤圆（2026 年 3 月 3 日元宵节出生）",
+            "summary": "九个月了，会扶着沙发站，夜里还醒三四次"
+          },
+          {
+            "title": "装修望江楼公园对面那套二手房，2027 年夏天搬进去",
+            "summary": "水电、泥瓦做完了，12 月木工和柜子进场"
+          },
+          {
+            "title": "家里的钱：房贷、房租和装修（每月光住就要 9,100）",
+            "summary": "存款只剩十二万，要留着付装修尾款"
+          },
+          {
+            "title": "和婆婆住在一起（她 2026 年 3 月从南充来帮忙带汤圆）",
+            "summary": "带孩子的分歧越来越多，婆婆的腰也不太好"
+          }
+        ]
+      },
+      "r1p0": {
+        "records": [
+          {
+            "title": "要不要转去设计规范组（不跟版本、几乎不加班）",
+            "summary": "跟规范组组长聊过一次，2027 年一季度有一个名额"
+          }
+        ]
+      },
+      "r1p1": {
+        "records": [
+          {
+            "title": "返岗后接手的会员系统改版（2027 年 1 月 14 日上线）",
+            "summary": "交互稿定了，视觉还差积分商城那块"
+          }
+        ]
+      },
+      "r2": {
+        "records": [
+          {
+            "title": "产后恢复（2026 年 3 月剖宫产）：盆底、腹直肌和腰",
+            "summary": "盆底康复做了六次就停了，腰天天酸"
+          }
+        ]
+      }
+    }
+  },
+  "skier": {
+    "world": {
+      "version": 1,
+      "seed": 2286538007,
+      "layout": "place",
+      "regions": [
+        {
+          "key": "r0",
+          "tone": "snow_mountain",
+          "count": 50,
+          "parts": [
+            {
+              "key": "r0p0",
+              "count": 10,
+              "items": [
+                {
+                  "key": "r0p0i0",
+                  "kind": "ski_mountain"
+                },
+                {
+                  "key": "r0p0i1",
+                  "kind": "ski_lift"
+                },
+                {
+                  "key": "r0p0i2",
+                  "kind": "landmark",
+                  "name": "snow_ruyi"
+                }
+              ]
+            },
+            {
+              "key": "r0p1",
+              "count": 9,
+              "items": []
+            },
+            {
+              "key": "r0p2",
+              "count": 8,
+              "items": [
+                {
+                  "key": "r0p2i0",
+                  "kind": "ski_mountain"
+                },
+                {
+                  "key": "r0p2i1",
+                  "kind": "ski_lift"
+                },
+                {
+                  "key": "r0p2i2",
+                  "kind": "camera"
+                },
+                {
+                  "key": "r0p2i3",
+                  "kind": "tripod"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "r1",
+          "tone": "room",
+          "count": 27,
+          "parts": [
+            {
+              "key": "r1p0",
+              "count": 7,
+              "items": [
+                {
+                  "key": "r1p0i0",
+                  "kind": "landmark",
+                  "name": "saint_sophia_cathedral"
+                },
+                {
+                  "key": "r1p0i1",
+                  "kind": "tall_cabinets"
+                },
+                {
+                  "key": "r1p0i2",
+                  "kind": "curtains"
+                },
+                {
+                  "key": "r1p0i3",
+                  "kind": "ceiling_light"
+                }
+              ]
+            },
+            {
+              "key": "r1p1",
+              "count": 6,
+              "items": []
+            },
+            {
+              "key": "r1p2",
+              "count": 5,
+              "items": []
+            },
+            {
+              "key": "r1p3",
+              "count": 4,
+              "items": []
+            }
+          ]
+        },
+        {
+          "key": "r2",
+          "tone": "street",
+          "count": 18,
+          "parts": [
+            {
+              "key": "r2p0",
+              "count": 6,
+              "items": [
+                {
+                  "key": "r2p0i0",
+                  "kind": "laptop"
+                }
+              ]
+            },
+            {
+              "key": "r2p1",
+              "count": 5,
+              "items": [
+                {
+                  "key": "r2p1i0",
+                  "kind": "laptop"
+                }
+              ]
+            },
+            {
+              "key": "r2p2",
+              "count": 3,
+              "items": [
+                {
+                  "key": "r2p2i0",
+                  "kind": "laptop"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "ground": {
+        "count": 19
+      }
+    },
+    "example": "skier",
+    "items": {
+      "snow_ruyi": "// 雪如意。环形俱乐部把中间的天光让出来，雪道起跳处断开，末端弯入看台。\nexport const meta = { name: 'snow_ruyi', footprint: [3.4, 2.6], height: 3.8 };\n\nexport default function build(b) {\n  const cx = -0.93;\n  for (const y of [-0.55, 0.55]) b.at(cx, y, 0, () =>\n    b.tower(0.3, 0.28, 3.22, 'office_core', { levels: 2, taper: 0.1, trim: 'metal_light', glass: null }));\n  // 环廊按扇形分块，透过内孔能看见下方的雪道。\n  const ring = (r, z, h, mat) => {\n    for (let i = 0; i < 20; i++) {\n      const point = (j, radius) => [cx + Math.cos(j * Math.PI / 10) * radius, Math.sin(j * Math.PI / 10) * radius];\n      b.extrude([point(i, r), point(i + 1, r), point(i + 1, 0.41), point(i, 0.41)], 'z', z, z + h, mat);\n    }\n  };\n  ring(0.73, 3.22, 0.13, 'metal_light');\n  ring(0.71, 3.35, 0.29, 'glass');\n  ring(0.76, 3.64, 0.16, 'snow');\n\n  const approach = [[cx, 2.99], [-0.65, 2.78], [-0.22, 2.09], [0.02, 1.91], [0.19, 1.89]];\n  const slope = [[0.16, 1.7], [0.39, 1.57], [0.56, 1.32], [0.98, 0.54], [1.15, 0.32], [1.32, 0.21], [1.55, 0.17]];\n  b.extrude([[0.16, 0], ...slope, [1.55, 0]], 'y', -0.43, 0.43, 'snow');\n  b.at(-0.39, 0, 0, () => b.arch(0.81, 0.58, 1.92, 'office_core', { trim: 'metal_light' }));\n  b.extrude([[-0.83, 1.92], [-0.83, 2.86], [-0.05, 1.92]], 'y', -0.24, 0.24, 'bridge_stone');\n  for (const path of [approach, slope]) {\n    const strip = (lo, hi, y, half, mat) => b.extrude([\n      ...path.map(([x, z]) => [x, z + lo]), ...path.slice().reverse().map(([x, z]) => [x, z + hi]),\n    ], 'y', y - half, y + half, mat);\n    if (path === approach) strip(-0.08, 0, 0, 0.43, 'white');\n    for (const s of [-1, 1]) {\n      strip(-0.08, 0.19, s * 0.44, 0.043, 'book_navy');\n      strip(0.19, 0.234, s * 0.44, 0.052, 'metal_light');\n    }\n  }\n  for (const side of [-1, 1]) b.at(1.11, side * 0.89, 0, side < 0 ? 180 : 0, () =>\n    b.stairs(0.86, 0.65, 0.47, 'stp_steps', { levels: 3, trim: 'book_blue' }));\n  b.at(1.59, 0, 0, -90, () => b.stairs(2.38, 0.22, 0.39, 'bridge_stone', { levels: 2, trim: 'book_blue' }));\n}\n",
+      "saint_sophia_cathedral": "// 圣索菲亚教堂。十字形红砖墙、拱形钟楼和向上收尖的铜绿洋葱顶。\nexport const meta = { name: 'saint_sophia_cathedral', footprint: [3.4, 2.6], height: 4.8 };\n\nexport default function build(b) {\n  const green = 'shop_green', red = 'column_red';\n  b.box(-1.55, -0.86, 0, 1.55, 0.93, 0.14, 'stp_steps');\n  b.at(0, -1.04, 0, () => b.stairs(1.31, 0.51, 0.23, 'bridge_stone', { levels: 3 }));\n  b.box(-0.68, -0.89, 0.14, 0.68, 1.15, 1.95, red);\n  b.box(-1.42, -0.5, 0.14, 1.42, 0.72, 1.69, red);\n  const cross = (z, r) => {\n    b.box(-0.036, -0.036, z, 0.036, 0.036, z + r, 'gold');\n    b.box(-r * 0.33, -0.036, z + r * 0.61, r * 0.33, 0.036, z + r * 0.61 + 0.07, 'gold');\n  };\n  for (const s of [-1, 1]) b.at(s * 1.16, 0.11, 0.14, s * 90, () => {\n    b.tower(1.23, 0.77, 1.73, red, { levels: 1, bays: 3, trim: 'stone_trim', glass: 'book_navy' });\n    b.at(0, 0, 1.73, () => b.hipRoof(1.39, 1.02, 0.56, green, { trim: 'stone_trim' }));\n  });\n  b.at(0, 0.97, 0.14, () => b.tower(1.3, 0.56, 1.97, red, { levels: 1, bays: 3, trim: 'stone_trim' }));\n  b.at(0, -0.88, 0.2, () => {\n    b.box(-0.4, 0, 0, 0.4, 0.16, 1.31, 'wood_dark');\n    b.arch(1.03, 0.52, 1.58, red, { opening: 0.52, trim: 'stone_trim' });\n    b.at(0, 0, 1.58, () => b.arch(0.85, 0.48, 0.83, red, { trim: 'stone_trim' }));\n    b.cyl(0, 0, 2.41, 0.45, 0.82, green, { r2: 0.047, sides: 8, start: 22.5 });\n    cross(3.2, 0.28);\n  });\n  b.at(0, 0.15, 0, () => {\n    b.cyl(0, 0, 1.82, 0.84, 1.17, red, { sides: 12, start: 15 });\n    for (let i = 0; i < 12; i++) b.at(0, 0, 0, i * 30, () => {\n      b.box(-0.078, -0.83, 2.2, 0.078, -0.79, 2.73, 'book_navy');\n      b.box(-0.18, -0.84, 2.79, 0.18, -0.78, 2.89, 'brick');\n    });\n    b.cyl(0, 0, 2.94, 0.9, 0.1, 'stone_trim');\n    b.cyl(0, 0, 3.04, 0.71, 0.37, green, { r2: 0.96 });\n    b.at(0, 0, 3.41, () => b.dome(2, 2, 0.72, green, { trim: green, levels: 4 }));\n    b.cyl(0, 0, 4.01, 0.59, 0.39, green, { r2: 0.071 });\n    cross(4.38, 0.42);\n  });\n}\n"
+    },
+    "stories": {
+      "r0p0i1": {
+        "records": [
+          {
+            "title": "2026–27 雪季季卡（8 月早鸟价买的）",
+            "summary": "8 月 18 日早鸟价 4280 元买的，比去年便宜 600。"
+          },
+          {
+            "title": "2026–27 雪季在崇礼（几乎每个周末都去）",
+            "summary": "开板后四个周末都去了，11 月 21 日那周轮到 on-call，只滑了一天。"
+          }
+        ]
+      },
+      "r0p0i2": {
+        "label": "雪如意",
+        "records": [
+          {
+            "title": "2026–27 雪季太子城合租的雪季房（和老鹏、阿杰）",
+            "summary": "三居室一季 2 万 4，三人平摊，阳台正对着雪如意。"
+          }
+        ]
+      },
+      "r0p2i1": {
+        "records": [
+          {
+            "title": "2027 年春节二世谷四个雪场的通票",
+            "summary": "1 月开卖，6 天的票两个人大概 7000 多。"
+          }
+        ]
+      },
+      "r0p2i2": {
+        "records": [
+          {
+            "title": "2026–27 雪季给学员拍动作对比视频",
+            "summary": "用运动相机拍，晚上剪成左右对比发给学员。"
+          },
+          {
+            "title": "在雪道边架三脚架拍自己的刻滑录像",
+            "summary": "每次拍三趟，回家逐帧看立刃角度。"
+          }
+        ]
+      },
+      "r1p0i0": {
+        "label": "圣索菲亚教堂",
+        "records": [
+          {
+            "title": "给爸妈翻新哈尔滨道里区的老房子（2026 年 10 月开工）",
+            "summary": "硬装快完了，总价从 22 万涨到 25 万，自己出 15 万。"
+          }
+        ]
+      },
+      "r1p0i1": {
+        "records": [
+          {
+            "title": "老房全屋定制的到顶柜（等四周生产）",
+            "summary": "11 月 20 日复尺，厂家说 12 月 20 日左右送货。"
+          }
+        ]
+      },
+      "r1p0i2": {
+        "records": [
+          {
+            "title": "老房的窗帘和灯（老妈要一盏特别亮的吸顶灯）",
+            "summary": "12 月中让老妈自己在网上挑，钱这边出。"
+          }
+        ]
+      },
+      "r1p0i3": {
+        "records": [
+          {
+            "title": "老房的窗帘和灯（老妈要一盏特别亮的吸顶灯）",
+            "summary": "12 月中让老妈自己在网上挑，钱这边出。"
+          }
+        ]
+      },
+      "r1": {
+        "records": [
+          {
+            "title": "家：备孕、给爸妈翻新老房、换车和林冉换工作",
+            "summary": "这几个月家里的事都塞在雪季的缝里办。"
+          },
+          {
+            "title": "家里的钱：房贷、定投和给孩子攒的钱",
+            "summary": "年终奖 3 月到账，先提前还房贷还是先换车还没定。"
+          }
+        ]
+      },
+      "r2p0": {
+        "records": [
+          {
+            "title": "商家结算系统重构（从老单体里拆出来）",
+            "summary": "方案过了，双写跑了三周，灰度卡在支付组的接口上。"
+          }
+        ]
+      },
+      "r2p1": {
+        "records": [
+          {
+            "title": "2027 年 4 月晋升资深工程师的答辩",
+            "summary": "2 月开提名，3 月中交材料。"
+          }
+        ]
+      }
+    }
+  },
+  "runner": {
+    "world": {
+      "version": 1,
+      "seed": 1952530767,
+      "layout": "place",
+      "regions": [
+        {
+          "key": "r0",
+          "tone": "track",
+          "count": 53,
+          "parts": [
+            {
+              "key": "r0p0",
+              "count": 12,
+              "items": [
+                {
+                  "key": "r0p0i0",
+                  "kind": "finish_arch"
+                },
+                {
+                  "key": "r0p0i1",
+                  "kind": "medals"
+                },
+                {
+                  "key": "r0p0i2",
+                  "kind": "landmark",
+                  "name": "kaminarimon"
+                },
+                {
+                  "key": "r0p0i3",
+                  "kind": "landmark",
+                  "name": "brandenburg_gate"
+                }
+              ]
+            },
+            {
+              "key": "r0p1",
+              "count": 10,
+              "items": [
+                {
+                  "key": "r0p1i0",
+                  "kind": "landmark",
+                  "name": "leifeng_pagoda"
+                }
+              ]
+            },
+            {
+              "key": "r0p2",
+              "count": 8,
+              "items": [
+                {
+                  "key": "r0p2i0",
+                  "kind": "track"
+                },
+                {
+                  "key": "r0p2i1",
+                  "kind": "treadmill"
+                }
+              ]
+            },
+            {
+              "key": "r0p3",
+              "count": 5,
+              "items": []
+            }
+          ]
+        },
+        {
+          "key": "r1",
+          "tone": "room",
+          "count": 30,
+          "parts": [
+            {
+              "key": "r1p0",
+              "count": 6,
+              "items": []
+            },
+            {
+              "key": "r1p1",
+              "count": 5,
+              "items": []
+            },
+            {
+              "key": "r1p2",
+              "count": 4,
+              "items": []
+            },
+            {
+              "key": "r1p3",
+              "count": 4,
+              "items": []
+            },
+            {
+              "key": "r1p4",
+              "count": 3,
+              "items": [
+                {
+                  "key": "r1p4i0",
+                  "kind": "ceiling_light"
+                }
+              ]
+            },
+            {
+              "key": "r1p5",
+              "count": 3,
+              "items": [
+                {
+                  "key": "r1p5i0",
+                  "kind": "cat"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "r2",
+          "tone": "street",
+          "count": 17,
+          "parts": [
+            {
+              "key": "r2p0",
+              "count": 5,
+              "items": [
+                {
+                  "key": "r2p0i0",
+                  "kind": "laptop"
+                }
+              ]
+            },
+            {
+              "key": "r2p1",
+              "count": 5,
+              "items": [
+                {
+                  "key": "r2p1i0",
+                  "kind": "espresso_machine"
+                }
+              ]
+            },
+            {
+              "key": "r2p2",
+              "count": 3,
+              "items": []
+            }
+          ]
+        }
+      ],
+      "ground": {
+        "count": 11
+      }
+    },
+    "example": "runner",
+    "items": {
+      "kaminarimon": "// 浅草雷门。屋面上窄下宽，柱间的大灯笼留出一圈透光的缝。\nexport const meta = { name: 'kaminarimon', footprint: [3.4, 2.6], height: 4.0 };\n\nexport default function build(b) {\n  b.box(-1.61, -0.69, 0, 1.61, 0.69, 0.2, 'stone');\n  b.at(0, -0.98, 0, () => b.stairs(2.51, 0.58, 0.2, 'stp_steps', { levels: 2 }));\n  for (const s of [-1, 1]) {\n    b.at(s * 1.09, 0, 0.2, () => {\n      b.colonnade(0.92, 1.34, 2.23, 'column_red', { columns: 2, rows: 2, trim: 'wood_dark' });\n      b.facade(0.68, 1.11, 1.9, 'column_red', { trim: 'column_red', glass: 'soil_c', bays: 1, panes: 2 });\n      b.box(-0.41, -0.55, 0, -0.32, 0.55, 1.97, 'column_red');\n      b.box(0.32, -0.55, 0, 0.41, 0.55, 1.97, 'column_red');\n    });\n  }\n  b.box(-1.62, -0.72, 2.13, 1.62, 0.72, 2.43, 'column_red');\n  b.at(0, 0, 2.43, () => b.hipRoof(3.4, 2.47, 1.28, 'roof_grey', { trim: 'frame_dark' }));\n  b.at(0, 0, 3.05, () => b.gableRoof(2.49, 1.42, 0.95, 'roof_grey', { end: 'column_red', trim: 'metal_dark' }));\n  // 灯笼用扁一点的椭球，黑色的上下口夹一圈金箍。\n  b.cyl(0, -0.47, 1.88, 0.058, 0.29, 'gold', { sides: 6 });\n  b.sphere(0, -0.47, 1.29, 0.545, 'art_red', { sz: 1.3, segs: 14, rings: 8 });\n  for (const z of [0.55, 1.87]) {\n    b.cyl(0, -0.47, z, 0.33, 0.15, 'black', { sides: 12 });\n    b.cyl(0, -0.47, z + 0.03, 0.344, 0.052, 'gold', { sides: 12 });\n  }\n  b.cyl(0, -0.47, 0.42, 0.22, 0.14, 'gold', { r2: 0.26, sides: 10 });\n}\n",
+      "brandenburg_gate": "// 勃兰登堡门。前后两排六柱分成左右两翼，正中的门洞略宽。\nexport const meta = { name: 'brandenburg_gate', footprint: [3.4, 2.6], height: 4.3 };\n\nexport default function build(b) {\n  b.box(-1.7, -0.57, 0, 1.7, 0.57, 0.16, 'bridge_stone');\n  for (const side of [-1, 1]) {\n    b.at(0, side * 0.79, 0, side < 0 ? 0 : 180, () => b.stairs(3.34, 0.44, 0.16, 'stp_steps', { levels: 2 }));\n    b.at(0.946 * side, 0, 0.16, () => b.colonnade(1.37, 0.89, 2.16, 'stp_col',\n      { columns: 3, rows: 2, trim: 'stone_trim', sides: 10 }));\n    for (const x of [0.4, 0.95, 1.49]) b.box(side * x - 0.074, -0.23, 0.16, side * x + 0.074, 0.23, 2.14, 'stone_dark');\n  }\n  b.box(-1.68, -0.49, 2.19, 1.68, 0.49, 2.37, 'stp_col');\n  b.box(-1.62, -0.43, 2.37, 1.62, 0.43, 2.76, 'stone');\n  b.box(-1.67, -0.49, 2.76, 1.67, 0.49, 2.86, 'stone_trim');\n  b.at(0, 0, 2.84, () => b.tower(1.67, 1.08, 0.26, 'stone_dark', { levels: 1, glass: null, trim: 'stp_col' }));\n  // 四匹马从青铜车轮前探出，宽侧影比零碎的装饰更醒目。\n  for (const x of [-0.54, -0.18, 0.18, 0.54]) {\n    b.extrude([[-0.42, 3.1], [-0.32, 3.1], [-0.23, 3.35], [0.12, 3.35], [0.22, 3.1], [0.33, 3.1],\n      [0.27, 3.56], [-0.21, 3.56], [-0.31, 3.87], [-0.62, 3.73], [-0.59, 3.59], [-0.43, 3.62]], 'x', x - 0.108, x + 0.108, 'teal');\n  }\n  for (const s of [-1, 1]) b.cylX(0.31 * s - 0.06, 0.31 * s + 0.06, 0.37, 3.33, 0.24, 'shop_green', { sides: 10 });\n  b.cyl(0, 0.29, 3.1, 0.21, 0.76, 'teal', { r2: 0.115, sides: 8 });\n  for (const s of [-1, 1]) b.extrude([[0, 3.7], [0.55 * s, 4.19], [0.16 * s, 4.01]], 'y', 0.21, 0.36, 'shop_green');\n  b.cyl(0, 0.26, 3.81, 0.044, 0.4, 'teal', { sides: 6 });\n  b.sphere(0, 0.26, 4.19, 0.11, 'teal', { segs: 8, rings: 4 });\n}\n",
+      "leifeng_pagoda": "// 雷峰塔。五层八角，斜面开窗、正面开门。檐下留一道暖色，最上层的坡加高。\nexport const meta = { name: 'leifeng_pagoda', footprint: [3.4, 2.6], height: 4.9 };\n\nexport default function build(b) {\n  const oct = { sides: 8, start: 22.5 };\n  b.cyl(0, 0, 0, 1.34, 0.19, 'stp_steps', oct);\n  b.cyl(0, 0, 0.19, 1.24, 0.2, 'stp_col', oct);\n  for (let side = 0; side < 8; side++) b.at(0, 0, 0, side * 45, () => {\n    if (side % 2) b.at(0, -1, 0.39, () => b.balcony(0.85, 0.27, 0.29, 'stone_trim', { rail: 'white', posts: 4, levels: 1 }));\n    else b.at(0, -1.09, 0, () => b.stairs(0.68, 0.42, 0.4, 'stone', { trim: 'stp_col', levels: 3 }));\n  });\n  for (let i = 0; i < 5; i++) {\n    const z = 0.39 + 0.73 * i, r = 0.84 - 0.085 * i, eave = r + 0.32;\n    b.cyl(0, 0, z, r, 0.51, 'column_red', oct);\n    for (let j = 0; j < 8; j++) b.at(0, 0, z, 45 * j, () => {\n      const w = r * (j % 2 ? 0.14 : 0.21);\n      b.box(-w, -r * 0.97, j % 2 ? 0.19 : 0.08, w, -r * 0.91, 0.44, 'frame_dark');\n    });\n    b.cyl(0, 0, z + 0.465, r + 0.218, 0.085, 'wood_light', oct);\n    b.cyl(0, 0, z + 0.55, eave, 0.21, 'roof_grey', { ...oct, r2: r * 0.77 });\n    b.cyl(0, 0, z + 0.72, r * 0.89, 0.065, 'wood_dark', oct);\n  }\n  b.cyl(0, 0, 4.095, 0.45, 0.28, 'roof_grey', { ...oct, r2: 0.089 });\n  b.cyl(0, 0, 4.36, 0.11, 0.54, 'gold', { r2: 0.019, sides: 8 });\n  for (const z of [4.43, 4.59]) b.sphere(0, 0, z, 0.13, 'gold', { sz: 0.68, segs: 8, rings: 4 });\n}\n"
+    },
+    "stories": {
+      "r0p0i0": {
+        "records": [
+          {
+            "title": "2026 年 11 月杭州马拉松",
+            "summary": "3 小时 24 分完赛，32 公里髂胫束发紧，奖牌照样挂上了卧室那面墙"
+          }
+        ]
+      },
+      "r0p0i1": {
+        "records": [
+          {
+            "title": "2026 年 11 月杭州马拉松",
+            "summary": "3 小时 24 分完赛，32 公里髂胫束发紧，奖牌照样挂上了卧室那面墙"
+          }
+        ]
+      },
+      "r0p0i2": {
+        "label": "浅草寺雷门",
+        "records": [
+          {
+            "title": "2027 年 3 月东京马拉松",
+            "summary": "9 月底中签，16 周课表 11 月 16 日开始"
+          }
+        ]
+      },
+      "r0p0i3": {
+        "label": "勃兰登堡门",
+        "records": [
+          {
+            "title": "2027 年 9 月柏林马拉松（还在考虑）",
+            "summary": "报了抽签，12 月中旬出结果"
+          }
+        ]
+      },
+      "r0p1i0": {
+        "label": "雷峰塔",
+        "records": [
+          {
+            "title": "跑团每周六早上的环西湖长距离",
+            "summary": "六点在雷峰塔下集合，环湖两圈二十公里"
+          }
+        ]
+      },
+      "r0p2i0": {
+        "records": [
+          {
+            "title": "每周二晚上大学操场的间歇课",
+            "summary": "这周 6 组 1600 米，配速 4 分 15 秒"
+          }
+        ]
+      },
+      "r1p4i0": {
+        "records": [
+          {
+            "title": "给爸妈家客厅换一盏亮一点的吸顶灯",
+            "summary": "国庆回家装好了，妈妈说晚上看得清了"
+          }
+        ]
+      },
+      "r1p5i0": {
+        "records": [
+          {
+            "title": "超市里的橘猫 2026 年 10 月去绝育",
+            "summary": "她在网上约的宠物医院，爸爸骑车送去的"
+          }
+        ]
+      },
+      "r1": {
+        "records": [
+          {
+            "title": "绍兴老家的爸妈和弟弟",
+            "summary": "每周日晚上跟妈妈视频"
+          },
+          {
+            "title": "2028 年前在杭州买一套小房子",
+            "summary": "首付目标 80 万，自己存了 52 万"
+          },
+          {
+            "title": "理财和保险（每月定投三千）",
+            "summary": "存款 52 万，大头留着付首付"
+          },
+          {
+            "title": "城西古墩路合租的两室（2023 年起）",
+            "summary": "和做设计的室友住了三年"
+          }
+        ]
+      },
+      "r2p0": {
+        "records": [
+          {
+            "title": "2027 年 4 月主管药师职称考试",
+            "summary": "剩专业知识和专业实践能力两科，考不过今年过的两科就作废"
+          }
+        ]
+      },
+      "r2p1i0": {
+        "records": [
+          {
+            "title": "科室凑钱给急诊药房值班室买的咖啡机",
+            "summary": "十个人每人两百，夜班全靠它"
+          }
+        ]
+      },
+      "r2p1": {
+        "records": [
+          {
+            "title": "科室轮岗：2026 年 9 月起在急诊药房",
+            "summary": "每四天一个大夜，下了夜班白天补觉"
+          }
+        ]
+      }
+    }
+  }
+}
