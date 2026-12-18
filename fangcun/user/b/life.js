@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { miniatures } from './miniatures.js';
 import { flock } from './birds.js';
 import { ocean } from './ocean.js';
+import { people } from './people.js';
 import { H, SEA, T } from '../core/land/kit.js';
 import { LIVE, growWorld } from './grow.js';
 import { chairRoute, surfacing, swimAt } from './paths.js';
@@ -662,6 +663,8 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
         }
         seats.instanceMatrix.needsUpdate = true;
       });
+    } else if (a.kind === 'walk' || a.kind === 'runners') {
+      people(rig, a, updates, lite);
     } else if (a.kind === 'birds') {
       flock(rig, a, world, updates, lite);
     }

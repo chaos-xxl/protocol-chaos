@@ -126,6 +126,9 @@ export function buildIsland(world, plan, opts) {
   // 栈桥和店门口各自有一块空地，个人湿衣与店里气瓶可以同时画，来源也各自保留。
   const personal = itemsOf(main).find(it => it.kind === 'dive_gear');
   const rental = townSlot && itemsOf(town).find(it => it.kind === 'dive_gear');
+  // 人走在栈桥外段，身后给湿衣架、前方给三脚架留出位置。
+  const stroll = pierX0 + .75, from = personal ? Math.max(stroll, endX0 - 4.16) + 1.04 : stroll;
+  if (endX0 - from > 1.6) b.actor('walk', { at: [from, PIER_Y, deckZ], to: [endX0 + .42, PIER_Y, deckZ] });
   if (personal) {
     const x = Math.max(pierX0 + 0.75, endX0 - 4.16);
     b.feature(personal, 'dive_gear', () => b.object(() => b.at(x, PIER_Y + 0.33, deckZ, () => L.diveGear(b, true))), { angle: -41, elevation: 37 });

@@ -40,7 +40,12 @@ export function buildLake(world, plan, opts) {
     h = Math.min(h, 0.32 + Math.max(0, rOf(x, y) - 1.1) * 9);   // 跑道一圈是平的
     return h;
   };
-  const ledge = { x: hillC[0] - 1.8, y: hillC[1] - 1.9, w: 3.6, d: 2.6, h: Math.min(ground0(hillC[0] - 1.8, hillC[1] - 1.4), 1.6 + 0.2 * lv), edge: 0.6 };
+  // 平台的坡脚和第一阶都退到跑道外。否则右后方的跑者会从台阶里穿过去。
+  const backEdge = x => lake.y + ring.ry * Math.sqrt(Math.max(0, 1 - ((x - lake.x) / ring.rx) ** 2));
+  const ledgeX = hillC[0] - 1.8, stairX = ledgeX - .92;
+  const stepY = backEdge(stairX - .5) + .83;
+  const stairRun = 1.62;
+  const ledge = { x: ledgeX, y: stepY + stairRun + 1.3, w: 3.6, d: 2.6, h: Math.min(ground0(ledgeX, hillC[1] - 1.4), 1.6 + 0.2 * lv), edge: 0.6 };
   const townSlot = town ? { x0: -11.2, x1: -2.6, y0: 7.6 } : null;
   if (townSlot) { pads.push({ x: -6.9, y: 9.6, w: 9.2, d: 4.6, h: 0.55 }); cl.add(-6.9, 9.4, 9.0, 4.6, '楼'); }
   const homeSlot = home ? { x: -7.4, y: -7.8, w: 7.0, d: 4.6 } : null;
@@ -57,9 +62,16 @@ export function buildLake(world, plan, opts) {
   // ---------------------------------------------------------------- 地面：湖、长堤、出水的溪、右后的山
   const causeY = lake.y, gaps = [lake.x - 2.2, lake.x + 2.4];
   const onIslet = used.some((u) => u.slot.key === 'islet');
+  const onHill = used.some(u => u.slot.key === 'hill');
+  if (onHill) cl.add(ledgeX, stepY + stairRun / 2, ledge.w, stairRun, '上山的台阶');
   const outlet = routeCreek([[lake.x + lake.rx * 0.78, lake.y - lake.ry * 0.62], [lake.x + lake.rx + 1.4, lake.y - ring.ry * 0.95], [10.0, lake.y - ring.ry - 1.0], [H + 0.2, lake.y - ring.ry - 1.4]], ground0, { level: coast ? SEA : lake.level, wet: (x, y) => inSea(x, y) });
   const height = (x, y) => {
     let h = flatten(ground0(x, y), x, y, pads);
+    if (onHill && y < stepY + stairRun && y > stepY - 1.2) {
+      const side = smooth(.53, 1.24, Math.abs(x - stairX));
+      const ramp = .32 + (ledge.h - .32) * Math.max(0, (y - stepY - .19) / stairRun);
+      h = Math.min(h, ramp + side * Math.max(0, h - ramp));
+    }
     h = pondBed(h, x, y, lake);
     if (onIslet) { const r = Math.hypot(x - islet.x, (y - islet.y) * 1.2) / islet.r; if (r < 1.3) h = Math.max(h, lake.level - 0.4 + 0.62 * (1 - smooth(0.7, 1.25, r))); }
     // 长堤：湖中间一道，桥洞那两段不填
@@ -116,6 +128,11 @@ export function buildLake(world, plan, opts) {
     // 跑道过溪：一段木板
     const k0 = loop.findIndex(([x, y]) => distTo(x, y, outlet) < 0.5);
     if (k0 >= 0) { const [x, y] = loop[k0]; b.box(x - 0.8, y - 0.8, T + 0.2, x + 0.8, y + 0.8, T + 0.3, 'deck'); }
+    // 跑者沿白线走，过溪时踩在木板上。路线留给画面，不进用户填的世界数据。
+    b.actor('runners', { pts: loop.map(([x, y]) => {
+      const onBridge = k0 >= 0 && Math.max(Math.abs(x - loop[k0][0]), Math.abs(y - loop[k0][1])) <= .86;
+      return [x, y, Math.max(pathZ(x, y) + .008, onBridge ? T + .3 : 0)];
+    }) });
   });
   for (const [x, y] of loop) cl.add(x, y, 1.3, 1.3, '跑道');
 
@@ -154,11 +171,11 @@ export function buildLake(world, plan, opts) {
   }
   // 地标
   for (const { m, slot } of used) ctx.placeLandmark(m.name, { ...slot, z: slot.key === 'hill' ? T + ledge.h + 0.04 : slot.key === 'islet' ? T + lake.level + 0.24 : zAt(slot.x, slot.y) }, m.part, m.item);
-  if (used.some((u) => u.slot.key === 'hill')) b.object(() => {
+  if (onHill) b.object(() => {
     const x0 = ledge.x - ledge.w / 2, x1 = ledge.x + ledge.w / 2, y0 = ledge.y - ledge.d / 2;
     b.box(x0 - 0.1, y0 - 0.14, T + ledge.h - 1.4, x1 + 0.1, y0 + 0.05, T + ledge.h + 0.06, 'stone_wall');
     b.box(x0, y0, T + ledge.h - 0.02, x1, ledge.y + ledge.d / 2, T + ledge.h + 0.04, 'paving_plaza');
-    stairs(b, x0 + 0.7, y0 - 2.0, y0, zAt(x0 + 0.7, y0 - 2.0) - 0.05, T + ledge.h, 0.9);
+    stairs(b, stairX, stepY, y0, T + .29, T + ledge.h, .9);
   });
 
   // ---------------------------------------------------------------- 其余户外物件

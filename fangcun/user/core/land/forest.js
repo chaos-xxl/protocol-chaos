@@ -111,6 +111,7 @@ export function buildForest(world, plan, opts) {
     }
     for (let i = -6; i <= 6; i++) b.box(i * 0.3 - 0.14, -0.68, 0.09, i * 0.3 + 0.14, 0.68, 0.2, 'wood');
   }));
+  b.actor('walk', { at: [bridge.x - 1.67, bridge.y, T + bridge.h + .2], to: [bridge.x + 1.67, bridge.y, T + bridge.h + .2] });
   // 山道上的踏石和水边的小石块。
   const rocks = ctx.rand('forest:rocks');
   for (const [x, y] of resample(trails[1].map(p => [...p, 0]), 0.54)) {

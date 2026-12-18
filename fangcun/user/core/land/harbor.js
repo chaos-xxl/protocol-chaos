@@ -94,6 +94,7 @@ export function buildHarbor(world, plan, opts) {
     b.at(pierX + 0.4, pierY1 + 0.5, T + SEA + QUAY, () => stoneLantern(b));
   });
   cl.add(pierX, (pierY0 + pierY1) / 2, 1.8, pierY0 - pierY1, '栈桥');
+  if (pierY0 - pierY1 > 4) b.actor('walk', { at: [pierX, pierY0 - .76, T + SEA + QUAY], to: [pierX, pierY1 + .94, T + SEA + QUAY] });
   // 让桥接在步道上，沙滩一侧补一对落地的桥墩和几级下沙滩的石阶。
   const crossing = creek.find(([, y]) => y < rowY - 0.5);
   if (crossing) b.object(() => {
