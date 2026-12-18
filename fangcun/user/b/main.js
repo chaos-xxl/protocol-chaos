@@ -323,6 +323,8 @@ if (!still) {
   const t0 = performance.now();
   let last = t0;
   const loop = (now) => {
+    // 初次回调可能带着编译前的帧时间。保留已画好的起点，别倒放到积木还没入场的负时间。
+    now = Math.max(now, last);
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     update(tStart + (now - t0) / 1000, dt);
     orbit.tick(dt);
