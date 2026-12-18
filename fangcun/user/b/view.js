@@ -88,9 +88,20 @@ export function cameraView({ camera, target, frame, sun, sunlight, renderer, ang
     pose.tilt = limit(pose.tilt + dy, 3 * rad, 74 * rad);
     place();
   }
-  function zoom(by) {
+  function zoom(by, x, y) {
     stop();
-    pose.zoom = limit(pose.zoom * by, 0.9, 21);
+    const z = limit(pose.zoom * by, .9, 21);
+    // 全景里向鼠标或双指的中点走近。拉回全景时让世界回到中央。
+    if (size && x != null && y != null) {
+      const m = camera.matrixWorld.elements;
+      const k = span / size * (1 / Math.max(1, pose.zoom) - 1 / Math.max(1, z));
+      const a = (x - cx) * k, b = (cy - y) * k;
+      const range = Math.min(16, Math.max(0, z - 1) * 14);
+      pose.x = limit(pose.x + m[0] * a + m[4] * b, front.x - range, front.x + range);
+      pose.y = limit(pose.y + m[1] * a + m[5] * b, front.y - range, front.y + range);
+      pose.z = limit(pose.z + m[2] * a + m[6] * b, front.z - range, front.z + range);
+    }
+    pose.zoom = z;
     place();
   }
   function focus(f) {
@@ -111,7 +122,9 @@ export function cameraView({ camera, target, frame, sun, sunlight, renderer, ang
 }
 
 // 一个手指拖动，两个手指捏合。移动超过阈值或用过第二根手指就不能再触发点选。
-export function gestures(canvas, view, { pick, hover, leave, home, close, changed }) {
+export function gestures(canvas, view, { pick, hover, leave, home, close, changed, stage = canvas, anchored }) {
+  const navigable = e => e.target === canvas || e.target === stage || e.target.classList?.contains('fc-pin');
+  const zoom = (by, x, y) => anchored?.() ? view.zoom(by, x, y) : view.zoom(by);
   const pointers = new Map();
   let moved = false, speed = 0, lastTime = 0, lastDistance = 0;
   function distance() {
@@ -123,26 +136,31 @@ export function gestures(canvas, view, { pick, hover, leave, home, close, change
     return 0;
   }
   canvas.style.touchAction = 'none';
-  canvas.addEventListener('pointerdown', e => {
-    if (e.button !== 0) return;
+  stage.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || !navigable(e)) return;
     leave();
     view.stop();
-    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, node: e.target });
     moved = pointers.size > 1;
     speed = 0; lastTime = e.timeStamp; lastDistance = distance();
-    canvas.setPointerCapture(e.pointerId);
+    stage.setPointerCapture(e.pointerId);
     canvas.style.cursor = 'grabbing';
   });
-  canvas.addEventListener('pointermove', e => {
+  stage.addEventListener('pointermove', e => {
     const p = pointers.get(e.pointerId);
-    if (!p) { if (!pointers.size && e.pointerType === 'mouse') hover(e); return; }
+    if (!p) { if (!pointers.size && e.pointerType === 'mouse' && e.target === canvas) hover(e); return; }
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
     if (!moved && dx * dx + dy * dy < 25) return;
     moved = true;
     p.x = e.clientX; p.y = e.clientY;
     if (pointers.size > 1) {
       const d = distance();
-      if (d > 5 && lastDistance > 5) view.zoom(d / lastDistance);
+      if (d > 5 && lastDistance > 5) {
+        for (const other of pointers.values()) if (other !== p) {
+          zoom(d / lastDistance, (other.x + p.x) / 2, (other.y + p.y) / 2);
+          break;
+        }
+      }
       lastDistance = d; speed = 0;
     } else {
       const a = -dx * 0.006;
@@ -159,17 +177,18 @@ export function gestures(canvas, view, { pick, hover, leave, home, close, change
     if (pointers.size) { lastDistance = distance(); return; }
     canvas.style.cursor = 'grab';
     if (e.type !== 'pointerup') return;
-    if (!moved && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 5) pick(e);
+    if (!moved && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 5) pick(e, p.node);
     else if (e.timeStamp - lastTime < 80) view.release(speed);
   }
-  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(name, release);
-  canvas.addEventListener('pointerleave', leave);
-  canvas.addEventListener('wheel', e => {
+  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) stage.addEventListener(name, release);
+  stage.addEventListener('pointerleave', leave);
+  stage.addEventListener('wheel', e => {
+    if (!navigable(e)) return;
     e.preventDefault(); leave();
-    view.zoom(Math.exp(-limit(e.deltaY * (e.deltaMode === 1 ? 0.033 : 0.0016), -0.4, 0.4)));
+    zoom(Math.exp(-limit(e.deltaY * (e.deltaMode === 1 ? 0.033 : 0.0016), -0.4, 0.4)), e.clientX, e.clientY);
     changed();
   }, { passive: false });
-  canvas.addEventListener('dblclick', home);
+  stage.addEventListener('dblclick', e => { if (navigable(e)) home(); });
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input,select,textarea')) return;
     if (e.key === 'Escape') { close(); return; }

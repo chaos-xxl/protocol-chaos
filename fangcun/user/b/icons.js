@@ -1,5 +1,7 @@
 // 界面的线图标，不进入场景和分享卡。
 const paths = {
+  immerse: 'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5',
+  restore: 'M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5',
   back: 'M14 5l-7 7 7 7', next: 'M10 5l7 7-7 7', down: 'M5 9l7 7 7-7',
   close: 'M6 6l12 12M6 18L18 6', plus: 'M5 12h14M12 5v14', minus: 'M5 12h14',
   reset: 'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5M9 12a3 3 0 1 1 6 0 3 3 0 1 1-6 0',

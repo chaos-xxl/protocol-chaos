@@ -2,20 +2,13 @@
 // 投到很小的正交深度格里，比较几个方向能看见多少目标。只在点选时算，结果随世界缓存。
 const N = 28, mid = (N - 1) / 2, rad = Math.PI / 180;
 const length = N * N;
-export function sight(world) {
+export function blocks(world) {
   const { count, pos, mat, materials } = world;
-  const cached = new Map(), cover = new Array(count), visible = new Uint8Array(count);
+  const cover = new Array(count), visible = new Uint8Array(count);
   for (const c of world.covers || []) cover.fill(c.key, c.start, c.end);
   for (let i = 0; i < count; i++) {
     const m = materials[mat[i]];
     if (!m.bg && !m.water && m.id !== 'foam') visible[i] = 1;
-  }
-  const subject = new Float32Array(length), rest = new Float32Array(length);
-  const ax = new Float32Array(3), ay = new Float32Array(3), dz = new Float32Array(3);
-  const weights = new Float32Array(length);
-  for (let i = 0; i < length; i++) {
-    const x = i % N - mid, y = Math.floor(i / N) - mid;
-    weights[i] = 1 / (1 + (x * x + y * y) * 0.016);
   }
   // 连续的面大多属于同一件物体。先按块排掉完全不在小取景框里的面。
   const chunks = [];
@@ -29,7 +22,20 @@ export function sight(world) {
       if (z < z0) z0 = z; if (z > z1) z1 = z;
     }
     chunks.push({ a, b, x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2,
+      dx: (x1 - x0) / 2, dy: (y1 - y0) / 2, dz: (z1 - z0) / 2,
       r: Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 });
+  }
+  return { chunks, visible, cover };
+}
+
+export function sight(world, { chunks, visible, cover } = blocks(world)) {
+  const { pos } = world, cached = new Map();
+  const subject = new Float32Array(length), rest = new Float32Array(length);
+  const ax = new Float32Array(3), ay = new Float32Array(3), dz = new Float32Array(3);
+  const weights = new Float32Array(length);
+  for (let i = 0; i < length; i++) {
+    const x = i % N - mid, y = Math.floor(i / N) - mid;
+    weights[i] = 1 / (1 + (x * x + y * y) * 0.016);
   }
   function measure(f, angle, elevation) {
     const [cx, cy, cz] = f.center, span = f.focus ? 4 : Math.max(0.5, ...f.size) * 1.13;

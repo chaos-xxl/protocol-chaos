@@ -53,11 +53,29 @@ body.fc { --ink: #243e38; --warm: #b44b2c; --soft: #716c62; --line: #77694527; -
 .fc .fc-primary { background:#214c40; min-height:46px; padding:0 21px; color:#fff9eb; box-shadow:0 4px 12px #1b422726; font-weight:650; }
 .fc .fc-primary:hover:not(:disabled) { background:#316453 }
 .fc .fc-primary svg { color:#ffda80; width:21px; height:21px; }
-.fc .fc-pin { position:absolute; left:0; top:0; width:40px; height:40px; margin:-20px; background:none!important; }
-.fc .fc-pin::before { content:""; height:12px; width:12px; border:2.5px solid white; border-radius:50%; background:#df542f;
-  box-shadow:0 1px 6px #51291b88,0 0 0 6px #fff8e651; transition:transform .15s; }
-.fc .fc-pin:hover::before, .fc .fc-pin:focus-visible::before { transform:scale(1.35); }
-.fc .fc-pin.landscape::before { background:#367e74 }
+.fc .fc-pin { position:absolute; z-index:1; left:0; top:0; width:32px; height:32px; margin:-16px; background:none!important;
+  touch-action:none; -webkit-tap-highlight-color:transparent; }
+.fc .fc-pin::before { content:""; width:8px; height:8px; background:#de5b3e; border-radius:50%; border:2px solid #fffaf0f2;
+  box-shadow:0 1px 4px #5b311651,0 0 0 4px #fff9e639; transition:transform .16s,box-shadow .16s; }
+.fc .fc-pin:hover::before,.fc .fc-pin:focus-visible::before { transform:scale(1.32); box-shadow:0 2px 6px #51291b61,0 0 0 5px #fff8e65e; }
+.fc .fc-pin:focus-visible { outline-offset:0 }
+.fc .fc-immerse svg { width:17px; height:17px; }
+.fc.immersed #fc-stage::after,.fc.immersed #fc-stage::before { opacity:0; }
+.fc.immersed .fc-brand,.fc.immersed #fc-panel,.fc.immersed .fc-bottom,.fc.immersed .fc-tools .fc-modes,
+.fc.immersed .fc-tools button:not(.fc-immerse),.fc.immersed .fc-tip,.fc.immersed .fc-leader { display:none }
+.fc.immersed .fc-top { justify-content:flex-end; }
+.fc.immersed .fc-buttons { opacity:.42; transition:opacity .2s; }
+.fc.immersed .fc-buttons:hover,.fc.immersed .fc-buttons:focus-within { opacity:1; }
+@media(pointer:coarse) { .fc .fc-pin { width:42px; height:42px; margin:-21px } }
+@media(max-width:740px) {
+  .fc .fc-tools .fc-buttons button span { display:none }
+}
+@media(max-width:359px) {
+  .fc .fc-brand .fc-logo { display:none }
+  .fc .fc-tools .fc-buttons button { min-width:29px; padding:0 4px; }
+  .fc .fc-tools .fc-modes button { min-width:31px; padding:0 4px; }
+  .fc .fc-brand .fc-file { height:32px; padding:0 3px; }
+}
 .fc .fc-tip, .fc .fc-toast { position:fixed; z-index:9; width:max-content; max-width:min(280px,88vw); border-radius:13px;
    background:#fffdf6f7; box-shadow:0 8px 26px #3d311e24; border:1px solid #79613c28; padding:10px 14px; pointer-events:none; overflow-wrap:anywhere }
 .fc .fc-tip b { display:block; font-size:14px; }

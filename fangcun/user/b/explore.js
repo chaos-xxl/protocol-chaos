@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { openStories } from '../core/stories.js';
 import { describe, featuresOf, matchStory } from './features.js';
 import { gestures } from './view.js';
-import { sight } from './sight.js';
+import { sight, blocks } from './sight.js';
+import { groupPins, surfaceLocator } from './pins.js';
 import { icon } from './icons.js';
 import { caption } from './caption.js';
 import { style } from './exploreStyle.js';
@@ -33,11 +34,12 @@ const priority = f => order.includes(f.kind) ? order.indexOf(f.kind) : f.scenery
 export function explore({ canvas, camera, world, meshes, moving, visit, orbit, compose, reveal, sound, card, who, pair, stories, redraw, art }) {
   const fictional = !!stories && !pair;
   const { entries, face } = featuresOf(world);
-  const viewpoint = sight(world);
+  const space = blocks(world), viewpoint = sight(world, space), locator = surfaceLocator(world, face, space);
+  const points = groupPins(entries);
   const ordered = [...entries].sort((a, b) => priority(a) - priority(b));
   const initialName = Object.hasOwn(samples, who) && fictional ? samples[who] : '';
   let active = null, open = false, previous = null, enabled = true, scroll = 0, caller;
-  let query = '';
+  let query = '', quiet = false;
   let toastTimer, hoverTimer, generation = 0;
   document.head.append(el('style', '', style));
   document.body.classList.add('fc');
@@ -91,11 +93,15 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     finally { save.disabled = false; }
   }, true);
   save.title = '保存完整正面图，两倍和三倍大小，不含文字';
-  switches.append(audio, save); tools.append(switches); top.append(brand, tools);
+  const immerse = button('沉浸', 'immerse', toggleQuiet, true, 'fc-immerse');
+  immerse.setAttribute('aria-label', '沉浸预览');
+  immerse.setAttribute('aria-pressed', 'false');
+  immerse.title = '沉浸预览，隐藏圆点和文字';
+  switches.append(immerse, audio, save); tools.append(switches); top.append(brand, tools);
 
   const bottom = el('div', 'fc-ui fc-bottom'), bar = el('div'), zoom = el('div', 'fc-buttons fc-float');
   const touch = navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;
-  const hint = el('div', 'fc-hint', touch ? '拖动旋转 · 双指缩放 · 轻点物件' : '拖动旋转 · 滚轮缩放 · 点一点房子和小物件');
+  const hint = el('div', 'fc-hint', touch ? '轻点圆点走近 · 双指缩放' : '悬停看提示 · 点击走近 · 拖动旋转');
   const start = button('走近看看', 'compass', () => index(true), true, 'fc-primary');
   start.setAttribute('aria-controls', 'fc-panel');
   const minus = button('缩小', 'minus', () => { orbit.zoom(1 / 1.3); redraw(); });
@@ -110,6 +116,18 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   stage.append(bottom);
   document.body.append(stage, top, panel, tip, toast);
   const note = caption(stage, panel, compose);
+  function toggleQuiet() {
+    quiet = !quiet;
+    leave(); toast.hidden = true;
+    document.body.classList.toggle('immersed', quiet);
+    immerse.setAttribute('aria-pressed', String(quiet));
+    const name = quiet ? '退出沉浸' : '沉浸预览';
+    immerse.setAttribute('aria-label', name);
+    immerse.title = quiet ? '退出沉浸（Esc）' : '沉浸预览，隐藏圆点和文字';
+    immerse.replaceChildren(icon(quiet ? 'restore' : 'immerse'), el('span', '', quiet ? name : '沉浸'));
+    measure();
+    redraw();
+  }
   // 矮屏或长记录时，留出继续阅读的入口，不让正文把选中的物件挤出屏幕。
   const more = button('继续阅读', '', () => {
     content.scrollBy({ top: Math.max(40, content.clientHeight - 34), behavior: 'auto' });
@@ -125,7 +143,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     toastTimer = setTimeout(() => { toast.hidden = true; toast.textContent = ''; }, 4300);
   }
   function leave() {
-    clearTimeout(hoverTimer); tip.hidden = true; tip.replaceChildren(); canvas.style.cursor = 'grab';
+    tipPin = null; clearTimeout(hoverTimer); tip.hidden = true; tip.replaceChildren(); canvas.style.cursor = 'grab';
   }
   function tooltip(f, x, y) {
     const { title, records } = describe(f, stories), first = records[0];
@@ -140,7 +158,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   const ray = new THREE.Raycaster(), pointer = new THREE.Vector2(), hits = [];
   const pickable = meshes.filter(m => m.userData.faces).concat(moving);
   function hit(x, y) {
-    if (!enabled) return;
+    if (!enabled || quiet) return;
     const rect = canvas.getBoundingClientRect();
     pointer.set((x - rect.left) / rect.width * 2 - 1, 1 - (y - rect.top) / rect.height * 2);
     ray.setFromCamera(pointer, camera);
@@ -155,7 +173,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   }
   function hover(e) {
     leave();
-    if (!enabled) return;
+    if (!enabled || quiet) return;
     const { clientX: x, clientY: y } = e;
     hoverTimer = setTimeout(() => {
       const f = hit(x, y);
@@ -163,49 +181,108 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     }, 170);
   }
 
-  // 小圆点只在翻目录时出现。按投影避让，挤在一起的物件仍可从目录选。
-  const v = new THREE.Vector3(), pins = [];
-  for (const f of ordered) {
-    const pin = button(f.word, '', () => select(f), false, 'fc-pin' + (f.scenery ? ' landscape' : ''));
-    pin.tabIndex = -1; pin.hidden = true; pin.dataset.kind = f.kind;
-    pin.onpointerenter = e => { if (e.pointerType === 'mouse') tooltip(f, e.clientX, e.clientY); };
-    pin.onpointerleave = leave;
+  // 圆点全景按地标分布，走近后只强调身边的东西。按钮比实际的圆点大，方便手指点中。
+  const pins = ordered.map(f => points[f.id]);
+  const ranked = [...pins].sort((a, b) => (a.rank < 0 ? 50 : a.rank) - (b.rank < 0 ? 50 : b.rank));
+  let tipPin;
+  for (const p of pins) {
+    const f = p.f, pin = p.pin = button(f.word, '', () => select(f), false, 'fc-pin');
+    pin.removeAttribute('title');
+    pin.hidden = true; pin.dataset.kind = f.kind; pin.dataset.id = f.id;
+    if (p.parent) pin.dataset.parent = p.parent.f.id;
+    pin.setAttribute('aria-label', describe(f, stories).title);
+    const peek = () => {
+      if (pin.hidden || quiet || !enabled) return;
+      leave(); tipPin = p;
+      tooltip(f, p.x, p.y);
+    };
+    pin.onpointerenter = e => { if (e.pointerType === 'mouse' && !e.buttons) peek(); };
+    pin.onfocus = () => { if (pin.matches(':focus-visible')) peek(); };
+    pin.onpointerleave = pin.onblur = leave;
     stage.append(pin);
-    pins.push({ f, pin, x: 0, y: 0, matches: true });
   }
-  const shown = [];
-  let cx, cy, width, height;
+  const shown = [], v = new THREE.Vector3();
+  let width, height, right, topLimit, bottomLimit, portrait, room, revealed = null;
   function measure() {
-    cx = cy = 0; width = stage.clientWidth; height = stage.clientHeight;
+    width = stage.clientWidth; height = stage.clientHeight;
     overflow();
-    note.measure(active, open);
+    right = width - 22; bottomLimit = height - 80; topLimit = height < 530 ? 54 : 78;
+    portrait = false;
+    if (open && !quiet) {
+      const r = panel.getBoundingClientRect();
+      portrait = !!active && getComputedStyle(panel).getPropertyValue('--portrait').trim() === '1';
+      if (portrait) topLimit = r.bottom + 26;
+      else if (r.left < 2) bottomLimit = r.top - 30;
+      else right = r.left - (active ? width * .085 : 22);
+    }
+    note.measure(quiet ? null : active, !quiet && open);
     project();
   }
-  function project() {
-    if (!open || !width || !enabled) return;
+  function neighborhood() {
     if (active) {
-      v.set(active.center[0], active.center[2], -active.center[1]).project(camera);
-      note.trace(Math.round((v.x + 1) * width / 2 + width * .042), Math.round((1 - v.y) * height / 2 - height * .033));
-      return;
+      const p = points[active.id];
+      return p.parent || (p.children ? p : null);
+    }
+    if (camera.zoom < 1.62 || open) return null;
+    let closest = null, best = .29;
+    for (let i = 0; i < points.length; i++) {
+      const b = points[i];
+      if (!b.children) continue;
+      const a = b.f.center;
+      v.set(a[0], a[2], -a[1]).project(camera);
+      const d = (v.x * v.x + v.y * v.y) * (b === room ? .72 : 1);
+      if (d < best) { best = d; closest = b; }
+    }
+    return closest;
+  }
+  function project() {
+    if (!width) return;
+    room = neighborhood();
+    const selected = active && points[active.id];
+    // 目录能直接带到小物件。手动退回远景时，收起室内标记和开口。
+    const inRoom = camera.zoom > 1.08;
+    const cut = inRoom ? selected?.room || room?.room || null : null;
+    if (revealed !== cut) { revealed = cut; reveal(cut); }
+    if (!enabled || quiet) {
+      for (let i = 0; i < pins.length; i++) pins[i].pin.hidden = true;
+      note.hide(); return;
+    }
+    locator.frame(camera, width, height, cut);
+    if (selected) {
+      if (locator.locate(selected, true, portrait)) note.trace(selected.x, selected.y);
+      else note.hide();
     }
     let n = 0;
-    const compact = innerWidth <= 820 || innerWidth <= innerHeight;
-    for (let i = 0; i < pins.length; i++) {
-      const p = pins[i], f = p.f;
-      v.set(f.center[0], f.center[2], -f.center[1]).project(camera);
-      const x = cx + width * (v.x + 1) * 0.5, y = cy + height * (1 - v.y) * 0.5;
-      let ok = p.matches && n < (compact ? 5 : 7) && Math.abs(v.x) < 0.93 && Math.abs(v.y) < 0.94 &&
-        y > (compact ? 16 : 72) && y < cy * 2 + height - (compact ? 48 : 78);
+    const compact = width < 700, near = camera.zoom > 1.44;
+    const max = active ? 4 : open || near ? (compact ? 5 : 7) : compact ? 4 : 5;
+    const gap = compact ? 46 : near || open ? 51 : 83;
+    const sorted = room || active || open ? pins : ranked;
+    for (let i = 0; i < sorted.length; i++) {
+      const p = sorted[i], f = p.f;
+      let ok = n < max && p !== selected;
+      if (ok && open && !active) ok = p.matches && !f.inside;
+      else if (ok && room) ok = inRoom && p.parent === room;
+      else if (ok && active) ok = !!active.companion && f.keys.includes(active.companion);
+      else if (ok) ok = !f.inside && (near || p.rank >= 0);
+      if (ok) {
+        const a = f.center;
+        v.set(a[0], a[2], -a[1]).project(camera);
+        ok = Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.15 && locator.locate(p, false, portrait);
+      }
+      if (ok) {
+        ok = p.x >= 21 && p.x <= right && p.y >= topLimit && p.y <= bottomLimit;
+        if (ok && selected) ok = Math.hypot(p.x - selected.x, p.y - selected.y) >= gap * .76;
+      }
       for (let j = 0; ok && j < n; j++) {
-        const dx = shown[j].x - x, dy = shown[j].y - y;
-        if (dx * dx + dy * dy < (compact ? 44 * 44 : 57 * 57)) ok = false;
+        const dx = shown[j].x - p.x, dy = shown[j].y - p.y;
+        if (dx * dx + dy * dy < gap * gap) ok = false;
       }
       if (p.pin.hidden === ok) p.pin.hidden = !ok;
-      if (!ok) continue;
+      if (!ok) { if (tipPin === p) leave(); continue; }
       shown[n++] = p;
-      if (x !== p.x || y !== p.y) {
-        p.x = x; p.y = y;
-        p.pin.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+      if (p.x !== p.lastX || p.y !== p.lastY) {
+        p.lastX = p.x; p.lastY = p.y;
+        p.pin.style.transform = 'translate(' + p.x + 'px,' + p.y + 'px)';
       }
     }
   }
@@ -235,14 +312,12 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     if (!active && open) scroll = content.scrollTop;
     if (!previous) previous = { ...orbit.pose };
     layout(true, f);
-    reveal(typeof f?.inside === 'string' ? f.inside : null);
   }
   function close() {
     if (!open) return;
     generation++; query = '';
     layout(false);
     measure();
-    reveal(null);
     if (previous) orbit.go(previous);
     previous = null;
     redraw();
@@ -271,7 +346,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     content.append(search, status, list);
     const rows = pins.map(p => {
       const { f, pin } = p, info = describe(f, stories);
-      pin.title = info.title; pin.setAttribute('aria-label', info.title);
+      pin.setAttribute('aria-label', info.title);
       const item = el('li'), row = button(info.title, '', () => select(f));
       row.dataset.kind = f.kind; row.dataset.id = f.id;
       const tag = el('i', f.inside || f.scenery ? 'cool' : '');
@@ -318,11 +393,21 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     redraw();
   }
   function select(f) {
-    if (!enabled || active === f) return;
+    if (!enabled || quiet || active === f) return;
+    const parent = points[f.id].parent?.f;
+    const back = !query.trim() && parent && (parent === active || parent === room?.f);
     openPanel(f);
-    orbit.focus(viewpoint(f));
+    let view = viewpoint(f);
+    if (points[f.id].children) {
+      // 小屋从屋顶看进去。商店和楼房从开口看进去，上一层楼板仍保留。
+      if (f.kind === 'cottage') view = { ...f, angle: -32, elevation: 44, center: [f.center[0], f.center[1], f.center[2] - 1.15] };
+      else view = { ...f, angle: -38, elevation: f.kind === 'shop' ? 10 : 14 };
+    }
+    orbit.focus(view);
     const { title: name, records } = describe(f, stories);
-    head.append(button(query.trim() ? '查找结果' : '全部地点', 'back', () => index(), true), more, exit);
+    const up = back ? button('返回' + parent.word, 'back', () => select(parent), true)
+      : button(query.trim() ? '查找结果' : '全部地点', 'back', () => index(), true);
+    head.append(up, more, exit);
     const source = f.scenery ? '看风景' : records.length ? (fictional ? '虚构样例' : '本机记录') : '走近看看';
     title(name, name === f.word ? source : source + '  ·  ' + f.word);
     for (const r of records) {
@@ -361,7 +446,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   function removeRecords() {
     generation++; stories = null; query = '';
     leave(); showSource();
-    for (const p of pins) { p.pin.title = p.f.word; p.pin.setAttribute('aria-label', p.f.word); }
+    for (const p of pins) { p.pin.setAttribute('aria-label', p.f.word); }
     if (open) index(true);
     else start.focus({ preventScroll: true });
     notify('已从本页移除记录。原文件仍保存在本机。');
@@ -375,6 +460,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
       const loaded = openStories(JSON.parse(await selected.text()), pair);
       if (request !== generation) return;
       stories = loaded; showSource();
+      for (const p of pins) p.pin.setAttribute('aria-label', describe(p.f, stories).title);
       query = '';
       if (active) { const f = active; active = null; select(f); } else index(true);
       notify('记录已载入，仅在此页查看。');
@@ -390,11 +476,14 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   }
   if (pair) addEventListener('pagehide', () => {
     generation++; stories = null; query = ''; leave(); close(); showSource();
-    for (const p of pins) { p.pin.title = p.f.word; p.pin.setAttribute('aria-label', p.f.word); }
+    for (const p of pins) { p.pin.setAttribute('aria-label', p.f.word); }
   });
   gestures(canvas, orbit, {
-    pick(e) { const f = hit(e.clientX, e.clientY); if (f) select(f); },
-    hover, leave, home, close, changed: redraw,
+    pick(e, node) {
+      const f = node?.classList.contains('fc-pin') ? entries[node.dataset.id] : hit(e.clientX, e.clientY);
+      if (f) select(f);
+    },
+    hover, leave, home, close() { if (quiet) toggleQuiet(); else close(); }, changed: redraw, stage, anchored: () => !open,
   });
   const observer = new ResizeObserver(measure);
   observer.observe(stage); observer.observe(panel);
@@ -413,6 +502,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
       if (enabled === ok) return;
       enabled = ok; start.disabled = !ok;
       if (!ok) close();
+      project();
     },
   };
 }
