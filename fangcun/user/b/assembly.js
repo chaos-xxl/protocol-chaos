@@ -1,14 +1,16 @@
 // 只在 ?grow=1 时做一次。按建造时的物件分组，合批后同一件积木仍然整块移动。
-// 每件只记录开始时间、正上方的落差和时长，横向坐标始终用原值。
+// 每件只记录开始时间、正上方的落差和时长。落地时给整座底板一次冲量。
 import { SIDE } from '../core/rules.js';
 
 const buildings = new Set(['cottage', 'house', 'flat', 'shop', 'office', 'studio', 'greenhouse']);
 const foot = new Set(['floor_wood', 'floor_tile', 'paving_plaza']);
 const cap = new Set(['roof_red', 'roof_grey', 'membrane']);
 const land = new Set(['soil_a', 'terrain', 'sea', 'coral', 'foam', 'water', 'brook', 'waterfall', 'edge_fall', 'stone_rim']);
-const plate = [0, 4.4, .3];
+export const LIVE = 2;
+const pace = .75;
+const plate = [0, 4.4, .3 * pace];
 // 让积木从画面上沿进入。相同的下落距离和时长让处在上下层的积木保持先后顺序。
-const drop = start => [start, 36, .48];
+const drop = start => [start * pace, 36, .48 * pace];
 const box = () => ({ x0: Infinity, y0: Infinity, z0: Infinity, x1: -Infinity, y1: -Infinity, z1: -Infinity });
 const clamp = x => Math.min(1, Math.max(0, x));
 const midX = g => (g.x1 + g.x0) / 2, midY = g => (g.y1 + g.y0) / 2;
@@ -66,8 +68,71 @@ export function growthPlan({ count, pos, mat, materials, obj, features = [] }) {
       g.z0 = Math.min(g.z0, pos[j + 2]); g.z1 = Math.max(g.z1, pos[j + 2]);
     }
   }
-  const moves = Array.from(pieces.values(), flight);
-  return i => moves[owner[i]];
+  const moves = [], hits = new Map();
+  for (const g of pieces.values()) {
+    const move = flight(g);
+    moves.push(move);
+    if (g.ids.has('bg')) continue;
+    // 土层、水、花草共用底板，只在正中心着地一次。
+    if (move === plate) {
+      if (!hits.has(plate[2])) hits.set(plate[2], { at: plate[2], load: 1, x: 0, y: 0 });
+      continue;
+    }
+    const load = weight(g);
+    if (load < .008) continue;
+    const at = move[0] + move[2];
+    let hit = hits.get(at);
+    if (!hit) {
+      hit = { at, load: 0, x: 0, y: 0 };
+      hits.set(at, hit);
+    }
+    // 同时落下的组件合并为一次触地。两侧等重时力矩抵消，向下的力仍相加。
+    hit.load += load;
+    hit.x += load * midX(g) / (SIDE / 2);
+    hit.y += load * midY(g) / (SIDE / 2);
+  }
+  // 同一拍落下的零件再多也只压一次，保留它们共同的重心。
+  for (const hit of hits.values()) {
+    const scale = 1.25 * Math.tanh(hit.load / 1.25) / hit.load;
+    hit.load *= scale;
+    hit.x *= scale;
+    hit.y *= scale;
+  }
+  return { piece: i => moves[owner[i]], hits: Array.from(hits.values()) };
+}
+
+// 积木的占地和高度用来估计相对重量。树冠、栏杆等镂空组件不能按实心方块算。
+function weight(g) {
+  const area = (g.x1 - g.x0) * (g.y1 - g.y0);
+  const bulk = area * (.6 + Math.min(2, g.z1 - g.z0)) / 55;
+  if (g.ids.has('hull')) return .72;
+  if (g.landmark) return Math.min(.85, bulk * 1.3);
+  if (g.house) return Math.min(1.2, bulk);
+  if (g.leaves) return Math.min(.035, bulk * .12);
+  return Math.min(.45, bulk * .65);
+}
+
+// 一次短促的阻尼振动。直接按绝对时间求值，暂停、倒放和跳帧都不积累误差。
+export function boardAt(hits, t, out) {
+  let down = 0, x = 0, y = 0;
+  for (let i = 0; i < hits.length; i++) {
+    const hit = hits[i], age = t - hit.at;
+    if (age <= 0 || age >= .2) continue;
+    // 板面先下沉，倾斜稍慢半拍，最后两三帧平滑归零。
+    const tail = Math.min(1, (.2 - age) / .04);
+    const decay = Math.exp(-18 * age) * tail * tail * (3 - 2 * tail);
+    const rock = 2.2 * Math.sin(age * Math.PI / .11) * decay;
+    down += hit.load * 2 * Math.sin(age * Math.PI / .09) * decay;
+    x += hit.x * rock;
+    y += hit.y * rock;
+  }
+  // 限制成片楼层或整排树同时落下时的幅度。场景的 (x,y) 在 three 里是 (x,-z)。
+  const moment = Math.hypot(x, y);
+  const angle = moment ? -.024 * Math.tanh(1.3 * moment) / moment : 0;
+  out.sink = down ? -.235 * Math.tanh(down) : 0;
+  out.rx = angle * y;
+  out.rz = angle * x;
+  return out;
 }
 
 function flight(g) {

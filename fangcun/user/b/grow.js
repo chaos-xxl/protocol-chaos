@@ -1,8 +1,8 @@
 // ?grow=1。只让显示网格参与拼装，画完仍是原先的世界。
 import * as THREE from 'three';
-export { growthPlan } from './assembly.js';
-
-export const LIVE = 2.4;
+import { SIDE } from '../core/rules.js';
+import { boardAt, LIVE } from './assembly.js';
+export { growthPlan, LIVE } from './assembly.js';
 
 // 着色器合批前已经确定每个面的行程。三个顶点共享同一个变换，细分的海水也一样。
 export function bindGrowth(mesh, tris, plan) {
@@ -18,20 +18,25 @@ export function bindGrowth(mesh, tris, plan) {
 const assembly = `
   attribute vec3 dropPlan;
   uniform float growing;
+  uniform mat4 board;
+  float phase() { return (growing - dropPlan.x) / dropPlan.z; }
+  // 空中的积木沿竖直方向落下，接近落点才跟随底板，已落地的物体保持刚性连接。
+  float attached() { return smoothstep(.84, 1., phase()); }
   vec3 assemble(vec3 p) {
-    if (growing >= ${LIVE}) return p;
-    float u = (growing - dropPlan.x) / dropPlan.z;
-    if (u >= 1.) return p;
+    if (growing >= ${LIVE.toFixed(1)}) return p;
+    float u = phase();
     if (u < 0.) return vec3(0.);
-    // 每件只在竖直方向平移，快到时收速，贴合后不回弹。
-    float left = 1. - u;
-    p.y += dropPlan.y * left * (.08 + .92 * left * left);
-    return p;
+    float left = max(0., 1. - u);
+    vec3 base = mix(p, (board * vec4(p, 1.)).xyz, attached());
+    base.y += dropPlan.y * left * (.26 + .74 * left * left);
+    return base;
   }
 `;
 
-export function growWorld(meshes, normalMaterial) {
-  const clock = { value: 0 };
+export function growWorld(meshes, normalMaterial, plan) {
+  const clock = { value: 0 }, board = { value: new THREE.Matrix4() };
+  const tilt = new THREE.Euler(), pose = {};
+  const floor = meshes.find(mesh => mesh.userData.def.bg);
   // 可见表面、投影和像素模式的法线用同一个时钟。海底光纹等海水落定后再显现。
   const hook = (material, caustics = false) => {
     const prior = material.onBeforeCompile, key = material.customProgramCacheKey();
@@ -39,8 +44,13 @@ export function growWorld(meshes, normalMaterial) {
     material.onBeforeCompile = (shader, renderer) => {
       prior.call(material, shader, renderer);
       shader.uniforms.growing = clock;
+      shader.uniforms.board = board;
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\n' + assembly)
+        .replace('#include <defaultnormal_vertex>', `if (growing < ${LIVE.toFixed(1)}) {
+            objectNormal = mix(objectNormal, mat3(board) * objectNormal, attached());
+          }
+          #include <defaultnormal_vertex>`)
         .replace('#include <project_vertex>', `transformed = assemble(transformed);
           ${caustics ? 'vCaustics.z *= smoothstep(.13, .38, growing);' : ''}
           #include <project_vertex>`);
@@ -54,5 +64,19 @@ export function growWorld(meshes, normalMaterial) {
     hook(mesh.material, mesh.userData.caustics);
     if (mesh.castShadow) mesh.customDepthMaterial = depth;
   }
-  return t => { clock.value = t; };
+  return t => {
+    if (t >= LIVE && clock.value >= LIVE) return;
+    clock.value = t;
+    const m = board.value;
+    if (t >= LIVE || !plan.feedback) {
+      m.identity();
+      if (floor) floor.position.y = 0;
+      return;
+    }
+    boardAt(plan.hits, t, pose);
+    m.makeRotationFromEuler(tilt.set(pose.rx, 0, pose.rz));
+    m.setPosition(0, pose.sink, 0);
+    // 接影面始终不高于底板最低的角，翘起的一侧自然露出空隙。
+    if (floor) floor.position.y = Math.min(0, pose.sink - SIDE / 2 * (Math.abs(m.elements[1]) + Math.abs(m.elements[9])));
+  };
 }

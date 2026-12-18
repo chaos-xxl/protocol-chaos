@@ -734,7 +734,7 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
     });
   });
   if (grow) {
-    const rise = growWorld(meshes, normalMaterial);
+    const rise = growWorld(meshes, normalMaterial, grow);
     const actors = scene.children.slice(first);
     const opacity = actors.map(a => a.isPoints ? a.material.opacity : 1);
     return (t, dt) => {

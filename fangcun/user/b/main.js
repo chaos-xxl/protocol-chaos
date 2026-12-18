@@ -168,14 +168,14 @@ function toMeshes(scene) {
     if ((interactive || startOnPaper || sample) && !def.bg && !isFoam && def.id !== 'sea') mesh.userData.faces = Uint32Array.from(tris);
     if (shelter) mesh.userData.cover = shelter;
     if (boat) mesh.userData.boat = boat;
-    if (plan) bindGrowth(mesh, tris, plan);
+    if (plan) bindGrowth(mesh, tris, plan.piece);
     if (hasCaustics) mesh.userData.caustics = true;
     mesh.castShadow = !def.bg && !def.water && !isFoam; mesh.receiveShadow = true;
     if (def.water) mesh.renderOrder = 2;
     if (isFoam) mesh.renderOrder = 3;
     meshes.push(mesh);
   });
-  return meshes;
+  return { meshes, hits: plan && plan.hits };
 }
 
 const t0 = performance.now();
@@ -200,7 +200,8 @@ document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(BG);
 scene.fog = new THREE.Fog(0xf3e7d9, 148, 236);
-const meshes = toMeshes(world);
+const { meshes, hits } = toMeshes(world);
+const motion = grow && { hits, feedback: !matchMedia('(prefers-reduced-motion: reduce)').matches };
 for (const m of meshes) scene.add(m);
 const target = new THREE.Vector3(...toThree(...F.target));
 const sun = new THREE.DirectionalLight(0xffd9ac, Number(params.get('sun') || 2.65));
@@ -282,7 +283,7 @@ function compose(w, h, x, y, s) {
 const art = HD ? { paper: () => !finish.enabled, change(on) { changeStyle(on); composer.render(); } } : null;
 // 动态：?still=1 不动（截图、分享卡用），?t= 从某个时刻开始
 const sound = makeSound(world.actors || [], { seed: hashString((world.actors || []).map((a) => a.kind).join(',')) });
-const life = addLife(scene, meshes, world, { hd: HD, lights: lamps, grow, lite, normalMaterial: renderPass._normalMaterial });
+const life = addLife(scene, meshes, world, { hd: HD, lights: lamps, grow: motion, lite, normalMaterial: renderPass._normalMaterial });
 paintGround(meshes);
 if (HD && startOnPaper) changeStyle(true);
 // 一次只让开目标所在的屋顶或栏杆。烟也跟着对应的烟囱收起。
@@ -355,8 +356,9 @@ const view = deg => { orbit.step(deg); composer.render(); };
 // 录循环视频用（配 ?still=1）：按顺序一帧帧走，t 秒、转到 deg 度
 const step = (t, deg, dt = 1 / 30) => { update(grow ? t : tStart + t, dt); view(deg); };
 window.__fcB = { ready: true, ms: { build: tBuild - t0, render: performance.now() - tBuild, total: performance.now() - t0 }, triangles: world.count, lines, gl: renderer.getContext().getParameter(renderer.getContext().VERSION), card, hash, view, step, sound, az: () => (orbit.pose.az * 180) / Math.PI };
-// 宣传页自己控制时钟。只有嵌入的虚构样例可用这两个入口，个人网页不对外提供物件和文字。
+// 宣传页自己控制时钟。只有嵌入的虚构样例可用这些入口，个人网页不对外提供物件和文字。
 if (!interactive && sample && art) {
   window.__fcB.setPaper = art.change;
+  if (grow) window.__fcB.setImpact = on => { motion.feedback = !!on; };
   window.__fcB.pin = previewPins(world, camera, W * PX, H * PX);
 }
