@@ -1,7 +1,7 @@
 // 看景时只留操作按钮。碰到真实的三角面才显示提示，选中后在画面外读来源。
 import * as THREE from 'three';
 import { openStories } from '../core/stories.js';
-import { describe, featuresOf } from './features.js';
+import { describe, featuresOf, matchStory } from './features.js';
 import { gestures } from './view.js';
 import { sight } from './sight.js';
 import { icon } from './icons.js';
@@ -36,6 +36,7 @@ export function explore({ canvas, camera, world, meshes, orbit, reveal, sound, c
   const ordered = [...entries].sort((a, b) => priority(a) - priority(b));
   const initialName = Object.hasOwn(samples, who) && fictional ? samples[who] : '';
   let active = null, open = false, previous = null, enabled = true, scroll = 0, caller;
+  let query = '';
   let toastTimer, hoverTimer, generation = 0;
   document.head.append(el('style', '', style));
   document.body.classList.add('fc');
@@ -156,7 +157,7 @@ export function explore({ canvas, camera, world, meshes, orbit, reveal, sound, c
     pin.onpointerenter = e => { if (e.pointerType === 'mouse') tooltip(f, e.clientX, e.clientY); };
     pin.onpointerleave = leave;
     stage.append(pin);
-    pins.push({ f, pin, x: 0, y: 0 });
+    pins.push({ f, pin, x: 0, y: 0, matches: true });
   }
   const shown = [];
   let cx, cy, width, height;
@@ -173,7 +174,7 @@ export function explore({ canvas, camera, world, meshes, orbit, reveal, sound, c
       const p = pins[i], f = p.f;
       v.set(f.center[0], f.center[2], -f.center[1]).project(camera);
       const x = cx + width * (v.x + 1) * 0.5, y = cy + height * (1 - v.y) * 0.5;
-      let ok = n < (compact ? 5 : 7) && Math.abs(v.x) < 0.93 && Math.abs(v.y) < 0.94 &&
+      let ok = p.matches && n < (compact ? 5 : 7) && Math.abs(v.x) < 0.93 && Math.abs(v.y) < 0.94 &&
         y > (compact ? 16 : 72) && y < cy * 2 + height - (compact ? 48 : 78);
       for (let j = 0; ok && j < n; j++) {
         const dx = shown[j].x - x, dy = shown[j].y - y;
@@ -218,7 +219,7 @@ export function explore({ canvas, camera, world, meshes, orbit, reveal, sound, c
   }
   function close() {
     if (!open) return;
-    generation++;
+    generation++; query = '';
     layout(false);
     reveal(null);
     if (previous) orbit.go(previous);
@@ -231,30 +232,66 @@ export function explore({ canvas, camera, world, meshes, orbit, reveal, sound, c
   }
   function index(initial = false) {
     if (!enabled || !entries.length) return;
+    if (initial) query = '';
     const back = !!active;
     openPanel(null);
     if (back) orbit.go(previous);
     head.append(el('span', 'fc-kicker', fictional ? '虚构样例' : stories ? '本机记录' : '探索方寸'), exit);
     title(stories ? '藏在这里的事' : '想去哪里看看？');
-    content.append(el('p', '', stories ? '选一处，看看它和哪件事有关。' : '点画面上的圆点，或从下面挑一处。'));
+    const search = el('label', 'fc-search'), input = el('input');
+    input.type = 'search'; input.value = query; input.autocomplete = 'off';
+    input.spellcheck = false; input.maxLength = 96; input.enterKeyHint = 'search';
+    input.placeholder = stories ? '搜物件或你记得的事' : '搜物件或地点';
+    input.setAttribute('aria-label', input.placeholder);
+    search.append(icon('search'), input);
+    const status = el('p', 'fc-results'), list = el('ul', 'fc-index');
+    status.setAttribute('role', 'status');
     if (pair) recordsControl();
-    const list = el('ul', 'fc-index');
-    for (const p of pins) {
-      const { f, pin } = p, { title: name, records } = describe(f, stories);
-      pin.title = name; pin.setAttribute('aria-label', name);
-      const item = el('li'), row = button(name, '', () => select(f));
+    content.append(search, status, list);
+    const rows = pins.map(p => {
+      const { f, pin } = p, info = describe(f, stories);
+      pin.title = info.title; pin.setAttribute('aria-label', info.title);
+      const item = el('li'), row = button(info.title, '', () => select(f));
       row.dataset.kind = f.kind; row.dataset.id = f.id;
       const tag = el('i', f.inside || f.scenery ? 'cool' : '');
       tag.append(icon(f.kind));
-      const copy = el('span'); copy.append(el('b', '', name));
-      const first = records[0];
-      const line = first?.title !== name ? first?.title : first?.summary;
-      if (line) copy.append(el('small', '', line));
-      else if (f.scenery) copy.append(el('small', '', '看风景'));
+      const copy = el('span'), snippet = el('small');
+      copy.append(el('b', '', info.title), snippet);
       row.removeAttribute('aria-label');
       row.append(tag, copy, icon('next')); item.append(row); list.append(item);
+      return { p, info, item, snippet };
+    });
+    function filter() {
+      query = input.value;
+      const text = query.trim().toLowerCase();
+      let n = 0;
+      for (const { p, info, item, snippet } of rows) {
+        const result = matchStory(p.f, info, text);
+        p.matches = !!result;
+        item.hidden = !result;
+        if (!result) continue;
+        n++;
+        snippet.textContent = result.line || (p.f.scenery ? '看风景' : '');
+        snippet.hidden = !snippet.textContent;
+      }
+      status.hidden = !text;
+      status.textContent = n ? `找到 ${n} 处` : '没找到，试试更短的词。';
+      project();
     }
-    content.append(list);
+    input.oninput = filter;
+    input.onkeydown = e => {
+      if (e.isComposing) return;
+      if (e.key === 'Enter') {
+        const first = pins.find(p => p.matches);
+        if (first) select(first.f);
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (query) { input.value = ''; filter(); }
+        else close();
+      }
+    };
+    filter();
     content.scrollTop = initial ? 0 : scroll;
     redraw();
   }
@@ -263,7 +300,7 @@ export function explore({ canvas, camera, world, meshes, orbit, reveal, sound, c
     openPanel(f);
     orbit.focus(viewpoint(f));
     const { title: name, records } = describe(f, stories);
-    head.append(button('全部地点', 'back', () => index(), true), exit);
+    head.append(button(query.trim() ? '查找结果' : '全部地点', 'back', () => index(), true), exit);
     const source = f.scenery ? '看风景' : records.length ? (fictional ? '虚构样例' : '本机记录') : '走近看看';
     title(name, name === f.word ? source : source + '  ·  ' + f.word);
     for (const r of records) {
@@ -287,7 +324,7 @@ export function explore({ canvas, camera, world, meshes, orbit, reveal, sound, c
     content.scrollTop = 0;
     redraw();
   }
-  // 私人的文字只在当前页内存中存在。重新选择、收起或离开时不会存到网址和浏览器存储里。
+  // 本机记录仅用于当前页。移除或离开时也清空搜索词，不写入网址和浏览器存储。
   const file = el('input');
   file.type = 'file'; file.accept = '.json,application/json'; file.hidden = true;
   if (pair) document.body.append(file);
@@ -299,6 +336,7 @@ export function explore({ canvas, camera, world, meshes, orbit, reveal, sound, c
       const loaded = openStories(JSON.parse(await selected.text()), pair);
       if (request !== generation) return;
       stories = loaded;
+      query = '';
       if (active) { const f = active; active = null; select(f); } else index(true);
       notify('记录已载入，仅在此页查看。');
     } catch (err) {

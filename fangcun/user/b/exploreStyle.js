@@ -78,6 +78,14 @@ body.fc { --ink: #243e38; --warm: #b44b2c; --soft: #716c62; --line: #77694527; -
 .fc .fc-scroll h2:focus { outline:0 }
 .fc .fc-scroll p { margin:0 0 12px; color:var(--soft); font-size:13px; line-height:1.7; overflow-wrap:anywhere }
 .fc .fc-kicker { font-size:12px; letter-spacing:.07em; color:var(--warm); font-weight:700; margin:3px 0 7px; }
+.fc .fc-search { display:flex; align-items:center; gap:8px; background:#efeae082; color:var(--soft); border:1px solid var(--line);
+  padding:0 11px; min-height:42px; margin:14px 0 8px; border-radius:13px; }
+.fc .fc-search:focus-within { border-color:#32786b; box-shadow:0 0 0 2px #32786b26 }
+.fc .fc-search svg { width:17px; height:17px; }
+.fc .fc-search input { flex:1; min-width:0; color:var(--ink); background:none; border:0; padding:7px 0; font:inherit; outline:0; }
+.fc .fc-search input::placeholder { color:#736c60; }
+.fc .fc-scroll p.fc-results { margin:12px 0 2px; }
+@media (pointer:coarse) { .fc .fc-search input { font-size:16px } }
 .fc .fc-scroll .fc-index { list-style:none; margin:8px -9px 0; padding:0 }
 .fc .fc-index li+li { border-top:1px solid var(--line); }
 .fc .fc-index button { display:flex; gap:12px; border-radius:12px; padding:12px 8px; width:100%; text-align:left; justify-content:flex-start }

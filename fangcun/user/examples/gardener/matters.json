@@ -73,7 +73,7 @@
   { "id": "m071", "title": "2027 年清明回陆良给爸妈上坟", "state": "waiting", "parent": "m049", "progress": "" },
 
   { "id": "m072", "title": "退休以后出门旅行", "state": "active", "parent": null, "progress": "明年春天去日本，拉萨还在想", "tone": "snow_mountain" },
-  { "id": "m073", "title": "2027 年 3 月底老年团去日本看樱花（大阪进、东京出）", "state": "active", "parent": "m072", "progress": "两个人的定金交了，第一站是大阪城公园", "items": [{ "kind": "landmark", "name": "osaka_castle" }] },
+  { "id": "m073", "title": "2027 年 3 月底老年团去日本看樱花（大阪进、东京出）", "state": "active", "parent": "m072", "progress": "两个人的定金交了，第一站是大阪城公园", "label": "大阪城", "items": [{ "kind": "landmark", "name": "osaka_castle" }] },
   { "id": "m074", "title": "给老周办护照", "state": "done", "parent": "m073", "progress": "11 月拿到了" },
   { "id": "m075", "title": "1 月 15 日前把日本签证材料交给旅行社", "state": "active", "parent": "m073", "progress": "退休证、户口本复印好了，还差存款证明" },
   { "id": "m076", "title": "老周过了 65 岁，要交健康声明和子女担保书", "state": "waiting", "parent": "m073", "progress": "表发给儿子了，等他签好寄回来" },
@@ -83,7 +83,7 @@
   { "id": "m080", "title": "想从日本带花种子回来", "state": "cancelled", "parent": "m073", "progress": "查了，种子入境要检疫审批，不带了" },
   { "id": "m081", "title": "在日本买一把好用的修枝剪", "state": "emerging", "parent": "m073", "progress": "听说得放托运" },
   { "id": "m082", "title": "学会在国外用手机流量和付款", "state": "emerging", "parent": "m073", "progress": "儿子说寒假回来教" },
-  { "id": "m083", "title": "这辈子去一次拉萨看布达拉宫", "state": "dormant", "parent": "m072", "progress": "医生不让老周上高原，想先试试自己行不行", "items": [{ "kind": "landmark", "name": "potala_palace" }] },
+  { "id": "m083", "title": "这辈子去一次拉萨看布达拉宫", "state": "dormant", "parent": "m072", "progress": "医生不让老周上高原，想先试试自己行不行", "label": "布达拉宫", "items": [{ "kind": "landmark", "name": "potala_palace" }] },
   { "id": "m084", "title": "问医生老周能不能上高原", "state": "done", "parent": "m083", "progress": "不建议，放过支架的人上三千米以上风险大" },
   { "id": "m085", "title": "2027 年秋天先去香格里拉住两晚试试高反", "state": "emerging", "parent": "m083", "progress": "" },
   { "id": "m086", "title": "约毕业分到拉萨教过书的师专同学一起去", "state": "emerging", "parent": "m083", "progress": "同学说她来带路" },

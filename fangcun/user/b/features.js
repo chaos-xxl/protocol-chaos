@@ -78,3 +78,21 @@ export function describe(entry, stories) {
   const title = label || (entry.kind === 'camera' ? (entry.inside ? '屋里的相机' : '脚架上的相机') : entry.word);
   return { title, records };
 }
+
+// 先查人给物件起的名字，再查直接关联的事情。命中第二条记录时，列表也会预览那条记录。
+export function matchStory(f, info, query) {
+  const { title, records } = info;
+  const has = s => s && s.toLowerCase().includes(query);
+  const first = records[0];
+  if (!query || has(title) || has(f.word)) {
+    return { line: first?.title !== title ? first?.title : first?.summary };
+  }
+  for (const r of records) {
+    if (has(r.title)) return { line: r.title };
+    if (has(r.summary)) {
+      const start = Math.max(0, r.summary.toLowerCase().indexOf(query) - 7);
+      return { line: (start ? '…' : '') + r.summary.slice(start) };
+    }
+  }
+  return null;
+}

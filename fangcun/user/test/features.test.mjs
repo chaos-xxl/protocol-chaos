@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { buildWorld, landmarkNames } from '../core/world.js';
 import { drawingWorld, storiesFor } from '../core/stories.js';
 import { deriveWorld } from '../derive.mjs';
-import { batches, describe, featuresOf } from '../b/features.js';
+import { batches, describe, featuresOf, matchStory } from '../b/features.js';
 import { sight } from '../b/sight.js';
 
 for (const name of ['cafe', 'diver', 'ranger', 'newmom', 'illustrator', 'runner', 'skier', 'gardener']) {
@@ -42,6 +42,7 @@ for (const name of ['cafe', 'diver', 'ranger', 'newmom', 'illustrator', 'runner'
       assert.ok(face.subarray(f.start, f.end).includes(f.id), f.kind);
       assert.equal(describe(f, null).records.length, 0);
       assert.equal(describe(f, book).records.length > 0, !f.scenery);
+      if (f.kind === 'landmark') assert.notEqual(describe(f, book).title, '地标');
       const v = viewpoint(f);
       assert.ok(Number.isFinite(v.angle) && v.elevation > 0 && v.elevation < 80);
       if (typeof f.inside === 'string' && f.roof) assert.ok(scene.covers.some(c => c.key === f.inside));
@@ -76,3 +77,17 @@ for (const name of ['cafe', 'diver', 'ranger', 'newmom', 'illustrator', 'runner'
     if (name === 'ranger') assert.match(of('dog')[0].records[0].title, /饭团/);
   });
 }
+
+test('按事情查找时匹配全部直接记录，只查当前已经载入的文字', () => {
+  const f = { kind: 'cat', word: '猫', keys: ['r0p0i0'] };
+  const stories = { r0p0i0: { label: '麦芽', records: [
+    { title: '换粮' }, { title: '猫用饮水机', summary: '还是喜欢水龙头' },
+  ] } };
+  const info = describe(f, stories);
+  assert.equal(matchStory(f, info, '麦芽').line, '换粮');
+  assert.equal(matchStory(f, info, '饮水').line, '猫用饮水机');
+  assert.match(matchStory(f, info, '龙头').line, /水龙头/);
+  assert.equal(matchStory(f, info, '狗'), null);
+  assert.equal(matchStory(f, describe(f, null), '麦芽'), null);
+  assert.equal(matchStory(f, describe(f, null), '饮水'), null);
+});
