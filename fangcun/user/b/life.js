@@ -1,14 +1,16 @@
 // B 的动态：让世界活起来，但不表示任何状态，也不跟真实的时间、天气走（53 号：时间过去世界不变）。
 // 每次打开都从同一个时刻开始，播同样的循环：
-//   风：树叶、藤、松针按高度轻轻摆
+//   风：树冠与投影随风依次起伏
 //   水：溪面和池面慢慢流，瀑布往下淌，海底光纹游动，岸边白沫涨退
 //   粒子：山顶的雪（只在那件大事里有滑雪时才有）、飘落的叶子和花瓣、瀑布底下的水花、烟囱的烟、屋里的浮尘
-//   小东西：池里的锦鲤、天上的鸟；灯笼和屋里的灯微微闪
+//   海豚、海龟、群鸟、林间鹿和过客共用关节网格，池里的锦鲤与缆车各有路线
 import * as THREE from 'three';
 import { miniatures } from './miniatures.js';
 import { flock } from './birds.js';
 import { ocean } from './ocean.js';
+import { breeze } from './breeze.js';
 import { people } from './people.js';
+import { glade, butterflies } from './woodland.js';
 import { H, SEA, T } from '../core/land/kit.js';
 import { LIVE, growWorld } from './grow.js';
 import { chairRoute, surfacing, swimAt } from './paths.js';
@@ -329,26 +331,9 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
     });
   }
   const sz = (px) => (hd ? px * 2 : px);
-  // 只减少飘散的粒子，保留相同种子的前半组。鸟、鱼和缆车仍按原数画。
+  // 飘散的粒子保留相同种子的前半组。飞鸟、行人和蝴蝶在各自的路线中减量。
   const particles = n => lite ? Math.ceil(n / 2) : n;
-  // ---------------------------------------------------------------- 风：叶子按高度摆
-  for (const mesh of meshes) {
-    const def = mesh.userData.def;
-    if (!def?.sway) continue;
-    const m = mesh.material;
-    m.onBeforeCompile = (shader) => {
-      shader.uniforms.uTime = time;
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float uTime;')
-        .replace('#include <begin_vertex>', `#include <begin_vertex>
-          float ph = position.x * 0.55 + position.z * 0.4;
-          float k = smoothstep(0.3, 7.0, position.y);
-          float breeze = mod(uTime, 18.0) * (PI2 / 18.0);
-          transformed.x += (sin(breeze * 5.0 + ph) + 0.4 * sin(breeze * 9.0 + ph * 2.3)) * 0.055 * k;
-          transformed.z += cos(breeze * 4.0 + ph * 1.2) * 0.033 * k;`);
-    };
-    m.customProgramCacheKey = () => 'sway';
-  }
+  breeze(meshes, time);
   // ---------------------------------------------------------------- 海面：上沿跟着涌，剖面往下渐渐收住。只让朝上的面反光。
   for (const mesh of meshes) {
     if (mesh.userData.def?.id !== 'sea') continue;
@@ -665,6 +650,10 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
       });
     } else if (a.kind === 'walk' || a.kind === 'runners') {
       people(rig, a, updates, lite);
+    } else if (a.kind === 'glade') {
+      glade(rig, a, updates);
+    } else if (a.kind === 'butterflies') {
+      butterflies(rig, a, updates, lite);
     } else if (a.kind === 'birds') {
       flock(rig, a, world, updates, lite);
     }

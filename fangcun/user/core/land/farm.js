@@ -112,6 +112,7 @@ export function buildFarm(world, plan, opts) {
   const roseCols = ['flower_pink', 'flower_red', 'flower_white', 'hydrangea_pink'];
   for (const r of plots) {
     const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2, w = r.x1 - r.x0, d = r.y1 - r.y0, z = flatZ(cx, cy);
+    if (r.kind !== 'greenhouse' && w > 1.6) b.actor('butterflies', { at: [cx, cy, z + 1.42], r: w * .4, count: 4 });
     b.object(() => {
       // 一圈矮木栅栏，前面开口
       for (let xx = r.x0 + 0.2; xx <= r.x1 - 0.2; xx += 0.6) { if (Math.abs(xx - cx) < 0.6) continue; b.box(xx - 0.03, r.y0 - 0.03, flatZ(xx, r.y0), xx + 0.03, r.y0 + 0.03, flatZ(xx, r.y0) + 0.45, 'wood_light'); }

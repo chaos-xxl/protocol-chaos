@@ -236,6 +236,15 @@ export function buildForest(world, plan, opts) {
   const edge = edgeTrees(b, zAt, woods, [[-11.56, 4.15, 'round'], [-9.9, -11.5, 'birch'], [11.55, 0.68, 'round']],
     (x, y) => shoreDist(x, y) < 0.81);
   rim(b, ctx.rand('rim'), zAt, (side, u) => coast ? coast.seaAt(side, u) : side === 'front' && Math.abs(u - pool.x) < 0.98);
+  // 林缘的空地。避开有跑道的田、海湾和已经长了灌木的地方，给成鹿的前后蹄分别取地高。
+  const clear = (x, y, r) => !taken.some(([a, c]) => Math.hypot(a - x, c - y) < r);
+  if (!coast && !track && meadow && clear(-3.34, -4.18, .85)) {
+    const fawn = !taken.some(([x, y]) => Math.hypot(Math.max(-6.6 - x, x + 3.39, 0), y + 5.54) < .48);
+    b.actor('glade', { at: [-3.34, -4.18, zAt(-3.34, -4.18)], slope: zAt(-2.9, -4.1) - zAt(-3.78, -4.26),
+      calf: fawn ? [-6.3, -5.54, T + field.h] : null });
+  }
+  if (meadow) b.actor('butterflies', { at: [field.x, field.y, T + field.h + 1.24], r: field.w * .37, count: 5 });
+  b.actor('butterflies', { at: [bridge.x, bridge.y + .9, T + bridge.h + 1.57], r: 1.66, count: 3 });
   b.actor('leaves', { box: [-11, -10, 0.62, 11, 9, 7.8], count: 62 });
   b.actor('birds', { at: [0, 2.8, peak + 5.6], r: 6.8, count: 3 });
   if (snow && regionHas(snow, 'ski_mountain')) b.actor('snow', { box: [-11, 4, 1, 11, 12, peak + 4.5], count: 200 });

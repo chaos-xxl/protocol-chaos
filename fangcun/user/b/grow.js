@@ -58,11 +58,16 @@ export function growWorld(meshes, normalMaterial, plan) {
   };
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   hook(depth);
+  const shadows = new Set([depth]);
   if (normalMaterial) hook(normalMaterial);
   for (const mesh of meshes) {
     if (mesh.userData.def.bg) continue;
     hook(mesh.material, mesh.userData.caustics);
-    if (mesh.castShadow) mesh.customDepthMaterial = depth;
+    if (mesh.castShadow) {
+      const m = mesh.customDepthMaterial ??= depth;
+      // 所有树冠共用一份随风的深度材质，拼装变换也只能叠加一次。
+      if (!shadows.has(m)) { hook(m); shadows.add(m); }
+    }
   }
   return t => {
     if (t >= LIVE && clock.value >= LIVE) return;

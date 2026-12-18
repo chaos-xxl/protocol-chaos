@@ -13,6 +13,7 @@ import { hashString } from '../core/rng.js';
 import { VIEW, frame } from '../a/render.js';
 import { loadWorld } from '../web/load.js';
 import { addLife } from './life.js';
+import { crownFlex } from './breeze.js';
 import { LIVE, bindGrowth, growthPlan } from './grow.js';
 import { ClayPass } from './light.js';
 import { PaperPass } from './paper.js';
@@ -89,6 +90,7 @@ const foamAcross = [5, 2, 1, 5, 1, 0];
 function toMeshes(scene) {
   const { pos, nrm, materials } = scene;
   const plan = grow && growthPlan(scene);
+  const flex = crownFlex(scene);
   const byId = new Map(Object.entries(MATERIALS));
   for (const m of materials) byId.set(m.id, m);
   const meshes = [], smp = newSample();
@@ -146,6 +148,7 @@ function toMeshes(scene) {
     });
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    if (def.sway) flex(g, tris);
     g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
     g.setAttribute('uv', new THREE.BufferAttribute(UV, 2));
     if (isMountain) g.setAttribute('color', new THREE.BufferAttribute(C, 3));
