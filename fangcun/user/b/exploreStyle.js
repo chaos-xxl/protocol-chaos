@@ -65,7 +65,7 @@ body.fc { --ink: #243e38; --warm: #b44b2c; --soft: #716c62; --line: #77694527; -
 .fc.immersed .fc-tools button:not(.fc-immerse),.fc.immersed .fc-tip,.fc.immersed .fc-leader { display:none }
 .fc.immersed .fc-top { justify-content:flex-end; }
 .fc.immersed .fc-buttons { opacity:.42; transition:opacity .2s; }
-.fc.immersed .fc-buttons:hover,.fc.immersed .fc-buttons:focus-within { opacity:1; }
+.fc.immersed .fc-buttons:hover,.fc.immersed .fc-buttons:has(:focus-visible) { opacity:1; }
 @media(pointer:coarse) { .fc .fc-pin { width:42px; height:42px; margin:-21px } }
 @media(max-width:740px) {
   .fc .fc-tools .fc-buttons button span { display:none }
@@ -211,5 +211,9 @@ body.fc { --ink: #243e38; --warm: #b44b2c; --soft: #716c62; --line: #77694527; -
   .fc #fc-panel.focused { width:75vw; right:5vw; }
   .fc #fc-panel.focused .fc-head button,.fc #fc-panel.focused .fc-nav button { min-height:32px; font-size:12px; gap:3px }
 }
+@media(min-width:375px) {
+  .fc .fc-tools .fc-buttons .fc-immerse span { display:inline }
+}
+.fc.immersed .fc-tools .fc-buttons .fc-immerse span { display:inline }
 @media(prefers-reduced-motion:reduce) { .fc * { transition:none!important } }
 `;

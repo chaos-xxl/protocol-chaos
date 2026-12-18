@@ -392,22 +392,10 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     measure();
     redraw();
   }
-  function select(f) {
-    if (!enabled || quiet || active === f) return;
-    const parent = points[f.id].parent?.f;
-    const back = !query.trim() && parent && (parent === active || parent === room?.f);
-    openPanel(f);
-    let view = viewpoint(f);
-    if (points[f.id].children) {
-      // 小屋从屋顶看进去。商店和楼房从开口看进去，上一层楼板仍保留。
-      if (f.kind === 'cottage') view = { ...f, angle: -32, elevation: 44, center: [f.center[0], f.center[1], f.center[2] - 1.15] };
-      else view = { ...f, angle: -38, elevation: f.kind === 'shop' ? 10 : 14 };
-    }
-    orbit.focus(view);
+  // 本机记录稍后才载入时，只换图注。保持镜头和原来的返回路径。
+  function describePlace(f) {
+    content.replaceChildren();
     const { title: name, records } = describe(f, stories);
-    const up = back ? button('返回' + parent.word, 'back', () => select(parent), true)
-      : button(query.trim() ? '查找结果' : '全部地点', 'back', () => index(), true);
-    head.append(up, more, exit);
     const source = f.scenery ? '看风景' : records.length ? (fictional ? '虚构样例' : '本机记录') : '走近看看';
     title(name, name === f.word ? source : source + '  ·  ' + f.word);
     for (const r of records) {
@@ -422,6 +410,23 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     }
     const companion = f.companion && entries.find(t => t.keys.includes(f.companion));
     if (companion) content.append(button('转过去看' + describe(companion, stories).title, 'compass', () => select(companion), true, 'fc-link'));
+  }
+  function select(f) {
+    if (!enabled || quiet || active === f) return;
+    const parent = points[f.id].parent?.f;
+    const back = !query.trim() && parent && (parent === active || parent === room?.f);
+    openPanel(f);
+    let view = viewpoint(f);
+    if (points[f.id].children) {
+      // 小屋从屋顶看进去。商店和楼房从开口看进去，上一层楼板仍保留。
+      if (f.kind === 'cottage') view = { ...f, angle: -32, elevation: 44, center: [f.center[0], f.center[1], f.center[2] - 1.15] };
+      else view = { ...f, angle: -38, elevation: f.kind === 'shop' ? 10 : 14 };
+    }
+    orbit.focus(view);
+    const up = back ? button('返回' + parent.word, 'back', () => select(parent), true)
+      : button(query.trim() ? '查找结果' : '全部地点', 'back', () => index(), true);
+    head.append(up, more, exit);
+    describePlace(f);
     const i = ordered.indexOf(f), n = ordered.length;
     const older = button('上一处', 'back', () => select(ordered[(i + n - 1) % n]), true);
     const newer = button('下一处', '', () => select(ordered[(i + 1) % n]), true);
@@ -462,7 +467,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
       stories = loaded; showSource();
       for (const p of pins) p.pin.setAttribute('aria-label', describe(p.f, stories).title);
       query = '';
-      if (active) { const f = active; active = null; select(f); } else index(true);
+      if (active) { leave(); describePlace(active); measure(); } else index(true);
       notify('记录已载入，仅在此页查看。');
     } catch (err) {
       if (request === generation) notify(err instanceof SyntaxError ? '无法读取，请选择配套的 .local.json 文件。' : err.message);
