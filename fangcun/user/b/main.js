@@ -15,6 +15,7 @@ import { loadWorld } from '../web/load.js';
 import { addLife } from './life.js';
 import { LIVE, bindGrowth, growthPlan } from './grow.js';
 import { ClayPass } from './light.js';
+import { paintSurfaces, PaperPass } from './paper.js';
 import { cover, paintGround } from './ground.js';
 import { makeSound } from './sound.js';
 import { batches } from './features.js';
@@ -249,10 +250,24 @@ const renderPass = HD ? new RenderPass(scene, camera) : new RenderPixelatedPass(
 composer.addPass(renderPass);
 finish = HD ? new ClayPass(camera, target, F, lite) : new OutputPass();
 composer.addPass(finish);
+// 切换画风只换最后一道出图。保留同一个相机、动画时刻与正在查看的物件。
+let paper;
+function changeStyle(on) {
+  if (on && !paper) {
+    paper = new PaperPass(camera);
+    composer.addPass(paper);
+  }
+  paint(on);
+  finish.enabled = !on;
+  if (paper) paper.enabled = on;
+}
+const art = HD ? { paper: () => !finish.enabled, change(on) { changeStyle(on); composer.render(); } } : null;
 // 动态：?still=1 不动（截图、分享卡用），?t= 从某个时刻开始
 const sound = makeSound(world.actors || [], { seed: hashString((world.actors || []).map((a) => a.kind).join(',')) });
 const life = addLife(scene, meshes, world, { hd: HD, lights: lamps, grow, lite, normalMaterial: renderPass._normalMaterial });
 paintGround(meshes);
+const paint = HD ? paintSurfaces(meshes) : null;
+if (HD && params.get('style') === 'paper') changeStyle(true);
 // 一次只让开目标所在的屋顶或栏杆。烟也跟着对应的烟囱收起。
 const covers = scene.children.filter(m => m.userData.cover);
 let currentTime = 0, hidden = null;
@@ -307,7 +322,7 @@ const card = (scale = 2) => {
 const hash = () => { let h = 2166136261 >>> 0; const u8 = new Uint8Array(Float32Array.from(world.pos).buffer); for (let i = 0; i < u8.length; i++) { h ^= u8[i]; h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); };
 if (interactive) {
   ui = explore({
-    canvas: renderer.domElement, camera, world, meshes, orbit, reveal, sound, card, who, pair, stories,
+    canvas: renderer.domElement, camera, world, meshes, orbit, reveal, sound, card, who, pair, stories, art,
     redraw() { if (still) composer.render(); },
   });
   ui.ready(!grow || currentTime >= LIVE);

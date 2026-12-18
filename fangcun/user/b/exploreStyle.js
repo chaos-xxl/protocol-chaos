@@ -4,6 +4,12 @@ body.fc { --ink: #243e38; --warm: #b44b2c; --soft: #716c62; --line: #77694527; -
   --gap: clamp(12px,2vw,28px); --aside: clamp(304px,28vw,374px); --shift: 0px; --sheet: 0px;
   font: 14px/1.55 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif; color: var(--ink);
   overflow:hidden; display:block; background:#efe9e1; }
+.fc.fc-paper { background-color:#faf3e1; background-image:repeating-linear-gradient(152deg,transparent 0 2px,#bc90520b 2px 3px) }
+.fc.fc-paper:not(.closeup) #fc-stage canvas {
+  mask-image:linear-gradient(to right,transparent,#000 6%,#000 94%,transparent),linear-gradient(to bottom,transparent,#000 5%,#000 95%,transparent);
+  mask-composite:intersect;
+}
+.fc.fc-paper .fc-modes button[aria-pressed="true"] { background:#f6dfb7; color:#723e2c }
 .fc * { box-sizing:border-box }
 .fc [hidden] { display:none !important }
 .fc.open { --shift: calc(var(--aside) + var(--gap)); }
@@ -117,7 +123,7 @@ body.fc { --ink: #243e38; --warm: #b44b2c; --soft: #716c62; --line: #77694527; -
   .fc .fc-tools .fc-buttons,.fc .fc-tools .fc-modes { padding:3px; gap:0 }
   .fc .fc-samples { padding-left:0; margin:0; border:0; gap:2px }
   .fc .fc-select { font-size:13px; gap:2px }
-  .fc .fc-tools button span { display:none }
+  .fc .fc-tools .fc-buttons button span { display:none }
   .fc .fc-hint { font-size:11px }
   .fc .fc-primary { padding:0 14px }
 }
