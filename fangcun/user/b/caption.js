@@ -10,9 +10,12 @@ export function caption(stage, panel, compose) {
   svg.append(light, ink, dot);
   stage.append(svg);
   let portrait, endX, endY, width, height, centerX, centerY;
-  function hide() { svg.style.display = 'none'; }
+  let lastX, lastY;
+  function hide() { if (!svg.style.display) svg.style.display = 'none'; }
   // 只有换选、窗口大小或文字排版发生改变时才读页面尺寸。
   function measure(active, open) {
+    // 即使物件没动，换行、转屏或重排也会改变图注一端的位置。
+    lastX = lastY = undefined;
     width = stage.clientWidth; height = stage.clientHeight;
     if (!width || !height) return;
     centerX = width / 2; centerY = height / 2;
@@ -55,17 +58,16 @@ export function caption(stage, panel, compose) {
   function trace(x, y) {
     if (Math.abs(centerX - x) > width * .38 || Math.abs(centerY - y) > height * .31 ||
         (!portrait && x > endX - 24) || (portrait && y < endY + 36)) { hide(); return; }
+    if (svg.style.display) svg.style.display = '';
+    if (lastX === x && lastY === y) return;
+    lastX = x; lastY = y;
     const small = width < 740, offset = small ? 14 : 28;
     const d = portrait ?
       `M${endX},${endY}h-${offset}V${y - Math.min(y - endY - 4, Math.abs(x - endX + offset) * .7)}L${x},${y}` :
       `M${endX},${endY}H${Math.max(x + 12, endX - Math.max(offset, (endX - x) * .63))}L${x},${y}`;
-    if (ink.getAttribute('d') !== d) {
-      light.setAttribute('d', d); ink.setAttribute('d', d);
-      dot.setAttribute('cx', x); dot.setAttribute('cy', y);
-      dot.setAttribute('r', small ? 4 : 5);
-    }
-    if (svg.style.display) svg.style.display = '';
+    light.setAttribute('d', d); ink.setAttribute('d', d);
+    dot.setAttribute('cx', x); dot.setAttribute('cy', y);
+    dot.setAttribute('r', small ? 4 : 5);
   }
   return { measure, trace, hide };
 }
-
