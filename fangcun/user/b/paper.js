@@ -87,7 +87,7 @@ export class PaperPass extends ShaderPass {
       name: 'FangcunPaper',
       uniforms: {
         tDiffuse: { value: null }, depthMap: { value: null }, fibre: { value: null },
-        pixel: { value: new THREE.Vector2() }, width: { value: camera.right - camera.left },
+        mid: { value: new THREE.Vector2(.5,.5) }, pixel: { value: new THREE.Vector2() }, width: { value: camera.right - camera.left },
         clipZ: { value: new THREE.Vector2(camera.near, camera.far - camera.near) },
         basis: { value: new THREE.Matrix4() }, base: { value: BASE },
       },
@@ -101,7 +101,7 @@ export class PaperPass extends ShaderPass {
         varying vec2 st;
         uniform sampler2D tDiffuse, fibre;
         uniform highp sampler2D depthMap;
-        uniform vec2 pixel, clipZ;
+        uniform vec2 mid, pixel, clipZ;
         uniform float width, base;
         uniform mat4 basis;
 
@@ -145,7 +145,7 @@ export class PaperPass extends ShaderPass {
           vec3 sheet = vec3(.982, .954, .883) + cloud * .026;
           float tooth = grit.r * .035 + grit.b * .015 + pulp * .025;
           float z = depthAt(st), metres = width * pixel.x, zoom = 40. / width;
-          vec3 xyz = (basis * vec4((st - .5) * width * vec2(1., pixel.x / pixel.y), -z, 1.)).xyz;
+          vec3 xyz = (basis * vec4((st - mid) * width * vec2(1., pixel.x / pixel.y), -z, 1.)).xyz;
           vec3 c = rgb(st);
           float l = value(c);
           float ground = max(1. - smoothstep(.004, .024, abs(xyz.y + base)), step(clipZ.x + clipZ.y - .02, z));
@@ -199,6 +199,8 @@ export class PaperPass extends ShaderPass {
   setSize(w, h) { this.uniforms.pixel.value.set(1 / w, 1 / h); }
   render(renderer, writeBuffer, readBuffer) {
     this.uniforms.depthMap.value = readBuffer.depthTexture;
+    const p = this.camera.projectionMatrix.elements;
+    this.uniforms.mid.value.set(.5 + .5 * p[12], .5 + .5 * p[13]);
     this.uniforms.width.value = (this.camera.right - this.camera.left) / this.camera.zoom;
     super.render(renderer, writeBuffer, readBuffer);
   }

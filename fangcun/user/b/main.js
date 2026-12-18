@@ -226,7 +226,7 @@ let ui, finish;
 const orbit = cameraView({
   camera, target, frame: F, renderer, sun, sunlight: new THREE.Vector3(...toThree(...VIEW.sun)),
   angle: Number(params.get('az')) || 0, still,
-  onChange(look, tilt) { finish?.pose?.(look, tilt, camera); ui?.project(); },
+  onChange(look, tilt, full) { finish?.pose?.(look, tilt, camera); if (!full) ui?.project(); },
 });
 // 默认不像素化：按屏幕分辨率画（视网膜屏最多两倍），4 倍多重采样抗锯齿。?px=1 改回像素画
 const HD = params.get('px') !== '1';
@@ -260,6 +260,24 @@ function changeStyle(on) {
   paint(on);
   finish.enabled = !on;
   if (paper) paper.enabled = on;
+}
+// 交互页铺到视口边缘，静帧/分享卡仍使用既定的取景与像素数。超宽屏限制总像素。
+let vpW = W * PX, vpH = H * PX, vpRatio = dpr;
+function filmSize(w, h, ratio) {
+  if (renderer.getPixelRatio() !== ratio) {
+    renderer.setPixelRatio(ratio); composer.setPixelRatio(ratio);
+  }
+  renderer.setSize(w, h, false);
+  composer.setSize(w, h);
+}
+function compose(w, h, x, y, s) {
+  if (w !== vpW || h !== vpH) {
+    vpW = w; vpH = h;
+    vpRatio = Math.min(dpr, Math.sqrt((lite ? 1250000 : 3300000) / (w * h)));
+    filmSize(w, h, vpRatio);
+  }
+  orbit.compose(w, h, x, y, s);
+  if (still) composer.render();
 }
 const art = HD ? { paper: () => !finish.enabled, change(on) { changeStyle(on); composer.render(); } } : null;
 // 动态：?still=1 不动（截图、分享卡用），?t= 从某个时刻开始
@@ -304,17 +322,14 @@ if (!still) {
 }
 // 分享卡只拍正面的完整世界。无论顺利存图与否，原来的取景、屋顶、动画、像素比都要恢复。
 const card = (scale = 2) => {
-  const prev = renderer.getPixelRatio(), keep = { ...orbit.pose }, room = hidden;
-  const resize = k => {
-    renderer.setPixelRatio(k); composer.setPixelRatio(k); composer.setSize(W * PX, H * PX);
-  };
+  const keep = { ...orbit.pose }, room = hidden;
   try {
-    resize(scale); reveal(null); orbit.frameAt(orbit.front);
+    filmSize(W * PX, H * PX, scale); reveal(null); orbit.frameAt(orbit.front, true);
     life(grow ? LIVE + 0.5 : tStart, 0);
     composer.render();
     return renderer.domElement.toDataURL('image/png');
   } finally {
-    resize(prev); reveal(room); orbit.frameAt(keep);
+    filmSize(vpW, vpH, vpRatio); reveal(room); orbit.frameAt(keep);
     update(currentTime, 0); composer.render();
   }
 };
@@ -322,7 +337,7 @@ const card = (scale = 2) => {
 const hash = () => { let h = 2166136261 >>> 0; const u8 = new Uint8Array(Float32Array.from(world.pos).buffer); for (let i = 0; i < u8.length; i++) { h ^= u8[i]; h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); };
 if (interactive) {
   ui = explore({
-    canvas: renderer.domElement, camera, world, meshes, orbit, reveal, sound, card, who, pair, stories, art,
+    canvas: renderer.domElement, camera, world, meshes, orbit, compose, reveal, sound, card, who, pair, stories, art,
     moving: scene.children.filter(m => m.userData.ownerFace != null),
     visit: !grow && params.get('visit'),
     redraw() { if (still) composer.render(); },

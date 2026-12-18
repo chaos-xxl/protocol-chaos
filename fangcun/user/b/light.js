@@ -10,7 +10,7 @@ export class ClayPass extends ShaderPass {
       name: 'Clay',
       uniforms: {
         tDiffuse: { value: null }, tDepth: { value: null },
-        pixel: { value: new THREE.Vector2() }, metres: { value: 0 },
+        midY: { value: .5 }, pixel: { value: new THREE.Vector2() }, metres: { value: 0 },
         rangeZ: { value: camera.far - camera.near },
         // 背景板在画面中心的深度，以及画面每向上走一米时增加的深度。
         ground: { value: new THREE.Vector2(camera.position.distanceTo(target) - camera.near + (target.y + BASE) / frame.se, frame.ce / frame.se) },
@@ -26,7 +26,7 @@ export class ClayPass extends ShaderPass {
         uniform sampler2D tDiffuse;
         uniform highp sampler2D tDepth;
         uniform vec2 pixel, ground;
-        uniform float metres, rangeZ;
+        uniform float midY, metres, rangeZ;
 
         float dz(vec2 offset, float depth) {
           return (depth - texture2D(tDepth, vUv + offset * pixel).r) * rangeZ;
@@ -66,7 +66,7 @@ export class ClayPass extends ShaderPass {
           }
           ${lite ? 'ao *= 2.0; glow *= 2.0; shadow *= 2.0;' : ''}
           vec4 base = texture2D(tDiffuse, vUv);
-          float groundDepth = ground.x + (vUv.y - 0.5) * metres / pixel.y * ground.y;
+          float groundDepth = ground.x + (vUv.y - midY) * metres / pixel.y * ground.y;
           if (abs(groundDepth - depth * rangeZ) < 0.003 && base.r > 0.5) {
             base.rgb = (shadow.rgb + 1.5 * base.rgb) / (shadow.a + 1.5);
           }
@@ -86,6 +86,8 @@ export class ClayPass extends ShaderPass {
   }
 
   pose(look, tilt, camera) {
+    this.span = camera.right - camera.left;
+    this.uniforms.midY.value = .5 + .5 * camera.projectionMatrix.elements[13];
     this.uniforms.metres.value = this.span * this.uniforms.pixel.value.x / camera.zoom;
     this.uniforms.ground.value.set(150 - camera.near + (look.y + BASE) / Math.sin(tilt), 1 / Math.tan(tilt));
   }

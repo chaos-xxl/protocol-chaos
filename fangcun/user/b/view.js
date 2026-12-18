@@ -11,20 +11,41 @@ export function cameraView({ camera, target, frame, sun, sunlight, renderer, ang
   const pose = { ...front, az: angle * rad }, from = {}, to = {};
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let duration = 0, age = 0, spin = 0;
-  function place() {
+  // 保留同一个全窗画布。图注、目录只改变镜头构图，变焦和转动仍围绕被选中的物件。
+  const span = camera.right - camera.left, aspect = (camera.top - camera.bottom) / span;
+  let width = 0, height = 0, cx = 0, cy = 0, size = 0;
+  let x0, y0, s0, x1, y1, s1, progress = 1;
+  function compose(w, h, x, y, s) {
+    if (w === width && h === height && x === x1 && y === y1 && s === s1) return;
+    x0 = cx; y0 = cy; s0 = size;
+    x1 = x; y1 = y; s1 = s;
+    progress = !width || w !== width || h !== height || still || reduce.matches ? 1 : 0;
+    width = w; height = h;
+    if (progress === 1) { cx = x; cy = y; size = s; place(); }
+  }
+  function place(full = false) {
     const c = Math.cos(pose.tilt) * Math.SQRT1_2;
     look.set(pose.x, pose.y, pose.z);
     camera.position.set(c, Math.sin(pose.tilt), c).applyAxisAngle(up, pose.az).multiplyScalar(150).add(look);
     camera.lookAt(look);
-    if (camera.zoom !== pose.zoom) { camera.zoom = pose.zoom; camera.updateProjectionMatrix(); }
+    camera.zoom = pose.zoom;
+    if (width && !full) {
+      camera.right = span * width * 0.5 / size; camera.left = -camera.right;
+      camera.top = span * height * 0.5 / size; camera.bottom = -camera.top;
+      camera.setViewOffset(width, height, width / 2 - cx, height / 2 - cy, width, height);
+    } else {
+      camera.right = span / 2; camera.left = -camera.right;
+      camera.top = span * aspect / 2; camera.bottom = -camera.top;
+      camera.clearViewOffset();
+    }
     camera.updateMatrixWorld();
     sun.position.copy(sunlight).applyAxisAngle(up, pose.az).multiplyScalar(60).add(target);
     renderer.shadowMap.needsUpdate = true;
-    onChange?.(look, pose.tilt);
+    onChange?.(look, pose.tilt, full);
   }
   function stop() { duration = spin = 0; }
   // 临时切换取景不会打断正在进行的转场或惯性。用于存图、恢复原位。
-  function frameAt(dest) { Object.assign(pose, dest); place(); }
+  function frameAt(dest, full = false) { Object.assign(pose, dest); place(full); }
   function go(dest, seconds = 0.62) {
     stop();
     if (still || reduce.matches || !seconds) { frameAt(dest); return; }
@@ -35,6 +56,14 @@ export function cameraView({ camera, target, frame, sun, sunlight, renderer, ang
     age = 0;
   }
   function tick(dt) {
+    const composeNow = progress < 1;
+    if (composeNow) {
+      progress = Math.min(1, progress + dt / .49);
+      const u = progress * progress * (3 - 2 * progress);
+      cx = x0 + (x1 - x0) * u;
+      cy = y0 + (y1 - y0) * u;
+      size = s0 + (s1 - s0) * u;
+    }
     if (duration) {
       age += dt;
       const p = Math.min(1, age / duration), u = p * p * (3 - 2 * p);
@@ -50,7 +79,7 @@ export function cameraView({ camera, target, frame, sun, sunlight, renderer, ang
     } else if (Math.abs(spin) > 0.001) {
       pose.az += spin * dt;
       spin *= Math.exp(-dt * 5);
-    } else return;
+    } else if (!composeNow) return;
     place();
   }
   function orbit(dx, dy = 0) {
@@ -75,7 +104,7 @@ export function cameraView({ camera, target, frame, sun, sunlight, renderer, ang
   }
   place();
   return {
-    front, pose, go, frameAt, focus, tick, orbit, zoom, stop,
+    front, pose, go, frameAt, compose, focus, tick, orbit, zoom, stop,
     step(deg) { stop(); pose.az = deg * rad; place(); },
     release(v) { if (!still && !reduce.matches) spin = limit(v, -3, 3); },
   };

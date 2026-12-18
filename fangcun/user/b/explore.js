@@ -5,6 +5,7 @@ import { describe, featuresOf, matchStory } from './features.js';
 import { gestures } from './view.js';
 import { sight } from './sight.js';
 import { icon } from './icons.js';
+import { caption } from './caption.js';
 import { style } from './exploreStyle.js';
 
 function el(tag, css, text) {
@@ -29,7 +30,7 @@ const order = ['cat', 'dog', 'bike', 'surfboard', 'boat', 'dive_gear', 'crib', '
   'drawing_desk', 'shop', 'camera', 'track', 'vegetable_bed', 'espresso_machine', 'tent', 'cottage', 'landmark'];
 const priority = f => order.includes(f.kind) ? order.indexOf(f.kind) : f.scenery ? order.length + 1 : order.length;
 
-export function explore({ canvas, camera, world, meshes, moving, visit, orbit, reveal, sound, card, who, pair, stories, redraw, art }) {
+export function explore({ canvas, camera, world, meshes, moving, visit, orbit, compose, reveal, sound, card, who, pair, stories, redraw, art }) {
   const fictional = !!stories && !pair;
   const { entries, face } = featuresOf(world);
   const viewpoint = sight(world);
@@ -108,6 +109,17 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, r
   tip.hidden = toast.hidden = true; toast.setAttribute('role', 'status'); tip.setAttribute('role', 'tooltip');
   stage.append(bottom);
   document.body.append(stage, top, panel, tip, toast);
+  const note = caption(stage, panel, compose);
+  // 矮屏或长记录时，留出继续阅读的入口，不让正文把选中的物件挤出屏幕。
+  const more = button('继续阅读', '', () => {
+    content.scrollBy({ top: Math.max(40, content.clientHeight - 34), behavior: 'auto' });
+  }, true, 'fc-more');
+  function overflow() {
+    const clipped = !!active && content.scrollTop + content.clientHeight < content.scrollHeight - 2;
+    more.hidden = !clipped;
+    content.classList.toggle('more', clipped);
+  }
+  content.onscroll = overflow;
   function notify(message) {
     clearTimeout(toastTimer); toast.textContent = message; toast.hidden = false;
     toastTimer = setTimeout(() => { toast.hidden = true; toast.textContent = ''; }, 4300);
@@ -164,12 +176,18 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, r
   const shown = [];
   let cx, cy, width, height;
   function measure() {
-    const rect = canvas.getBoundingClientRect(), parent = stage.getBoundingClientRect();
-    cx = rect.left - parent.left; cy = rect.top - parent.top; width = rect.width; height = rect.height;
+    cx = cy = 0; width = stage.clientWidth; height = stage.clientHeight;
+    overflow();
+    note.measure(active, open);
     project();
   }
   function project() {
-    if (!open || active || !width || !enabled) return;
+    if (!open || !width || !enabled) return;
+    if (active) {
+      v.set(active.center[0], active.center[2], -active.center[1]).project(camera);
+      note.trace(Math.round((v.x + 1) * width / 2 + width * .042), Math.round((1 - v.y) * height / 2 - height * .033));
+      return;
+    }
     let n = 0;
     const compact = innerWidth <= 820 || innerWidth <= innerHeight;
     for (let i = 0; i < pins.length; i++) {
@@ -203,7 +221,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, r
     content.replaceChildren(); head.replaceChildren(); nav.replaceChildren();
     nav.hidden = !f;
     for (const p of pins) p.pin.hidden = true;
-    measure();
+    note.hide();
   }
   function title(word, kicker) {
     if (kicker) content.append(el('div', 'fc-kicker', kicker));
@@ -223,6 +241,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, r
     if (!open) return;
     generation++; query = '';
     layout(false);
+    measure();
     reveal(null);
     if (previous) orbit.go(previous);
     previous = null;
@@ -295,6 +314,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, r
     };
     filter();
     content.scrollTop = initial ? 0 : scroll;
+    measure();
     redraw();
   }
   function select(f) {
@@ -302,7 +322,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, r
     openPanel(f);
     orbit.focus(viewpoint(f));
     const { title: name, records } = describe(f, stories);
-    head.append(button(query.trim() ? '查找结果' : '全部地点', 'back', () => index(), true), exit);
+    head.append(button(query.trim() ? '查找结果' : '全部地点', 'back', () => index(), true), more, exit);
     const source = f.scenery ? '看风景' : records.length ? (fictional ? '虚构样例' : '本机记录') : '走近看看';
     title(name, name === f.word ? source : source + '  ·  ' + f.word);
     for (const r of records) {
@@ -324,6 +344,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, r
     nav.append(older, el('span', 'fc-pager', `${i + 1} / ${n}`), newer);
     nav.hidden = n < 2;
     content.scrollTop = 0;
+    measure();
     redraw();
   }
   // 本机记录仅用于当前页。移除或离开时也清空搜索词，不写入网址和浏览器存储。
@@ -375,7 +396,8 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, r
     pick(e) { const f = hit(e.clientX, e.clientY); if (f) select(f); },
     hover, leave, home, close, changed: redraw,
   });
-  new ResizeObserver(measure).observe(canvas);
+  const observer = new ResizeObserver(measure);
+  observer.observe(stage); observer.observe(panel);
   addEventListener('resize', measure);
   start.hidden = hint.hidden = !entries.length;
   measure();
