@@ -203,6 +203,8 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   const pickable = meshes.filter(m => m.userData.faces).concat(moving);
   function hit(x, y) {
     if (!enabled || quiet) return;
+    // 图注的留白也挡住了场景，别让指针穿过纸面选中后面的小屋。
+    if (active && (portrait ? y <= noteEdge : x >= noteEdge)) return;
     const rect = canvas.getBoundingClientRect();
     pointer.set((x - rect.left) / rect.width * 2 - 1, 1 - (y - rect.top) / rect.height * 2);
     ray.setFromCamera(pointer, camera);
@@ -246,7 +248,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     stage.append(pin);
   }
   const shown = [], v = new THREE.Vector3();
-  let width, height, right, topLimit, bottomLimit, portrait, room, revealed = null;
+  let width, height, right, topLimit, bottomLimit, portrait, noteEdge, room, revealed = null;
   function measure() {
     width = stage.clientWidth; height = stage.clientHeight;
     overflow();
@@ -255,6 +257,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     if (open && !quiet) {
       const r = panel.getBoundingClientRect();
       portrait = !!active && getComputedStyle(panel).getPropertyValue('--portrait').trim() === '1';
+      noteEdge = portrait ? r.bottom : r.left;
       if (portrait) topLimit = r.bottom + 26;
       else if (r.left < 2) bottomLimit = r.top - 30;
       else right = r.left - (active ? width * .085 : 22);
