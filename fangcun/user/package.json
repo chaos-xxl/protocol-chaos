@@ -1,7 +1,7 @@
 {
   "name": "protocol-chaos-fangcun",
-  "version": "0.5.0",
-  "description": "OpenWorld (方寸): grow a tiny 3D world from your Protocol Chaos matter repository, packed into one HTML page that opens offline.",
+  "version": "0.6.0",
+  "description": "Grow a tiny 3D world from your Protocol Chaos stories. Explore it in clay or ink, offline in a single HTML page.",
   "keywords": [
     "openworld",
     "protocol-chaos",

@@ -20,7 +20,7 @@ import { cover, paintGround } from './ground.js';
 import { makeSound } from './sound.js';
 import { batches } from './features.js';
 import { cameraView, gestures } from './view.js';
-import { explore } from './explore.js';
+import { explore, previewPins } from './explore.js';
 
 const params = new URLSearchParams(location.search);
 const interactive = params.get('ui') !== '0', startOnPaper = params.get('style') === 'paper';
@@ -165,7 +165,7 @@ function toMeshes(scene) {
     // 整块海一起对半切长边，顶面和剖面的公共边得到完全相同的采样点。
     const mesh = new THREE.Mesh(def.id === 'sea' ? new TessellateModifier(1.4, 16).modify(g) : g, m);
     mesh.userData.def = def;
-    if ((interactive || startOnPaper) && !def.bg && !isFoam && def.id !== 'sea') mesh.userData.faces = Uint32Array.from(tris);
+    if ((interactive || startOnPaper || sample) && !def.bg && !isFoam && def.id !== 'sea') mesh.userData.faces = Uint32Array.from(tris);
     if (shelter) mesh.userData.cover = shelter;
     if (boat) mesh.userData.boat = boat;
     if (plan) bindGrowth(mesh, tris, plan);
@@ -181,7 +181,8 @@ function toMeshes(scene) {
 const t0 = performance.now();
 // ?world=<名字>：画仓库里 examples/<名字>/ 下的虚构的人（换人时验证规则用），不给就画本机的私人数据
 // ?auto=1：画从用户自己的库长出来的那份（grow.mjs 写的 world.auto.json）
-const who = document.getElementById('fangcun-data')?.dataset.example || params.get('world');
+const sample = document.getElementById('fangcun-data')?.dataset.example;
+const who = sample || params.get('world');
 const base = who && /^[a-z0-9_-]+$/.test(who) ? `/examples/${who}/` : '/data/';
 const file = !who && params.get('auto') === '1' ? 'world.auto.json' : 'world.json';
 const { scene: world, occluders, lines, stories, pair } = await loadWorld(base, { layout: params.get('layout') || 'place', file, withStories: interactive });
@@ -338,6 +339,7 @@ if (interactive) {
     canvas: renderer.domElement, camera, world, meshes, orbit, compose, reveal, sound, card, who, pair, stories, art,
     moving: scene.children.filter(m => m.userData.ownerFace != null),
     visit: !grow && params.get('visit'),
+    english: params.get('lang') === 'en',
     redraw() { if (still) composer.render(); },
   });
   ui.ready(!grow || currentTime >= LIVE);
@@ -353,3 +355,8 @@ const view = deg => { orbit.step(deg); composer.render(); };
 // 录循环视频用（配 ?still=1）：按顺序一帧帧走，t 秒、转到 deg 度
 const step = (t, deg, dt = 1 / 30) => { update(grow ? t : tStart + t, dt); view(deg); };
 window.__fcB = { ready: true, ms: { build: tBuild - t0, render: performance.now() - tBuild, total: performance.now() - t0 }, triangles: world.count, lines, gl: renderer.getContext().getParameter(renderer.getContext().VERSION), card, hash, view, step, sound, az: () => (orbit.pose.az * 180) / Math.PI };
+// 宣传页自己控制时钟。只有嵌入的虚构样例可用这两个入口，个人网页不对外提供物件和文字。
+if (!interactive && sample && art) {
+  window.__fcB.setPaper = art.change;
+  window.__fcB.pin = previewPins(world, camera, W * PX, H * PX);
+}

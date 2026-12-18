@@ -49,8 +49,22 @@ const words = {
   landmark: '地标', logo_sign: '标志', tiny_cube: '小方寸', mini_pc: '主机', creek: '溪流', pond: '池塘', canal: '河道',
 };
 
+// 英文只切换界面和物件通用名，记录原文与本人起的名字原样保留。
+const englishWords = {
+  cat: 'Cat', dog: 'Dog', bike: 'Bicycle', surfboard: 'Surfboard', boat: 'Boat', dive_gear: 'Dive gear',
+  camera: 'Camera', tripod: 'Tripod', laptop: 'Laptop', guitar: 'Guitar', bookshelf: 'Bookshelf',
+  drawing_desk: 'Drawing table', espresso_machine: 'Espresso machine', crib: 'Crib', toys: 'Toys', stroller: 'Stroller',
+  curtains: 'Curtains', window_wall: 'Window', tall_cabinets: 'Cupboards', ceiling_light: 'Ceiling light', network_cabinet: 'Network cabinet',
+  medals: 'Medals', finish_arch: 'Finish line', track: 'Running track', ski_lift: 'Chairlift', treadmill: 'Treadmill',
+  tent: 'Tent', picnic: 'Picnic blanket', greenhouse: 'Greenhouse', vegetable_bed: 'Vegetable bed', mushrooms: 'Mushrooms',
+  rose: 'Flower bed', rose_arch: 'Rose arch', windmill: 'Windmill', palm: 'Palm tree', umbrella: 'Parasol', lounger: 'Sun lounger',
+  shop: 'Shop', studio: 'Studio', cottage: 'Cottage', flat: 'Flat', house: 'House', office: 'Office',
+  landmark: 'Landmark', logo_sign: 'Sign', tiny_cube: 'Miniature', mini_pc: 'Computer', creek: 'Stream', pond: 'Pond', canal: 'Canal',
+};
+
 // 同一家店的外摆区也能点开店里的事。只合并同一物件的多段面，两个同类物件仍有各自的位置。
-export function featuresOf(world) {
+export function featuresOf(world, english = false) {
+  const names = english ? englishWords : words;
   const entries = [], index = new Map(), face = new Int32Array(world.count).fill(-1);
   const spans = [...(world.features || [])].sort((a, b) => (b.end - b.start) - (a.end - a.start));
   for (const f of spans) {
@@ -58,7 +72,10 @@ export function featuresOf(world) {
     if (!index.has(id)) {
       const { center, size } = bounds(world.pos, f.start, f.end);
       index.set(id, entries.length);
-      entries.push({ ...f, center: f.focus || center, size, word: words[f.kind] || '物件', id: entries.length });
+      const word = names[f.kind] || (english ? 'Object' : '物件');
+      const caption = f.kind !== 'camera' ? word : english ?
+        (f.inside ? 'Camera indoors' : 'Camera on a tripod') : (f.inside ? '屋里的相机' : '脚架上的相机');
+      entries.push({ ...f, center: f.focus || center, size, word, caption, id: entries.length });
     }
     face.fill(index.get(id), f.start, f.end);
   }
@@ -75,7 +92,7 @@ export function describe(entry, stories) {
     if (!label && source.label) label = source.label;
     for (const r of source.records) if (!records.some(other => other.title === r.title && other.summary === r.summary)) records.push(r);
   }
-  const title = label || (entry.kind === 'camera' ? (entry.inside ? '屋里的相机' : '脚架上的相机') : entry.word);
+  const title = label || entry.caption || entry.word;
   return { title, records };
 }
 

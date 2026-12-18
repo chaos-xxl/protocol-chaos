@@ -4,21 +4,28 @@
 
 OpenWorld (方寸) grows a tiny 3D world from your Protocol Chaos matter repository and packs it into one HTML page that opens offline.
 
+[看八个虚构世界](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=zh) · [Try the hand-drawn café](https://chaos-xxl.github.io/protocol-chaos/worlds/cafe.html?world=cafe&style=paper&lang=en&visit=shop) · [Source](https://github.com/chaos-xxl/protocol-chaos/tree/main/fangcun)
+
+**0.6.0** · 切换黏土和手绘，点红点走进小屋，从物件找到背后的故事。点「沉浸」可以收起标记和图注。
+
+Run `npx protocol-chaos-fangcun@latest guide` with a connected assistant to get started. Use `--explore` to export a separate, private file of object notes. Open the HTML page and select that file to see your notes. Keep the unencrypted JSON file on your device. For English controls, append `?lang=en` to the page URL. Your own notes stay in their original language.
+
 ## 它是什么
 
 你跟助手说过的长期的事（工作、家、孩子、旅行、爱好……）存在 Protocol Chaos 的事情库里。方寸把件数最多的三件大事变成一个地方：
 
-- 最大的那件定这是一个什么样的地方：山城、港口小镇、海岛、大雪山、田园、大屋、城里的一套、环湖。
+- 最大的那件定这是一个什么样的地方：山城、港口小镇、海岛、大雪山、田园、大屋、城里的一套、环湖、林谷。
 - 另外两件改这个地方的一部分：一排楼、一间剖开的小屋、后面的一座雪山、一片海湾……
 - 楼几层、房子几间、山多高，都按事情的件数算。同一份事情库每次长出来都一样。
 
 你可以在同一个镜头里切换黏土与手绘，走到屋里看猫，也可以从一件事找回画面里的物件。风、水和鸟每 18 秒回到原处。事情的文字只出现在画面旁边，世界不会因为时间过去就变样。
 
-## 先试试手边这份源码
+## 在源码仓库里试用
 
-在仓库根目录运行下面的命令，用浏览器打开生成的网页。第一次构建需要 `fangcun/viewer` 里已有的 three.js 和 esbuild。
+也可以从 [GitHub](https://github.com/chaos-xxl/protocol-chaos) 下载源码，在仓库根目录运行下面的命令，用浏览器打开生成的网页。使用 npm 生成自己的世界可以跳过这一步。
 
 ```sh
+npm install --prefix fangcun/viewer
 node fangcun/user/examples/preview.mjs /tmp/fangcun-examples.html
 ```
 
@@ -43,13 +50,13 @@ npx protocol-chaos-fangcun --open
 
 ### 在本机看物件和事情的联系
 
-默认生成的网页只看景和物件。想在这份源码里试用自己的记录，可以在已有快照和判断后运行下方命令。
+默认生成的网页只看景和物件。想查看自己物件背后的故事，可以在已有快照和判断后运行下方命令。
 
 ```sh
-node fangcun/user/fangcun.mjs --explore
+npx protocol-chaos-fangcun@latest --explore --open
 ```
 
-双击网页，点左上角「载入记录」，选择本次生成的 `fangcun.local.json`。停在物件上预览，点开读完整标题，也能按词查找。用「移除记录」清掉本页的文字，原文件留在本机。重新生成后需要用新网页和新记录配对。
+网页打开后，点左上角「载入记录」，选择本次生成的 `fangcun.local.json`。停在物件上预览，点开读完整标题，也能按词查找。用「移除记录」清掉本页的文字，原文件留在本机。重新生成后需要用新网页和新记录配对。
 
 配套文件只为画面里能走近的地点和物件保存有关的标题、物件名。本人想看近况且快照已包含相应文字时，加 `--summaries`。记录文件是**未加密的明文**，请单独保管。网页不会自行加载它。
 
@@ -83,4 +90,4 @@ npx protocol-chaos-fangcun item <地标物件.js>
 
 方寸使用 Apache-2.0。手绘模式把 [Derek Yao](https://github.com/yaoderek) 和贡献者在 [Little City](https://littlecity.io/) 中的[描边、排线、水面笔触和纸纹代码](https://github.com/yaoderek/littlecity.io/tree/687cfec8f49414cb1d8a67d303015a98129e5aed/src/render)移植到方寸的场景中。感谢他们开放源码。
 
-网页打包了 three.js，像素画法借鉴了 Pixel Plays 的着色规则。三者均使用 MIT 许可，版权和许可全文见 [NOTICE](https://github.com/chaos-xxl/protocol-chaos/blob/main/fangcun/user/NOTICE#L49-L75)。
+网页打包了 three.js，像素画法借鉴了 Pixel Plays 的着色规则。三者均使用 MIT 许可，版权和许可全文见 [NOTICE](https://github.com/chaos-xxl/protocol-chaos/blob/main/fangcun/user/NOTICE)。

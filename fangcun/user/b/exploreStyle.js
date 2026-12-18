@@ -215,5 +215,17 @@ body.fc { --ink: #243e38; --warm: #b44b2c; --soft: #716c62; --line: #77694527; -
   .fc .fc-tools .fc-buttons .fc-immerse span { display:inline }
 }
 .fc.immersed .fc-tools .fc-buttons .fc-immerse span { display:inline }
+html:lang(en) .fc .fc-brand strong { font-size:19px; letter-spacing:-.04em; }
+@media(max-width:870px) {
+  html:lang(en) .fc .fc-tools .fc-buttons button span { display:none }
+  html:lang(en) .fc .fc-brand strong { display:none }
+}
+@media(max-width:520px) {
+  html:lang(en) .fc .fc-hint { font-size:10px; letter-spacing:0 }
+  html:lang(en) .fc .fc-samples small { font-size:10px }
+  html:lang(en) .fc .fc-select { font-size:12px }
+  html:lang(en) .fc .fc-head button,html:lang(en) .fc .fc-nav button { font-size:12px; padding-inline:3px; gap:2px }
+  html:lang(en) .fc .fc-head button:first-child span { max-width:29vw; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+}
 @media(prefers-reduced-motion:reduce) { .fc * { transition:none!important } }
 `;

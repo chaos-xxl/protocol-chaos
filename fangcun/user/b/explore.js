@@ -23,20 +23,50 @@ function button(label, pic, click, words = false, css = '') {
   b.onclick = click;
   return b;
 }
-const samples = {
+const samplesZh = {
   cafe: '海边咖啡馆', diver: '潜水小岛', ranger: '森林邮站', illustrator: '河畔画室',
   gardener: '花园小院', newmom: '有宝宝的家', skier: '雪山缆车', runner: '跑道旁',
+};
+const samplesEn = {
+  cafe: 'Café', diver: 'Island', ranger: 'Forest', illustrator: 'Studio',
+  gardener: 'Garden', newmom: 'Home', skier: 'Mountain', runner: 'Lake',
 };
 const order = ['cat', 'dog', 'bike', 'surfboard', 'boat', 'dive_gear', 'crib', 'ski_lift', 'medals', 'rose_arch', 'rose', 'greenhouse',
   'drawing_desk', 'shop', 'camera', 'track', 'vegetable_bed', 'espresso_machine', 'tent', 'cottage', 'landmark'];
 const priority = f => order.includes(f.kind) ? order.indexOf(f.kind) : f.scenery ? order.length + 1 : order.length;
 
-export function explore({ canvas, camera, world, meshes, moving, visit, orbit, compose, reveal, sound, card, who, pair, stories, redraw, art }) {
-  const fictional = !!stories && !pair;
+// 宣传页的红点和走近后看到的物件必须对得上。与全屏共用遮挡检测和同类物件的序号。
+// 仅在转动或切换世界时查询，静止看动画不用重算。
+export function previewPins(world, camera, width, height) {
   const { entries, face } = featuresOf(world);
+  const locator = surfaceLocator(world, face, blocks(world));
+  const points = new Map(), count = new Map();
+  for (const f of entries) {
+    const n = (count.get(f.kind) || 0) + 1;
+    count.set(f.kind, n);
+    if (!f.inside) points.set(n === 1 ? f.kind : f.kind + '.' + n, { f });
+  }
+  return key => {
+    const p = points.get(key);
+    if (!p) return null;
+    locator.frame(camera, width, height, null);
+    if (!locator.locate(p, false, false)) return null;
+    return { x: p.x / width, y: p.y / height };
+  };
+}
+
+export function explore({ canvas, camera, world, meshes, moving, visit, orbit, compose, reveal, sound, card, who, pair, stories, redraw, art, english = false }) {
+  const tr = (zh, en) => english ? en : zh;
+  if (english) {
+    document.documentElement.lang = 'en';
+    if (document.title === '方寸') document.title = 'OpenWorld';
+  }
+  const fictional = !!stories && !pair;
+  const { entries, face } = featuresOf(world, english);
   const space = blocks(world), viewpoint = sight(world, space), locator = surfaceLocator(world, face, space);
   const points = groupPins(entries);
   const ordered = [...entries].sort((a, b) => priority(a) - priority(b));
+  const samples = tr(samplesZh, samplesEn);
   const initialName = Object.hasOwn(samples, who) && fictional ? samples[who] : '';
   let active = null, open = false, previous = null, enabled = true, scroll = 0, caller;
   let query = '', quiet = false;
@@ -44,44 +74,45 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   document.head.append(el('style', '', style));
   document.body.classList.add('fc');
   const stage = el('main'), top = el('div', 'fc-ui fc-top'), brand = el('div', 'fc-brand');
-  stage.id = 'fc-stage'; stage.setAttribute('aria-label', '方寸 · 旋转和缩放小世界');
+  stage.id = 'fc-stage'; stage.setAttribute('aria-label', tr('方寸 · 旋转和缩放小世界', 'OpenWorld · Rotate and zoom'));
   stage.append(canvas);
-  canvas.setAttribute('aria-label', '拖动旋转，滚轮或双指缩放。也可用走近看看选择物件。');
-  brand.append(icon('logo'), el('strong', '', '方寸'));
+  canvas.setAttribute('aria-label', tr('拖动旋转，滚轮或双指缩放。也可用走近看看选择物件。', 'Drag to rotate, scroll or pinch to zoom, or choose Explore to find an object.'));
+  brand.append(icon('logo'), el('strong', '', tr('方寸', 'OpenWorld')));
   if (initialName) {
     const wrap = el('div', 'fc-samples'), label = el('label', 'fc-select', initialName), select = el('select');
-    select.setAttribute('aria-label', '切换虚构样例');
+    select.setAttribute('aria-label', tr('切换虚构样例', 'Switch fictional worlds'));
     for (const [key, title] of Object.entries(samples)) select.add(new Option(title, key, false, key === who));
     select.onchange = () => {
       const url = new URL(location.href);
       url.search = '?world=' + select.value;
+      if (english) url.searchParams.set('lang', 'en');
       if (art?.paper()) url.searchParams.set('style', 'paper');
       location.href = url.href;
     };
     label.append(icon('down'), select);
-    wrap.append(el('small', '', '虚构样例'), label); brand.append(wrap);
+    wrap.append(el('small', '', tr('虚构样例', 'Fictional story')), label); brand.append(wrap);
   }
   const tools = el('div', 'fc-tools'), switches = el('div', 'fc-buttons fc-float');
   if (art) {
     const modes = el('div', 'fc-modes fc-float');
-    const clay = button('黏土', '', () => choose(false), true);
-    const paper = button('手绘', '', () => choose(true), true);
+    const clay = button(tr('黏土', 'Clay'), '', () => choose(false), true);
+    const paper = button(tr('手绘', 'Ink'), '', () => choose(true), true);
     function choose(on) {
       if (on !== art.paper()) art.change(on);
       clay.setAttribute('aria-pressed', !on); paper.setAttribute('aria-pressed', on);
       document.body.classList.toggle('fc-paper', on);
     }
-    paper.title = '手绘 · 采用 Little City 的墨线与纸纹';
+    paper.title = tr('手绘 · 采用 Little City 的墨线与纸纹', 'Ink · Outlines and paper grain adapted from Little City');
     choose(art.paper());
     modes.append(clay, paper); tools.append(modes);
   }
-  const audio = button('开声音', 'muted', () => {
-    const on = sound.toggle(), name = on ? '关声音' : '开声音';
+  const audio = button(tr('开声音', 'Sound on'), 'muted', () => {
+    const on = sound.toggle(), name = on ? tr('关声音', 'Sound off') : tr('开声音', 'Sound on');
     audio.replaceChildren(icon(on ? 'sound' : 'muted'), el('span', '', name));
     audio.title = name; audio.setAttribute('aria-label', name);
     audio.setAttribute('aria-pressed', on);
   }, true);
-  const save = button('存图', 'save', async () => {
+  const save = button(tr('存图', 'Save'), 'save', async () => {
     save.disabled = true;
     try {
       for (const k of [2, 3]) {
@@ -90,24 +121,24 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
         document.body.append(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       }
-    } catch { notify('存图没有完成。请检查浏览器的下载设置。'); }
+    } catch { notify(tr('存图没有完成。请检查浏览器的下载设置。', 'Check your browser’s download settings and try again.')); }
     finally { save.disabled = false; }
   }, true);
-  save.title = '保存完整正面图，两倍和三倍大小，不含文字';
-  const immerse = button('沉浸', 'immerse', toggleQuiet, true, 'fc-immerse');
-  immerse.setAttribute('aria-label', '沉浸预览');
+  save.title = tr('保存完整正面图，两倍和三倍大小，不含文字', 'Save two front views at 2× and 3×, without text');
+  const immerse = button(tr('沉浸', 'Hide UI'), 'immerse', toggleQuiet, true, 'fc-immerse');
+  immerse.setAttribute('aria-label', tr('沉浸预览', 'Hide controls and markers'));
   immerse.setAttribute('aria-pressed', 'false');
-  immerse.title = '沉浸预览，隐藏圆点和文字';
+  immerse.title = tr('沉浸预览，隐藏圆点和文字', 'Hide controls, markers and captions');
   switches.append(immerse, audio, save); tools.append(switches); top.append(brand, tools);
 
   const bottom = el('div', 'fc-ui fc-bottom'), bar = el('div'), zoom = el('div', 'fc-buttons fc-float');
   const touch = navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;
-  const hint = el('div', 'fc-hint', touch ? '轻点圆点走近 · 双指缩放' : '悬停看提示 · 点击走近 · 拖动旋转');
-  const start = button('走近看看', 'compass', () => index(true), true, 'fc-primary');
+  const hint = el('div', 'fc-hint', touch ? tr('轻点圆点走近 · 双指缩放', 'Tap a dot to explore · Pinch to zoom') : tr('悬停看提示 · 点击走近 · 拖动旋转', 'Hover to preview · Click to explore · Drag to rotate'));
+  const start = button(tr('走近看看', 'Explore'), 'compass', () => index(true), true, 'fc-primary');
   start.setAttribute('aria-controls', 'fc-panel');
-  const minus = button('缩小', 'minus', () => { orbit.zoom(1 / 1.3); redraw(); });
-  const plus = button('放大', 'plus', () => { orbit.zoom(1.3); redraw(); });
-  const reset = button('回到全景', 'reset', home);
+  const minus = button(tr('缩小', 'Zoom out'), 'minus', () => { orbit.zoom(1 / 1.3); redraw(); });
+  const plus = button(tr('放大', 'Zoom in'), 'plus', () => { orbit.zoom(1.3); redraw(); });
+  const reset = button(tr('回到全景', 'Reset view'), 'reset', home);
   zoom.append(minus, plus, reset); bar.append(start, zoom); bottom.append(hint, bar);
   const panel = el('aside', 'fc-ui'), head = el('div', 'fc-head'), content = el('div', 'fc-scroll'), nav = el('div', 'fc-nav');
   panel.id = 'fc-panel'; panel.hidden = true; panel.setAttribute('aria-labelledby', 'fc-title');
@@ -122,15 +153,15 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     leave(); toast.hidden = true;
     document.body.classList.toggle('immersed', quiet);
     immerse.setAttribute('aria-pressed', String(quiet));
-    const name = quiet ? '退出沉浸' : '沉浸预览';
+    const name = quiet ? tr('退出沉浸', 'Show UI') : tr('沉浸预览', 'Hide controls and markers');
     immerse.setAttribute('aria-label', name);
-    immerse.title = quiet ? '退出沉浸（Esc）' : '沉浸预览，隐藏圆点和文字';
-    immerse.replaceChildren(icon(quiet ? 'restore' : 'immerse'), el('span', '', quiet ? name : '沉浸'));
+    immerse.title = quiet ? tr('退出沉浸（Esc）', 'Show controls (Esc)') : tr('沉浸预览，隐藏圆点和文字', 'Hide controls, markers and captions');
+    immerse.replaceChildren(icon(quiet ? 'restore' : 'immerse'), el('span', '', quiet ? name : tr('沉浸', 'Hide UI')));
     measure();
     redraw();
   }
   // 矮屏或长记录时，留出继续阅读的入口，不让正文把选中的物件挤出屏幕。
-  const more = button('继续阅读', '', () => {
+  const more = button(tr('继续阅读', 'More'), '', () => {
     content.scrollBy({ top: Math.max(40, content.clientHeight - 34), behavior: 'auto' });
   }, true, 'fc-more');
   function overflow() {
@@ -307,7 +338,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     h.id = 'fc-title'; h.tabIndex = -1; content.append(h);
     h.focus({ preventScroll: true });
   }
-  const exit = button('收起，回到全景', 'close', close);
+  const exit = button(tr('收起，回到全景', 'Close and return to the overview'), 'close', close);
   function openPanel(f) {
     if (!open) { caller = document.activeElement; scroll = 0; }
     if (!active && open) scroll = content.scrollTop;
@@ -333,12 +364,12 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     const back = !!active;
     openPanel(null);
     if (back) orbit.go(previous);
-    head.append(el('span', 'fc-kicker', fictional ? '虚构样例' : stories ? '本机记录' : '探索方寸'), exit);
-    title(stories ? '藏在这里的事' : '想去哪里看看？');
+    head.append(el('span', 'fc-kicker', fictional ? tr('虚构样例', 'Fictional story') : stories ? tr('本机记录', 'Local notes') : tr('探索方寸', 'Explore OpenWorld')), exit);
+    title(stories ? tr('藏在这里的事', 'Stories in this world') : tr('想去哪里看看？', 'Where to next?'));
     const search = el('label', 'fc-search'), input = el('input');
     input.type = 'search'; input.value = query; input.autocomplete = 'off';
     input.spellcheck = false; input.maxLength = 96; input.enterKeyHint = 'search';
-    input.placeholder = stories ? '搜物件或你记得的事' : '搜物件或地点';
+    input.placeholder = stories ? tr('搜物件或你记得的事', 'Search objects and stories') : tr('搜物件或地点', 'Search objects and places');
     input.setAttribute('aria-label', input.placeholder);
     search.append(icon('search'), input);
     const status = el('p', 'fc-results'), list = el('ul', 'fc-index');
@@ -368,11 +399,11 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
         item.hidden = !result;
         if (!result) continue;
         n++;
-        snippet.textContent = result.line || (p.f.scenery ? '看风景' : '');
+        snippet.textContent = result.line || (p.f.scenery ? tr('看风景', 'Scenery') : '');
         snippet.hidden = !snippet.textContent;
       }
       status.hidden = !text;
-      status.textContent = n ? `找到 ${n} 处` : '没找到，试试更短的词。';
+      status.textContent = n ? tr(`找到 ${n} 处`, n === 1 ? '1 match' : `${n} matches`) : tr('没找到，试试更短的词。', 'No matches. Try a shorter phrase.');
       project();
     }
     input.oninput = filter;
@@ -397,7 +428,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   function describePlace(f) {
     content.replaceChildren();
     const { title: name, records } = describe(f, stories);
-    const source = f.scenery ? '看风景' : records.length ? (fictional ? '虚构样例' : '本机记录') : '走近看看';
+    const source = f.scenery ? tr('看风景', 'Scenery') : records.length ? (fictional ? tr('虚构样例', 'Fictional story') : tr('本机记录', 'Local notes')) : tr('走近看看', 'Explore');
     title(name, name === f.word ? source : source + '  ·  ' + f.word);
     for (const r of records) {
       const record = el('section', 'fc-record');
@@ -407,10 +438,10 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     }
     if (!records.length && !f.scenery) {
       if (pair && !stories) recordsControl();
-      else if (stories) content.append(el('p', '', '这处没有配套的记录。'));
+      else if (stories) content.append(el('p', '', tr('这处没有配套的记录。', 'No story for this spot yet.')));
     }
     const companion = f.companion && entries.find(t => t.keys.includes(f.companion));
-    if (companion) content.append(button('转过去看' + describe(companion, stories).title, 'compass', () => select(companion), true, 'fc-link'));
+    if (companion) content.append(button(tr('转过去看', 'Find ') + describe(companion, stories).title, 'compass', () => select(companion), true, 'fc-link'));
   }
   function select(f) {
     if (!enabled || quiet || active === f) return;
@@ -424,13 +455,13 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
       else view = { ...f, angle: -38, elevation: f.kind === 'shop' ? 10 : 14 };
     }
     orbit.focus(view);
-    const up = back ? button('返回' + parent.word, 'back', () => select(parent), true)
-      : button(query.trim() ? '查找结果' : '全部地点', 'back', () => index(), true);
+    const up = back ? button(tr('返回', 'Back to ') + parent.word, 'back', () => select(parent), true)
+      : button(query.trim() ? tr('查找结果', 'Results') : tr('全部地点', 'All places'), 'back', () => index(), true);
     head.append(up, more, exit);
     describePlace(f);
     const i = ordered.indexOf(f), n = ordered.length;
-    const older = button('上一处', 'back', () => select(ordered[(i + n - 1) % n]), true);
-    const newer = button('下一处', '', () => select(ordered[(i + 1) % n]), true);
+    const older = button(tr('上一处', 'Previous'), 'back', () => select(ordered[(i + n - 1) % n]), true);
+    const newer = button(tr('下一处', 'Next'), '', () => select(ordered[(i + 1) % n]), true);
     newer.append(icon('next'));
     nav.append(older, el('span', 'fc-pager', `${i + 1} / ${n}`), newer);
     nav.hidden = n < 2;
@@ -442,8 +473,8 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   const file = el('input');
   file.type = 'file'; file.accept = '.json,application/json'; file.hidden = true;
   function recordsButton() {
-    return stories ? button('移除记录', 'close', removeRecords, true, 'fc-file') :
-      button('载入记录', 'file', () => file.click(), true, 'fc-file');
+    return stories ? button(tr('移除记录', 'Remove notes'), 'close', removeRecords, true, 'fc-file') :
+      button(tr('载入记录', 'Load notes'), 'file', () => file.click(), true, 'fc-file');
   }
   function showSource() {
     brand.querySelector('.fc-file')?.remove();
@@ -455,7 +486,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     for (const p of pins) { p.pin.setAttribute('aria-label', p.f.word); }
     if (open) index(true);
     else start.focus({ preventScroll: true });
-    notify('已从本页移除记录。原文件仍保存在本机。');
+    notify(tr('已从本页移除记录。原文件仍保存在本机。', 'Notes removed from this page. Your file is still on your device.'));
   }
   if (pair) { document.body.append(file); showSource(); }
   file.onchange = async () => {
@@ -469,15 +500,15 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
       for (const p of pins) p.pin.setAttribute('aria-label', describe(p.f, stories).title);
       query = '';
       if (active) { leave(); describePlace(active); measure(); } else index(true);
-      notify('记录已载入，仅在此页查看。');
+      notify(tr('记录已载入，仅在此页查看。', 'Notes loaded for this page only.'));
     } catch (err) {
-      if (request === generation) notify(err instanceof SyntaxError ? '无法读取，请选择配套的 .local.json 文件。' : err.message);
+      if (request === generation) notify(tr(err instanceof SyntaxError ? '无法读取，请选择配套的 .local.json 文件。' : err.message, 'Choose the matching .local.json file.'));
     }
   };
   function recordsControl() {
     const box = el('div', 'fc-source');
     box.append(recordsButton());
-    if (!stories) box.append(el('p', '', '选择一起生成的 .local.json。文件只在本页读取，请勿转发。'));
+    if (!stories) box.append(el('p', '', tr('选择一起生成的 .local.json。文件只在本页读取，请勿转发。', 'Choose the .local.json file made with this page. Keep that file private.')));
     content.append(box);
   }
   if (pair) addEventListener('pagehide', () => {

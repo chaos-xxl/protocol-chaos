@@ -41,6 +41,17 @@ for (const name of ['cafe', 'diver', 'ranger', 'newmom', 'illustrator', 'runner'
       if (f.roof) assert.ok(scene.covers.some(c => c.key === f.inside));
     }
     const { entries, face } = featuresOf(scene), viewpoint = sight(scene);
+    // 译名只改变标签，不能移动点、改变归属或改写本人的记录。
+    const en = featuresOf(scene, true);
+    assert.deepEqual(en.face, face);
+    for (const f of en.entries) {
+      assert.match(f.word, /^[A-Z]/);
+      assert.notEqual(f.word, 'Object', f.kind);
+      assert.deepEqual(describe(f, book).records, describe(entries[f.id], book).records);
+      if (f.kind === 'camera') assert.match(describe(f, null).title, /Camera/);
+      const named = f.keys.find(k => book[k]?.label);
+      assert.equal(describe(f, book).title, named ? book[named].label : f.caption);
+    }
     const painted = new Uint8Array(scene.count);
     for (const batch of batches(scene, true)) for (const i of batch.tris) {
       assert.equal(painted[i]++, 0);
