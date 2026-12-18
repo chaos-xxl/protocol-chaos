@@ -324,6 +324,7 @@ if (interactive) {
   ui = explore({
     canvas: renderer.domElement, camera, world, meshes, orbit, reveal, sound, card, who, pair, stories, art,
     moving: scene.children.filter(m => m.userData.ownerFace != null),
+    visit: !grow && params.get('visit'),
     redraw() { if (still) composer.render(); },
   });
   ui.ready(!grow || currentTime >= LIVE);

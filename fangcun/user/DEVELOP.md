@@ -40,6 +40,8 @@ node fangcun/user/serve.mjs
 
 离线检查可以运行 `node fangcun/user/examples/preview.mjs /tmp/fangcun-examples.html`。在仓库根目录运行 `node --test fangcun/user/test/*.test.mjs` 检查来源、成对物件、镜头和隐私隔离。浏览器里用 `?world=cafe&style=paper` 直接看手绘，用 `?world=cafe&still=1&t=3&az=90&ui=0` 检查固定镜头。仅在显示操作界面时保留点选用的面号。
 
+虚构样例可用 `?world=cafe&style=paper&visit=shop` 直接走到咖啡馆，`?world=illustrator&visit=cat.2` 看第二只猫。`visit` 只认物件种类及从 1 开始的同类序号。个人导出、无界面或生长动画不会响应这个参数。
+
 虚构的人：B 加 `?world=<名字>`（比如 http://127.0.0.1:5176/b/?world=runner ），A 用 `node fangcun/user/a/cli.mjs --world fangcun/user/examples/runner/world.json --items fangcun/user/examples/runner/user/items --out <目录>`。改了某个人的事情库以后，`node fangcun/user/derive.mjs fangcun/user/examples/runner` 重算他的 `world.json`。
 
 ## 许可

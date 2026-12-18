@@ -29,7 +29,7 @@ const order = ['cat', 'dog', 'bike', 'surfboard', 'boat', 'dive_gear', 'crib', '
   'drawing_desk', 'shop', 'camera', 'track', 'vegetable_bed', 'espresso_machine', 'tent', 'cottage', 'landmark'];
 const priority = f => order.includes(f.kind) ? order.indexOf(f.kind) : f.scenery ? order.length + 1 : order.length;
 
-export function explore({ canvas, camera, world, meshes, moving, orbit, reveal, sound, card, who, pair, stories, redraw, art }) {
+export function explore({ canvas, camera, world, meshes, moving, visit, orbit, reveal, sound, card, who, pair, stories, redraw, art }) {
   const fictional = !!stories && !pair;
   const { entries, face } = featuresOf(world);
   const viewpoint = sight(world);
@@ -379,6 +379,12 @@ export function explore({ canvas, camera, world, meshes, moving, orbit, reveal, 
   addEventListener('resize', measure);
   start.hidden = hint.hidden = !entries.length;
   measure();
+  // 只有虚构样例能直接走到某一处。链接只写物件种类和同类序号，不携带查询词、名字和事情编号。
+  if (initialName && visit) {
+    const match = /^([a-z_]+)(?:\.([1-9]\d?))?$/.exec(visit);
+    const dest = match && ordered.filter(f => f.kind === match[1])[Number(match[2] || 1) - 1];
+    if (dest) select(dest);
+  }
   return {
     project,
     ready(ok) {
