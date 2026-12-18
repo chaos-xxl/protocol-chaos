@@ -42,7 +42,7 @@ export function furnish(b, ctx, R, type, items, wallMat) {
     if (!it) return;
     b.feature(it, kind, () => fn(it), {
       inside: R.rail || true, angle: kind === 'curtains' ? -7 : -38,
-      elevation: kind === 'crib' ? 27 : kind === 'tall_cabinets' ? 11 : 19,
+      elevation: kind === 'crib' ? 13 : kind === 'tall_cabinets' ? 11 : 19,
     });
     placed.push(kind);
   };
@@ -146,7 +146,7 @@ export function buildHouse(world, plan, opts) {
   for (const { slot: s } of used) { cl.add(s.x, s.y, s.w + 0.6, s.d + 0.6, 'landmark'); pads.push(s.key === 'ledge' ? s : { x: s.x, y: s.y, w: s.w + 0.4, d: s.d + 0.4, h: 0.18 }); }
   // 院子里的东西（房子带院子就是因为它们）：推车停在小路边，玩具摊在草地上的一块毯子上，狗在院子里；婴儿床留在婴儿房
   const YARD = [
-    { kind: 'stroller', y: -4.4, dx: 0.85, word: '推车停在院子的小路边', opt: { rot: -16, scale: 1.25 }, draw: () => L.stroller(b) },
+    { kind: 'stroller', y: -4.4, dx: 0.63, word: '推车停在院子的小路边', opt: { rot: -16, scale: 1.25 }, draw: () => L.stroller(b) },
     { kind: 'toys', y: -6.6, dx: 3.0, word: '玩具摊在草地上的一块毯子上', draw: () => {
       b.box(-1.0, -0.75, 0, 1.0, 0.75, 0.04, 'bedding_blue');
       for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) if ((i + k) % 2) b.box(-1.0 + i * 0.5, -0.75 + k * 0.5, 0.04, -0.5 + i * 0.5, -0.25 + k * 0.5, 0.05, 'bedding');
@@ -161,6 +161,7 @@ export function buildHouse(world, plan, opts) {
     const p = onPath(w.y), x = p[0] + w.dx, y = p[1];
     if (!cl.free(x, y, 0.6) || (pondP && Math.hypot((x - pondP.x) / pondP.rx, (y - pondP.y) / pondP.ry) < 1.4) || inSea(x, y, 1.2)) continue;
     cl.add(x, y, 2.0, 1.6, w.kind);
+    if (w.kind !== 'dog') pads.push({ x, y, w: 2.12, d: 1.65, h: 0.16 });
     yard.push({ ...w, x, y, part: label(from), item: from.items.find(it => it.kind === w.kind) });
   }
 
@@ -276,7 +277,7 @@ export function buildHouse(world, plan, opts) {
   });
   const rv = ctx.rand('house-veg');
   b.object(() => { for (let k = 0; k < 18; k++) { const t = k / 17, [x, y] = pathPts[Math.floor(t * (pathPts.length - 1))]; b.cyl(x + (rv() - 0.5) * 0.2, y, zAt(x, y) - 0.02, 0.22, 0.06, 'stp_col', { sides: 8 }); } });
-  for (const w of yard) { b.feature(w.item, w.kind, () => b.object(() => b.at(w.x, w.y, zAt(w.x, w.y) - 0.02, w.opt || {}, () => w.draw(w.item)))); lines.push(`大屋 · ${w.part}：${w.kind} → ${w.word}`); }
+  for (const w of yard) { b.feature(w.item, w.kind, () => b.object(() => b.at(w.x, w.y, zAt(w.x, w.y) - 0.004, w.opt || {}, () => w.draw(w.item))), { angle: w.kind === 'stroller' ? -32 : -18 }); lines.push(`大屋 · ${w.part}：${w.kind} → ${w.word}`); }
   if (pondP) { pond(b, ctx, pondP, zAt, { koi: 3, outlet: creek[0] }); drawCreek(b, creek, 0.4); edgeFall(b, 'right', creek[creek.length - 1][1], T + creek[creek.length - 1][2], { w: 0.8 }); }
   if (coast) seaBody(b, ctx, { coast, zAt, seed });
 

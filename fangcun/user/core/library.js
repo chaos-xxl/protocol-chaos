@@ -764,26 +764,85 @@ export function windmill(b, h = 3.4) {
 }
 
 export function crib(b) {
-  b.box(-0.7, -0.4, 0.3, 0.7, 0.4, 0.38, 'crib');
-  b.box(-0.6, -0.32, 0.38, 0.6, 0.32, 0.46, 'white');
-  for (const [x, y] of [[-0.7, -0.4], [0.7, -0.4], [-0.7, 0.4], [0.7, 0.4]]) b.box(x - 0.04, y - 0.04, 0, x + 0.04, y + 0.04, 0.95, 'crib');
-  for (let k = 0; k <= 8; k++) { const x = -0.7 + k * 0.175; b.box(x - 0.015, -0.42, 0.38, x + 0.015, -0.38, 0.9, 'crib'); b.box(x - 0.015, 0.38, 0.38, x + 0.015, 0.42, 0.9, 'crib'); }
-  b.box(-0.72, -0.42, 0.88, 0.72, -0.38, 0.93, 'crib'); b.box(-0.72, 0.38, 0.88, 0.72, 0.42, 0.93, 'crib');
-  b.sphere(0.3, 0, 0.55, 0.12, 'toy_yellow', { segs: 8, rings: 5 });
+  b.box(-0.7, -0.4, 0.3, 0.7, 0.4, 0.38, 'wood_light');
+  b.box(-0.66, -0.36, 0.38, 0.66, 0.36, 0.47, 'bedding');
+  for (const s of [-1, 1]) {
+    const y = s * 0.4, x = s * 0.7;
+    b.cylX(-0.7, 0.7, y, 0.9, 0.031, 'wood_light', { sides: 8 });
+    b.cylY(-0.4, 0.4, x, 0.9, 0.033, 'wood_light', { sides: 8 });
+    for (let k = 1; k < 10; k++) b.cyl(k * 0.14 - 0.7, y, 0.37, 0.018, 0.52, 'crib', { sides: 6 });
+    for (let k = 1; k < 6; k++) b.cyl(x, k * 0.133 - 0.4, 0.37, 0.019, 0.52, 'crib', { sides: 6 });
+    for (const yy of [-0.4, 0.4]) {
+      b.cyl(x, yy, 0, 0.04, 0.93, 'crib', { sides: 8 });
+      b.sphere(x, yy, 0.933, 0.049, 'wood_light', { segs: 8, rings: 4 });
+      b.cyl(x, yy, 0, 0.042, 0.12, 'wood_light', { sides: 8 });
+    }
+  }
+  // 木架上的三颗小星星，和床之间留出一截空气。
+  rod(b, [-0.6, 0.39, 0.8], [-0.6, 0.39, 1.48], 0.022, 'wood_dark');
+  rod(b, [-0.6, 0.39, 1.48], [0.09, 0, 1.56], 0.023, 'wood_dark');
+  b.cylX(-0.24, 0.44, 0, 1.478, 0.015, 'wood_light', { sides: 6 });
+  b.cyl(0.09, 0, 1.48, 0.01, 0.08, 'wood_dark', { sides: 5 });
+  for (const [x, z, hue] of [[-0.21, 1.28, 'toy_yellow'], [0.09, 1.17, 'teal'], [0.413, 1.245, 'surf_stripe']]) {
+    b.cyl(x, 0, z, 0.005, 1.48 - z, 'wood_dark', { sides: 4 });
+    const star = [];
+    for (let i = 0; i < 10; i++) {
+      const t = i * Math.PI / 5, d = i % 2 ? 0.048 : 0.105;
+      star.push([x + d * Math.sin(t), z + d * Math.cos(t)]);
+    }
+    b.extrude(star, 'y', -0.022, 0.022, hue);
+  }
 }
 
 export function toys(b) {
-  b.box(-0.2, -0.2, 0, 0.0, 0.0, 0.2, 'toy_red');
-  b.box(0.05, -0.15, 0, 0.25, 0.05, 0.2, 'toy_blue');
-  b.box(-0.07, -0.1, 0.2, 0.13, 0.1, 0.4, 'toy_yellow');
-  b.sphere(0.35, 0.25, 0.12, 0.12, 'toy_blue', { segs: 8, rings: 5 });
+  // 木头小火车，火车头、两节积木和一只球。
+  b.box(-0.41, -0.18, 0.082, 0.27, 0.05, 0.145, 'wood_light');
+  for (const x of [-0.33, -0.11, 0.183]) for (const s of [-1, 1]) {
+    const y = -0.065 + 0.133 * s;
+    b.cylY(y - 0.027, y + 0.027, x, 0.079, 0.077, 'toy_red', { sides: 10 });
+    b.cylY(y - 0.033, y + 0.033, x, 0.079, 0.025, 'wood_dark', { sides: 7 });
+  }
+  b.cylX(-0.39, -0.13, -0.065, 0.224, 0.096, 'teal', { sides: 10 });
+  b.cyl(-0.31, -0.065, 0.29, 0.043, 0.118, 'toy_red', { sides: 8, r2: 0.06 });
+  b.box(-0.156, -0.167, 0.145, 0.04, 0.037, 0.365, 'toy_yellow');
+  b.box(-0.118, -0.174, 0.211, 0.004, -0.168, 0.323, 'lens');
+  b.box(-0.18, -0.193, 0.365, 0.067, 0.063, 0.406, 'toy_red');
+  b.box(0.086, -0.152, 0.145, 0.26, 0.022, 0.315, 'toy_blue');
+  b.box(-0.12, 0.15, 0, 0.069, 0.338, 0.186, 'toy_red');
+  b.extrude([[-0.136, 0.186], [0.086, 0.186], [-0.025, 0.304]], 'y', 0.15, 0.338, 'toy_yellow');
+  b.sphere(0.35, 0.25, 0.12, 0.12, 'toy_blue', { segs: 10, rings: 6 });
 }
 
 export function stroller(b) {
-  for (const x of [-0.3, 0.3]) for (const y of [-0.25, 0.25]) b.cylY(y - 0.03, y + 0.03, x, 0.12, 0.12, 'black', { sides: 10 });
-  b.box(-0.35, -0.28, 0.25, 0.35, 0.28, 0.65, 'toy_blue');
-  b.extrude([[-0.35, 0.65], [0.1, 0.65], [-0.2, 1.0], [-0.35, 0.95]], 'y', -0.28, 0.28, 'shop_green');
-  b.box(0.35, -0.02, 0.6, 0.6, 0.02, 0.64, 'metal_dark'); b.box(0.56, -0.25, 0.6, 0.6, 0.25, 1.0, 'metal_dark');
+  for (const s of [-1, 1]) {
+    const y = 0.287 * s;
+    for (const x of [-0.32, 0.32]) {
+      const r = x < 0 ? 0.107 : 0.142;
+      b.cylY(y - 0.041, y + 0.041, x, r, r, 'bc_black', { sides: 14 });
+      b.cylY(y - 0.044, y + 0.044, x, r, r * 0.66, 'cream', { sides: 12 });
+      b.cylY(y - 0.05, y + 0.05, x, r, r * 0.28, 'metal_dark', { sides: 8 });
+      rod(b, [x, y * 0.82, r], [-x, y * 0.82, 0.52], 0.021, 'metal_light');
+    }
+    rod(b, [0.12, y, 0.38], [0.55, y, 1.046], 0.022, 'metal_dark');
+    b.cylY(y - 0.02, y + 0.02, 0.258, 0.58, 0.055, 'gold', { sides: 9 });
+  }
+  b.cylY(-0.316, 0.316, 0.55, 1.046, 0.037, 'wood_dark', { sides: 9 });
+  b.box(-0.24, -0.19, 0.19, 0.24, 0.19, 0.27, 'bc_black');
+  b.extrude([[-0.35, 0.36], [0.295, 0.36], [0.408, 0.67], [-0.435, 0.67]], 'y', -0.246, 0.246, 'teal', { cap: 'shop_green' });
+  b.box(-0.43, -0.257, 0.643, 0.385, 0.257, 0.673, 'cream');
+  b.box(-0.422, -0.25, 0.618, 0.341, 0.25, 0.642, 'wood_light');
+  const shade = [[0.37, 0.68]];
+  for (let i = 0; i <= 10; i++) {
+    const t = 2.02 * i / 10;
+    shade.push([0.068 + 0.339 * Math.cos(t), 0.691 + 0.37 * Math.sin(t)]);
+  }
+  shade.push([0.02, 0.682]);
+  b.extrude(shade, 'y', -0.255, 0.255, 'teal');
+  for (const y of [-0.26, 0.26]) for (const i of [4, 8, 11]) {
+    const [x, z] = shade[i];
+    rod(b, [0.076, y, 0.677], [x, y, z], 0.011, 'shop_green');
+  }
+  b.cylY(-0.27, 0.27, shade[11][0], shade[11][1], 0.021, 'cream', { sides: 8 });
 }
 
 export function guitar(b) {

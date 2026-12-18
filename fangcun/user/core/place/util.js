@@ -29,12 +29,21 @@ export function resample(pts, step) {
   return out;
 }
 export function ribbon(b, pts, width, mat, zAt) {
-  const m = b.mat(mat);
-  for (let i = 0; i + 1 < pts.length; i++) {
-    const [ax, ay] = pts[i], [bx, by] = pts[i + 1];
-    const dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy) || 1, nx = (-dy / l) * width / 2, ny = (dx / l) * width / 2;
-    const za = zAt(ax, ay, i), zb = zAt(bx, by, i + 1);
-    b.quad([ax - nx, ay - ny, za], [bx - nx, by - ny, zb], [bx + nx, by + ny, zb], [ax + nx, ay + ny, za], m, [0, 0, 1]);
+  const m = b.mat(mat), last = pts.length - 1;
+  if (last < 1) return;
+  // 拐弯时两段用同一对端点，闭合处亦然。两边分别贴着地面，弯道上不会露出楔形缺口。
+  const closed = Math.hypot(pts[last][0] - pts[0][0], pts[last][1] - pts[0][1]) < 0.0001;
+  let a, c;
+  for (let i = 0; i <= last; i++) {
+    const [x, y] = pts[i];
+    const p = pts[i > 0 ? i - 1 : closed ? last - 1 : 0];
+    const q = pts[i < last ? i + 1 : closed ? 1 : last];
+    const dx = q[0] - p[0], dy = q[1] - p[1], k = 0.5 * width / (Math.hypot(dx, dy) || 1);
+    const rx = dy * k, ry = -dx * k;
+    const edge = s => [x + s * rx, y + s * ry, zAt(x + s * rx, y + s * ry, i)];
+    const left = edge(1), right = edge(-1);
+    if (i) b.quad(a, left, right, c, m, [0, 0, 1]);
+    a = left; c = right;
   }
 }
 /** 点在多边形里（偶奇规则）。 */
