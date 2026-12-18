@@ -81,7 +81,7 @@ export function cottage(b, ctx, region, slot, { roof = 'roof_red', wall = 'cream
     if (porch) b.object(() => {
       b.box(x0 - 0.1, y0 - 1.25, T + 0.02, x1 + 0.1, y0 + 0.02, T + 0.12, 'deck');
       railing(b, x0, y0 - 1.15, x0 + 2.2, y0 - 1.15, T + 0.12, { h: 0.55, every: 0.75 });
-      L.potted(b, 'flower', 1.1, rand);
+      b.at(x0 + 0.54, y0 - 0.53, T + 0.12, () => L.potted(b, 'flower', 1.1, rand));
     });
     b.light(slot.x, slot.y + 0.5, T + 1.9, '#FFC890', 1.4, 5.5);
   });
