@@ -114,9 +114,18 @@ export class PaperPass extends ShaderPass {
           // 一整块斜坡上两侧的坡度一致。物件外缘用重笔，凹处与折角用细笔。
           float stepHeight = abs(a + b);
           float gap = smoothstep(.035 + scale * 1.15, .22 + scale * 3.5, stepHeight);
-          float rim = max(a, b) > 0. ? 1. : .42;
+          // 树梢、船索比一个像素还细时，两侧都露出了背景。减轻孤立的墨点。
+          float thin = smoothstep(.07, .31, min(a, b));
+          float rim = mix(.45, 1. - .40 * thin, smoothstep(-.04, .05, max(a, b)));
           float crease = smoothstep(.65, 2.8, stepHeight / scale) * .28;
           return max(crease, gap) * rim;
+        }
+        float outline(float r, float z, float m) {
+          float x = edge(vec2(r, 0.), z, m);
+          float y = edge(vec2(0., r), z, m);
+          float a = edge(vec2(r, r), z, 1.414 * m);
+          float b = edge(vec2(r,-r), z, 1.414 * m);
+          return .51 * max(x, y) + .16 * (x + y) + .17 * (a + b);
         }
         // 平面上的颜色接缝（砖、屋瓦、窗框等）不一定有深度差。
         float seam(vec2 v, vec3 c) {
@@ -167,8 +176,11 @@ export class PaperPass extends ShaderPass {
           wash += fleck.z * .037 * (1. - ground);
           // 墨色外轮廓。用同一张固定纹理改变笔触的浓淡，录循环不会闪。
           float pressure = .90 + .29 * fleck.y + .16 * grit.g;
-          float radius = max(1., floor((.53 + .27 * nearView) / (960. * pixel.x) + .5));
-          float ridge = max(edge(vec2(radius, 0.), z, metres * radius), edge(vec2(0., radius), z, metres * radius));
+          // 深度图只能按整像素采样。相机推进时，连续过渡到更粗一档，避免全屏突然加粗。
+          float radius = max(1., (.58 + .28 * nearView) / (960. * pixel.x));
+          float r = floor(radius);
+          float ridge = outline(r, z, metres * r);
+          if (radius > r) ridge = mix(ridge, outline(r + 1., z, metres * (r + 1.)), fract(radius));
           vec2 delta = pixel * max(1., radius * .74);
           float split = max(max(seam(vec2(delta.x, 0.), c), seam(vec2(-delta.x, 0.), c)),
                             max(seam(vec2(0., delta.y), c), seam(vec2(0., -delta.y), c)));
