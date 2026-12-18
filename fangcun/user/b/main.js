@@ -15,7 +15,7 @@ import { loadWorld } from '../web/load.js';
 import { addLife } from './life.js';
 import { LIVE, bindGrowth, growthPlan } from './grow.js';
 import { ClayPass } from './light.js';
-import { paintSurfaces, PaperPass } from './paper.js';
+import { PaperPass } from './paper.js';
 import { cover, paintGround } from './ground.js';
 import { makeSound } from './sound.js';
 import { batches } from './features.js';
@@ -23,7 +23,7 @@ import { cameraView, gestures } from './view.js';
 import { explore } from './explore.js';
 
 const params = new URLSearchParams(location.search);
-const interactive = params.get('ui') !== '0';
+const interactive = params.get('ui') !== '0', startOnPaper = params.get('style') === 'paper';
 const grow = params.get('grow') === '1';
 // 触屏、窄窗或高于两倍像素的屏幕自动减负。?lite=1 强制开启，?lite=0 可原地比较。
 const mobile = navigator.maxTouchPoints > 0 || window.devicePixelRatio > 2 || matchMedia('(pointer: coarse), (max-width: 720px)').matches;
@@ -165,7 +165,7 @@ function toMeshes(scene) {
     // 整块海一起对半切长边，顶面和剖面的公共边得到完全相同的采样点。
     const mesh = new THREE.Mesh(def.id === 'sea' ? new TessellateModifier(1.4, 16).modify(g) : g, m);
     mesh.userData.def = def;
-    if (interactive && !def.bg && !isFoam && def.id !== 'sea') mesh.userData.faces = Uint32Array.from(tris);
+    if ((interactive || startOnPaper) && !def.bg && !isFoam && def.id !== 'sea') mesh.userData.faces = Uint32Array.from(tris);
     if (shelter) mesh.userData.cover = shelter;
     if (boat) mesh.userData.boat = boat;
     if (plan) bindGrowth(mesh, tris, plan);
@@ -250,16 +250,15 @@ const renderPass = HD ? new RenderPass(scene, camera) : new RenderPixelatedPass(
 composer.addPass(renderPass);
 finish = HD ? new ClayPass(camera, target, F, lite) : new OutputPass();
 composer.addPass(finish);
-// 切换画风只换最后一道出图。保留同一个相机、动画时刻与正在查看的物件。
+// 手绘把颜色、表面朝向与墨线编号一次画完。切换时保留相机、动画时刻与当前物件。
 let paper;
 function changeStyle(on) {
   if (on && !paper) {
-    paper = new PaperPass(camera);
+    paper = new PaperPass(scene, camera, sun, world);
     composer.addPass(paper);
   }
-  paint(on);
-  finish.enabled = !on;
-  if (paper) paper.enabled = on;
+  renderPass.enabled = finish.enabled = !on;
+  paper?.switchStyle(on);
 }
 // 交互页铺到视口边缘，静帧/分享卡仍使用既定的取景与像素数。超宽屏限制总像素。
 let vpW = W * PX, vpH = H * PX, vpRatio = dpr;
@@ -284,8 +283,7 @@ const art = HD ? { paper: () => !finish.enabled, change(on) { changeStyle(on); c
 const sound = makeSound(world.actors || [], { seed: hashString((world.actors || []).map((a) => a.kind).join(',')) });
 const life = addLife(scene, meshes, world, { hd: HD, lights: lamps, grow, lite, normalMaterial: renderPass._normalMaterial });
 paintGround(meshes);
-const paint = HD ? paintSurfaces(meshes) : null;
-if (HD && params.get('style') === 'paper') changeStyle(true);
+if (HD && startOnPaper) changeStyle(true);
 // 一次只让开目标所在的屋顶或栏杆。烟也跟着对应的烟囱收起。
 const covers = scene.children.filter(m => m.userData.cover);
 let currentTime = 0, hidden = null;

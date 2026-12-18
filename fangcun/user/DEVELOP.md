@@ -17,8 +17,8 @@
 - `build.mjs`：开发用，用宣传版查看器装好的 esbuild 把 B 和 three.js 打成 `dist/fangcun.js`（不进仓库；`fangcun.mjs` 发现源码更新会自动重打，`npm pack` 时也会重打）。
 - `package.json`：单独一个包 `protocol-chaos-fangcun`，`bin` 是 `fangcun`，没有依赖。用户 12-07 定了发 npm（D-232）。给外部用户看的说明是 `README.md`，这份开发说明不进包。
 - `a/`：A 的画法（`render.js`）、PNG 编码、命令行、浏览器页面。
-- `b/` 负责实时渲染。`main.js` 组织场景和相机，`life.js` 让水、树、动物和粒子在 18 秒内循环，`paths.js` 计算锦鲤和缆车的位置，`paper.js` 给同一场景铺色、描边和排线。`sound.js` 用 WebAudio 合成环境声。
-- `core/stories.js` 把绘制字段和本机文字分开。`core/geom.js` 在合批前标记物件的面和可收起的屋顶。`b/features.js` 保留原面号，供点选与查找共用。`b/sight.js` 按遮挡选取视角，`b/view.js` 处理镜头和手势，`b/explore.js` 管理浮层、目录、个人记录和键盘操作。
+- `b/` 负责实时渲染。`main.js` 组织场景和相机，`life.js` 让水、树、动物和粒子在 18 秒内循环，`paths.js` 计算锦鲤和缆车的位置，`paper.js` 在手绘模式下同时绘出颜色、法线和墨线编号，`littleCity.js` 负责笔触、纸纹和合成。`sound.js` 用 WebAudio 合成环境声。
+- `core/stories.js` 把绘制字段和本机文字分开。`core/geom.js` 在合批前标记物件的面和可收起的屋顶。`b/features.js` 保留原面号，供点选与查找共用。`b/sight.js` 按遮挡选取视角，`b/pins.js` 复用面片分块，找出圆点和引线可落在的表面。`b/view.js` 处理镜头和手势，`b/caption.js` 按留白安排取景和引线，`b/explore.js` 管理悬停、图注、沉浸、目录和本机记录。
 - `web/load.js`：浏览器里读私人数据。
 - `serve.mjs`：本机预览服务，只听 127.0.0.1。
 - `ITEMS.md`：给写物件的模型看的规范。
@@ -38,7 +38,7 @@ node fangcun/user/serve.mjs
 
 从自己的库长出来：照 `JUDGE.md` 让助手导出快照、做判断，然后跑 `node fangcun/user/fangcun.mjs --open`，得到双击就能打开的 `~/.protocol-chaos/fangcun/fangcun.html`。只想在 B 里看，跑 `node fangcun/user/grow.mjs`，再打开 http://127.0.0.1:5176/b/?auto=1 。B 用宣传版查看器装好的 three（`fangcun/viewer/node_modules/three`）。
 
-离线检查可以运行 `node fangcun/user/examples/preview.mjs /tmp/fangcun-examples.html`。在仓库根目录运行 `node --test fangcun/user/test/*.test.mjs` 检查来源、成对物件、镜头和隐私隔离。浏览器里用 `?world=cafe&style=paper` 直接看手绘，用 `?world=cafe&still=1&t=3&az=90&ui=0` 检查固定镜头。仅在显示操作界面时保留点选用的面号。
+离线检查可以运行 `node fangcun/user/examples/preview.mjs /tmp/fangcun-examples.html`。在仓库根目录运行 `node --test fangcun/user/test/*.test.mjs` 检查来源、成对物件、镜头和隐私隔离。浏览器里用 `?world=cafe&style=paper` 直接看手绘，用 `?world=cafe&still=1&t=3&az=90&ui=0` 检查固定镜头。交互页和手绘页保留原面号，用于点选或给合批前的物件分配墨线编号。
 
 虚构样例可用 `?world=cafe&style=paper&visit=shop` 直接走到咖啡馆，`?world=illustrator&visit=cat.2` 看第二只猫。`visit` 只认物件种类及从 1 开始的同类序号。个人导出、无界面或生长动画不会响应这个参数。
 
@@ -46,6 +46,8 @@ node fangcun/user/serve.mjs
 
 ## 许可
 
-A 的着色规则（五档色阶的配法、抖色、描边）借自 Pixel Plays，MIT，版权声明见 `NOTICE`；它的画风参考了 shawn. 的 Small plays。其余代码是自己写的。
+A 的着色规则（五档色阶的配法、抖色、描边）借自 Pixel Plays，MIT，版权声明见 `NOTICE`；它的画风参考了 shawn. 的 Small plays。
 
-B 的可选手绘风格参考了 Derek Yao 和贡献者的 [Little City](https://github.com/yaoderek/littlecity.io)（[MIT](https://github.com/yaoderek/littlecity.io/blob/687cfec8f49414cb1d8a67d303015a98129e5aed/LICENSE)）。这里用方寸自己的材质、颜色与正交深度计算明暗、排线和轮廓，没有引入该项目的代码、素材或统计服务。
+B 的可选手绘风格使用了 Derek Yao 和贡献者的 [Little City](https://github.com/yaoderek/littlecity.io)（[MIT](https://github.com/yaoderek/littlecity.io/blob/687cfec8f49414cb1d8a67d303015a98129e5aed/LICENSE)）。移植自上游 `src/render/shaders/{surface,composite}.ts`、`src/render/index.ts` 和 `src/style/` 中的笔宽、配色设置。保留正交日景分支，接入方寸的相机、材质、遮挡、投影和 18 秒动画时钟。没有引入游戏逻辑、外部资源或统计服务。
+
+修改画笔后，从黏土和手绘分别进入同一镜头，切换两次，固定时刻应逐像素回到原画。检查 `NOTICE` 和 `b/littleCity.js` 顶部的完整许可。构建时保留 `/*!` 注释，确认 `dist/fangcun.js` 和导出的 HTML 内都能找到 `Copyright (c) 2026 Derek Yao and contributors`。

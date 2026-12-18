@@ -71,6 +71,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
       clay.setAttribute('aria-pressed', !on); paper.setAttribute('aria-pressed', on);
       document.body.classList.toggle('fc-paper', on);
     }
+    paper.title = '手绘 · 采用 Little City 的墨线与纸纹';
     choose(art.paper());
     modes.append(clay, paper); tools.append(modes);
   }

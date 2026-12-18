@@ -81,4 +81,4 @@ npx protocol-chaos-fangcun item <地标物件.js>
 
 ## 许可
 
-Apache-2.0。网页里打包了 three.js（MIT）；像素画法借了 Pixel Plays 的着色规则（MIT）。见 `NOTICE`。
+方寸使用 Apache-2.0。网页打包了 three.js，手绘画风移植了 Derek Yao 和贡献者的 [Little City](https://github.com/yaoderek/littlecity.io) 的描边、排线、波纹和纸纹代码。像素画法借鉴了 Pixel Plays 的着色规则。三者均使用 MIT 许可，见 `NOTICE`。
