@@ -122,7 +122,7 @@ export function buildHarbor(world, plan, opts) {
     lines.push(`小屋 · ${label(home)}：坡上一间剖开的小屋，屋里摆了 ${[...r.placed].join('、') || '（没有屋里的物件）'}`);
     roomLeft.push(...r.left);
   }
-  for (const { m, slot } of used) ctx.placeLandmark(m.name, { ...slot, z: slot.key === 'reef' ? T + SEA + 0.33 : zAt(slot.x, slot.y) }, m.part);
+  for (const { m, slot } of used) ctx.placeLandmark(m.name, { ...slot, z: slot.key === 'reef' ? T + SEA + 0.33 : zAt(slot.x, slot.y) }, m.part, m.item);
   // 户外物件：沙滩上
   const out = [], seen = new Set();
   for (const r of [main, ...Object.values(extras)]) for (const it of itemsOf(r)) {

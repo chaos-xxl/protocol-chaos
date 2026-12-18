@@ -35,7 +35,10 @@
      "count": 10,
      "items": [
       {
-       "kind": "greenhouse"
+       "kind": "greenhouse",
+       "eventIds": [
+        "m015"
+       ]
       }
      ]
     },
@@ -48,13 +51,22 @@
      "count": 10,
      "items": [
       {
-       "kind": "vegetable_bed"
+       "kind": "vegetable_bed",
+       "eventIds": [
+        "m025"
+       ]
       },
       {
-       "kind": "mushrooms"
+       "kind": "mushrooms",
+       "eventIds": [
+        "m031"
+       ]
       },
       {
-       "kind": "cat"
+       "kind": "cat",
+       "eventIds": [
+        "m048"
+       ]
       }
      ]
     }
@@ -79,13 +91,22 @@
      "count": 9,
      "items": [
       {
-       "kind": "curtains"
+       "kind": "curtains",
+       "eventIds": [
+        "m059"
+       ]
       },
       {
-       "kind": "toys"
+       "kind": "toys",
+       "eventIds": [
+        "m060"
+       ]
       },
       {
-       "kind": "bookshelf"
+       "kind": "bookshelf",
+       "eventIds": [
+        "m060"
+       ]
       }
      ]
     },
@@ -107,7 +128,10 @@
      "count": 7,
      "items": [
       {
-       "kind": "ceiling_light"
+       "kind": "ceiling_light",
+       "eventIds": [
+        "m102"
+       ]
       }
      ]
     },
@@ -141,7 +165,10 @@
      "items": [
       {
        "kind": "landmark",
-       "name": "osaka_castle"
+       "name": "osaka_castle",
+       "eventIds": [
+        "m073"
+       ]
       }
      ]
     },
@@ -155,7 +182,10 @@
      "items": [
       {
        "kind": "landmark",
-       "name": "potala_palace"
+       "name": "potala_palace",
+       "eventIds": [
+        "m083"
+       ]
       }
      ]
     },

@@ -150,7 +150,7 @@ export function buildLake(world, plan, opts) {
     roomLeft.push(...r.left);
   }
   // 地标
-  for (const { m, slot } of used) ctx.placeLandmark(m.name, { ...slot, z: slot.key === 'hill' ? T + ledge.h + 0.04 : slot.key === 'islet' ? T + lake.level + 0.24 : zAt(slot.x, slot.y) }, m.part);
+  for (const { m, slot } of used) ctx.placeLandmark(m.name, { ...slot, z: slot.key === 'hill' ? T + ledge.h + 0.04 : slot.key === 'islet' ? T + lake.level + 0.24 : zAt(slot.x, slot.y) }, m.part, m.item);
   if (used.some((u) => u.slot.key === 'hill')) b.object(() => {
     const x0 = ledge.x - ledge.w / 2, x1 = ledge.x + ledge.w / 2, y0 = ledge.y - ledge.d / 2;
     b.box(x0 - 0.1, y0 - 0.14, T + ledge.h - 1.4, x1 + 0.1, y0 + 0.05, T + ledge.h + 0.06, 'stone_wall');

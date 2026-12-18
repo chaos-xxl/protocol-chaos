@@ -269,7 +269,7 @@ export function buildHouse(world, plan, opts) {
 
   // ---------------------------------------------------------------- 另外两件、地标
   if (townSlot) settlement(b, ctx, town, { ...townSlot, z: zAt((townSlot.x0 + townSlot.x1) / 2, townSlot.y0 + 1) }, { lines });
-  for (const { m, slot } of used) ctx.placeLandmark(m.name, { ...slot, z: slot.key === 'ledge' ? T + slot.h + 0.04 : T + 0.18 }, m.part);
+  for (const { m, slot } of used) ctx.placeLandmark(m.name, { ...slot, z: slot.key === 'ledge' ? T + slot.h + 0.04 : T + 0.18 }, m.part, m.item);
   for (const { slot: l } of used.filter((u) => u.slot.key === 'ledge')) b.object(() => {
     const x0 = l.x - l.w / 2, x1 = l.x + l.w / 2, y0 = l.y - l.d / 2;
     b.box(x0 - 0.1, y0 - 0.14, T + l.h - 1.4, x1 + 0.1, y0 + 0.05, T + l.h + 0.06, 'stone_wall');

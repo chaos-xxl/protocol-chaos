@@ -23,9 +23,14 @@ export function normItems(list) {
   const out = [], seen = new Map();
   for (const it of list) {
     const o = typeof it === 'string' ? { kind: it } : { ...it };
-    const k = o.kind === 'landmark' ? `landmark:${o.name}` : o.kind;
+    const k = o.kind === 'landmark' ? `landmark:${o.name}` : JSON.stringify([o.kind, o.ref]);
+    if (Array.isArray(o.eventIds)) o.eventIds = [...o.eventIds];
     if (!o.kind) continue;
     if (seen.has(k)) {
+      // 同一件物品可以有好几段来由。合并物件时保留各自的直接来源。
+      const prev = seen.get(k);
+      if (o.eventIds) prev.eventIds = [...new Set([...(prev.eventIds || []), ...o.eventIds])];
+      for (const key of ['coat', 'rack', 'label']) if (o[key] != null) prev[key] ??= o[key];
       // 同一个地标可能先在大事里提到，类型和主色后来才在下级或判断里给出。
       if (o.kind === 'landmark') for (const key of ['category', 'color']) {
         if (o[key] != null) seen.get(k)[key] ??= o[key];
@@ -62,7 +67,9 @@ export function buildTree(events, judgement = {}) {
   // 判断里写了 null 的，是判断过「不算大事」（算地面）；没写的才是还要判断
   const judged = (e) => !!judgement.tones && e.id in judgement.tones;
   const toneOf = (e) => (judged(e) ? judgement.tones[e.id] : e.tone) || null;
-  const itemsOf = (e) => [...(e.items || []), ...((judgement.items || {})[e.id] || [])];
+  // 搬到另一处、同类合并之前就记下来。不能按最后摆放的位置猜来源。
+  const itemsOf = (e) => [...(e.items || []), ...((judgement.items || {})[e.id] || [])]
+    .map(it => ({ ...(typeof it === 'string' ? { kind: it } : it), eventIds: [e.id] }));
   const roots = ok.filter((e) => !parentsOf(e).length);
   return { by, ok, roots, children, subtree, size, toneOf, judged, itemsOf };
 }

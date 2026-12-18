@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { deriveWorld, TONES } from './derive.mjs';
+import { worldSeed } from './core/scene.js';
 import { BUILDING_KINDS, OUTDOOR } from './core/place/kinds.js';
 import { IN_ROOM } from './core/land/house.js';
 import { floorsFor } from './core/rules.js';
@@ -50,6 +51,8 @@ for (const [id, list] of Object.entries(judgement.items || {})) {
   for (const it of list) {
     const kind = typeof it === 'string' ? it : it?.kind;
     if (!KINDS.has(kind)) problems.push(`物件：${id} 的「${kind}」不在词表里`);
+    if (it?.coat != null && (!['cat', 'dog'].includes(kind) || !['black', 'ginger', 'tan', 'white', 'grey'].includes(it.coat))) problems.push(`物件：${id} 的毛色要写 black、ginger、tan、white 或 grey`);
+    if (it?.rack != null && (!['bike', 'surfboard'].includes(kind) || typeof it.rack !== 'boolean')) problems.push(`物件：${id} 的 rack 只用于侧挂配对的自行车和冲浪板，填 true 或 false`);
     if (kind === 'landmark') {
       if (!/^[a-z0-9_]+$/.test(it.name || '')) problems.push(`物件：${id} 的地标要有英文蛇形的 name`);
       else landmarks.set(it.name, landmarks.get(it.name) ?? it.category);
@@ -63,7 +66,7 @@ for (const [name, category] of landmarks) if (!fs.existsSync(file(`user/items/${
 if (judgement.repositoryVersion && judgement.repositoryVersion !== snap.version) notes.push(`判断是照 ${judgement.repositoryVersion} 做的，快照是 ${snap.version}：只有新出现的顶层大事要补调性，新的事要不要摆东西看情况`);
 
 // ---------------------------------------------------------------- 算世界
-const { world, lines, needTone, tree } = deriveWorld(events, { judgement, source: { protocolVersion: snap.protocolVersion, repositoryVersion: snap.version, judgedFor: judgement.repositoryVersion || null } });
+const { world, lines, needTone, tree } = deriveWorld(events, { judgement, source: { protocolVersion: snap.protocolVersion, repositoryVersion: snap.version, judgedFor: judgement.repositoryVersion || null, highlights: judgement.highlights } });
 for (const n of notes) console.log('注意：' + n);
 for (const p of problems) console.log('问题：' + p);
 if (problems.length) process.exit(1);
@@ -84,6 +87,15 @@ if (fs.existsSync(file('judgement.todo.json'))) fs.unlinkSync(file('judgement.to
 for (const l of lines) console.log('  ' + l);
 for (const r of world.regions) console.log(`  [${r.tone}] ${r.title} ${r.count}：${r.parts.map((p) => `${p.title} ${p.count}${p.items.length ? `〔${p.items.map((it) => it.name || it.kind).join('、')}〕` : ''}`).join('；')}`);
 if (checkOnly) process.exit(0);
+// 同一个世界改标题不挪动树和房子。换了主要事情或地形则重新取种子。
+const outline = w => JSON.stringify(w.regions.map(r => [r.tone, r.eventIds, r.parts.map(p => [p.key, p.eventIds])]));
+if (fs.existsSync(file('world.auto.json'))) {
+  try {
+    const previous = JSON.parse(fs.readFileSync(file('world.auto.json'), 'utf8'));
+    if (outline(previous) === outline(world)) world.seed = worldSeed(previous);
+  } catch { console.log('旧世界无法读取，重新生成。'); }
+}
+world.seed ??= worldSeed(world);
 fs.writeFileSync(file('world.auto.json'), JSON.stringify(world, null, 1) + '\n');
 // 在仓库里（有 serve.mjs）才提 B 的地址；装好的包用 fangcun 命令打成离线网页
 const inRepo = fs.existsSync(new URL('./serve.mjs', import.meta.url));

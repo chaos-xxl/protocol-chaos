@@ -125,7 +125,7 @@ export function buildForest(world, plan, opts) {
   }
 
   // 山脊地标、西岸小屋、东坡的楼。
-  for (const { slot, m } of marks) ctx.placeLandmark(m.name, { ...slot, z: T + slot.h }, m.part);
+  for (const { slot, m } of marks) ctx.placeLandmark(m.name, { ...slot, z: T + slot.h }, m.part, m.item);
   const loose = [];
   if (home) {
     const hut = cottage(b, ctx, room, { x: home.x, y: 1.25, w: 6.97, d: 4.46, z: T + home.h }, { wall: 'chalet_wood' });

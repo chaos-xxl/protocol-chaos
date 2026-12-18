@@ -29,17 +29,29 @@
      "count": 16,
      "items": [
       {
-       "kind": "tall_cabinets"
+       "kind": "tall_cabinets",
+       "eventIds": [
+        "m054"
+       ]
       },
       {
-       "kind": "curtains"
+       "kind": "curtains",
+       "eventIds": [
+        "m057"
+       ]
       },
       {
-       "kind": "ceiling_light"
+       "kind": "ceiling_light",
+       "eventIds": [
+        "m058"
+       ]
       },
       {
        "kind": "landmark",
-       "name": "wangjiang_tower"
+       "name": "wangjiang_tower",
+       "eventIds": [
+        "m063"
+       ]
       }
      ]
     },
@@ -79,7 +91,11 @@
      "count": 6,
      "items": [
       {
-       "kind": "crib"
+       "kind": "crib",
+       "eventIds": [
+        "m012",
+        "m015"
+       ]
       }
      ]
     },
@@ -93,19 +109,35 @@
      "items": [
       {
        "kind": "landmark",
-       "name": "chengdu_panda_base"
+       "name": "chengdu_panda_base",
+       "eventIds": [
+        "m044"
+       ]
       },
       {
-       "kind": "camera"
+       "kind": "camera",
+       "eventIds": [
+        "m046",
+        "m047"
+       ]
       },
       {
-       "kind": "bookshelf"
+       "kind": "bookshelf",
+       "eventIds": [
+        "m035"
+       ]
       },
       {
-       "kind": "toys"
+       "kind": "toys",
+       "eventIds": [
+        "m036"
+       ]
       },
       {
-       "kind": "stroller"
+       "kind": "stroller",
+       "eventIds": [
+        "m048"
+       ]
       }
      ]
     }
@@ -138,7 +170,10 @@
      "count": 3,
      "items": [
       {
-       "kind": "laptop"
+       "kind": "laptop",
+       "eventIds": [
+        "m068"
+       ]
       }
      ]
     },

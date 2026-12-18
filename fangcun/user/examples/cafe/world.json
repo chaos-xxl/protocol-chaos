@@ -27,7 +27,10 @@
      "count": 9,
      "items": [
       {
-       "kind": "espresso_machine"
+       "kind": "espresso_machine",
+       "eventIds": [
+        "m005"
+       ]
       }
      ]
     },
@@ -41,7 +44,10 @@
      "items": [
       {
        "kind": "landmark",
-       "name": "oriental_pearl_tower"
+       "name": "oriental_pearl_tower",
+       "eventIds": [
+        "m024"
+       ]
       }
      ]
     },
@@ -54,7 +60,10 @@
      "count": 7,
      "items": [
       {
-       "kind": "laptop"
+       "kind": "laptop",
+       "eventIds": [
+        "m014"
+       ]
       }
      ]
     },
@@ -107,7 +116,10 @@
      "count": 5,
      "items": [
       {
-       "kind": "camera"
+       "kind": "camera",
+       "eventIds": [
+        "m079"
+       ]
       }
      ]
     },
@@ -129,10 +141,17 @@
      "count": 4,
      "items": [
       {
-       "kind": "cat"
+       "kind": "cat",
+       "coat": "ginger",
+       "eventIds": [
+        "m080"
+       ]
       },
       {
-       "kind": "curtains"
+       "kind": "curtains",
+       "eventIds": [
+        "m085"
+       ]
       }
      ]
     }
@@ -157,7 +176,10 @@
      "items": [
       {
        "kind": "landmark",
-       "name": "tanah_lot"
+       "name": "tanah_lot",
+       "eventIds": [
+        "m061"
+       ]
       }
      ]
     },
@@ -170,7 +192,11 @@
      "count": 3,
      "items": [
       {
-       "kind": "surfboard"
+       "kind": "surfboard",
+       "rack": true,
+       "eventIds": [
+        "m054"
+       ]
       }
      ]
     },
@@ -183,16 +209,29 @@
      "count": 3,
      "items": [
       {
-       "kind": "surfboard"
+       "kind": "surfboard",
+       "eventIds": [
+        "m063"
+       ]
       },
       {
-       "kind": "camera"
+       "kind": "camera",
+       "eventIds": [
+        "m068"
+       ]
       },
       {
-       "kind": "tripod"
+       "kind": "tripod",
+       "eventIds": [
+        "m068"
+       ]
       },
       {
-       "kind": "bike"
+       "kind": "bike",
+       "rack": true,
+       "eventIds": [
+        "m069"
+       ]
       }
      ]
     }

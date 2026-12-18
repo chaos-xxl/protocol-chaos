@@ -29,10 +29,16 @@
        "kind": "landmark",
        "name": "mist_watchtower",
        "category": "tower",
-       "color": "wood_dark"
+       "color": "wood_dark",
+       "eventIds": [
+        "m010"
+       ]
       },
       {
-       "kind": "bike"
+       "kind": "bike",
+       "eventIds": [
+        "m011"
+       ]
       }
      ]
     },
@@ -45,13 +51,22 @@
      "count": 16,
      "items": [
       {
-       "kind": "mushrooms"
+       "kind": "mushrooms",
+       "eventIds": [
+        "m026"
+       ]
       },
       {
-       "kind": "camera"
+       "kind": "camera",
+       "eventIds": [
+        "m027"
+       ]
       },
       {
-       "kind": "tripod"
+       "kind": "tripod",
+       "eventIds": [
+        "m028"
+       ]
       }
      ]
     },
@@ -64,10 +79,16 @@
      "count": 15,
      "items": [
       {
-       "kind": "tent"
+       "kind": "tent",
+       "eventIds": [
+        "m037"
+       ]
       },
       {
-       "kind": "picnic"
+       "kind": "picnic",
+       "eventIds": [
+        "m040"
+       ]
       }
      ]
     }
@@ -91,16 +112,28 @@
      "count": 8,
      "items": [
       {
-       "kind": "drawing_desk"
+       "kind": "drawing_desk",
+       "eventIds": [
+        "m053"
+       ]
       },
       {
-       "kind": "bookshelf"
+       "kind": "bookshelf",
+       "eventIds": [
+        "m054"
+       ]
       },
       {
-       "kind": "laptop"
+       "kind": "laptop",
+       "eventIds": [
+        "m055"
+       ]
       },
       {
-       "kind": "curtains"
+       "kind": "curtains",
+       "eventIds": [
+        "m057"
+       ]
       }
      ]
     },
@@ -113,7 +146,11 @@
      "count": 7,
      "items": [
       {
-       "kind": "dog"
+       "kind": "dog",
+       "coat": "tan",
+       "eventIds": [
+        "m060"
+       ]
       }
      ]
     },
@@ -146,7 +183,10 @@
      "count": 6,
      "items": [
       {
-       "kind": "vegetable_bed"
+       "kind": "vegetable_bed",
+       "eventIds": [
+        "m073"
+       ]
       }
      ]
     },

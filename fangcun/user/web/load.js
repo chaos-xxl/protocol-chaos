@@ -1,5 +1,6 @@
 // 浏览器里读私人数据：world.json、公司标志、用户物件（先过检查再读）。A、B 两个页面共用。
 // 两种来源：本机服务（serve.mjs 的 /data/）；或者离线的那一份 HTML（fangcun.mjs 打出来的），数据都嵌在页面的 #fangcun-data 里。
+import { storiesFor } from '../core/stories.js';
 import { checkItemSource } from '../core/check.js';
 import { svgMask } from '../core/svg.js';
 import { buildWorld, landmarkNames } from '../core/world.js';
@@ -28,7 +29,8 @@ export async function loadWorld(base = '/data/', { layout = 'place', file = 'wor
     }
     const logo = data.logo ? { mask: svgMask(data.logo.svg, 32, 32), hex: data.logo.hex || '888888' } : null;
     const built = buildWorld(data.world, { logo, items, layout });
-    return { ...built, lines: [...notes, ...built.lines] };
+    // 离线页面没有权力自行打开本机记录。只有主动选取的配对文件能补上文字。
+    return { ...built, pair: data.pair, lines: [...notes, ...built.lines] };
   }
   const world = await (await fetch(`${base}${file}`)).json();
   let logo = null;
@@ -49,5 +51,13 @@ export async function loadWorld(base = '/data/', { layout = 'place', file = 'wor
     items.set(name, await import(url));
   }
   const built = buildWorld(world, { logo, items, layout });
-  return { ...built, lines: [...notes, ...built.lines] };
+  let stories = null;
+  if (world.source?.fictional === true && /^\/examples\/[a-z0-9_-]+\/$/.test(base)) {
+    // 仅限仓库的虚构样例。没有配套记录时仍能看景。
+    try {
+      const res = await fetch(base + 'matters.json');
+      if (res.ok) stories = storiesFor(world, await res.json(), { details: true });
+    } catch { notes.push('虚构样例的记录没有载入。'); }
+  }
+  return { ...built, stories, lines: [...notes, ...built.lines] };
 }

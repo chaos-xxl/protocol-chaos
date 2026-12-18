@@ -26,14 +26,24 @@
      "count": 10,
      "items": [
       {
-       "kind": "ski_mountain"
+       "kind": "ski_mountain",
+       "eventIds": [
+        "m002"
+       ]
       },
       {
-       "kind": "ski_lift"
+       "kind": "ski_lift",
+       "eventIds": [
+        "m002",
+        "m003"
+       ]
       },
       {
        "kind": "landmark",
-       "name": "snow_ruyi"
+       "name": "snow_ruyi",
+       "eventIds": [
+        "m004"
+       ]
       }
      ]
     },
@@ -55,16 +65,30 @@
      "count": 8,
      "items": [
       {
-       "kind": "ski_mountain"
+       "kind": "ski_mountain",
+       "eventIds": [
+        "m021",
+        "m041"
+       ]
       },
       {
-       "kind": "ski_lift"
+       "kind": "ski_lift",
+       "eventIds": [
+        "m026"
+       ]
       },
       {
-       "kind": "camera"
+       "kind": "camera",
+       "eventIds": [
+        "m035",
+        "m043"
+       ]
       },
       {
-       "kind": "tripod"
+       "kind": "tripod",
+       "eventIds": [
+        "m043"
+       ]
       }
      ]
     }
@@ -90,16 +114,28 @@
      "items": [
       {
        "kind": "landmark",
-       "name": "saint_sophia_cathedral"
+       "name": "saint_sophia_cathedral",
+       "eventIds": [
+        "m073"
+       ]
       },
       {
-       "kind": "tall_cabinets"
+       "kind": "tall_cabinets",
+       "eventIds": [
+        "m077"
+       ]
       },
       {
-       "kind": "curtains"
+       "kind": "curtains",
+       "eventIds": [
+        "m078"
+       ]
       },
       {
-       "kind": "ceiling_light"
+       "kind": "ceiling_light",
+       "eventIds": [
+        "m078"
+       ]
       }
      ]
     },
@@ -150,7 +186,11 @@
      "count": 6,
      "items": [
       {
-       "kind": "laptop"
+       "kind": "laptop",
+       "eventIds": [
+        "m053",
+        "m055"
+       ]
       }
      ]
     },
@@ -163,7 +203,10 @@
      "count": 5,
      "items": [
       {
-       "kind": "laptop"
+       "kind": "laptop",
+       "eventIds": [
+        "m061"
+       ]
       }
      ]
     },
@@ -176,7 +219,10 @@
      "count": 3,
      "items": [
       {
-       "kind": "laptop"
+       "kind": "laptop",
+       "eventIds": [
+        "m071"
+       ]
       }
      ]
     }

@@ -77,7 +77,7 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
   const islet = coast ? { x: 6.6, y: -8.3, r: 1.9, h: 0.75 } : null;
 
   // ---------------------------------------------------------------- 先排位置：地标的格子、户外物件的空位
-  const marksOf = (r) => (r ? byCount(r.parts).flatMap((p) => (p.items || []).filter((it) => it.kind === 'landmark').map((it) => ({ name: it.name, part: p.key }))) : []);
+  const marksOf = (r) => (r ? byCount(r.parts).flatMap((p) => (p.items || []).filter((it) => it.kind === 'landmark').map((it) => ({ name: it.name, part: p.key, item: it }))) : []);
   const marks = { hill: [], water: [], back: [], garden: [], home: [] }, spill = [];
   for (const s of ['hill', 'water', 'back', 'garden', 'home']) for (const m of marksOf(at[s])) (marks[s].length < SLOTS[s] ? marks[s] : spill).push(m);
   for (const m of spill) {
@@ -471,8 +471,8 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
   });
   // 地标：山上的平台、水边（或海里的小岛）、后面的高处、园子
   let mi = 0;
-  for (const l of ledges) if (l.use.mark) ctx.placeLandmark(l.use.mark.name, slotAt.hill[mi++], l.use.mark.part);
-  for (const s of ['water', 'back', 'garden']) marks[s].forEach((m, i) => ctx.placeLandmark(m.name, slotAt[s][i], m.part));
+  for (const l of ledges) if (l.use.mark) ctx.placeLandmark(l.use.mark.name, slotAt.hill[mi++], l.use.mark.part, l.use.mark.item);
+  for (const s of ['water', 'back', 'garden']) marks[s].forEach((m, i) => ctx.placeLandmark(m.name, slotAt[s][i], m.part, m.item));
   hillVegetation(b, ctx, { hillTone, peakH, lv, heightFn, ledges, creek, free, spots: spotsAt.hill, path: hillPath });
   b.object(() => { for (const [x, y, r] of [[4.3, 9.4, 0.7], [6.0, 5.6, 0.6], [11.2, 8.6, 0.8], [8.4, 9.6, 0.9]]) if (free(x, y, r)) b.sphere(x, y, zAt(x, y) + r * 0.2, r, 'rock_garden', { sx: 1.1, sy: 1.0, sz: 0.85, segs: 10, rings: 7 }); });
   if (ledges[0]?.stone) b.object(() => vineRow(b, ledges[0].x - ledges[0].w / 2, ledges[0].y - ledges[0].d / 2 - 0.16, ledges[0].x + ledges[0].w / 2, ledges[0].y - ledges[0].d / 2 - 0.16, T + ledges[0].h + 0.05, rand, { max: 1.1 }));

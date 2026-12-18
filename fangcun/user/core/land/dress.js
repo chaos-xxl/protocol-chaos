@@ -116,7 +116,7 @@ export function itemsOf(region) {
 }
 /** 一件大事里所有的地标，按处的件数从多到少。 */
 export function marksOf(region) {
-  return byCount(region?.parts || []).flatMap((p) => (p.items || []).filter((it) => it.kind === 'landmark').map((it) => ({ name: it.name, part: label(p) })));
+  return byCount(region?.parts || []).flatMap((p) => (p.items || []).filter((it) => it.kind === 'landmark').map((it) => ({ name: it.name, part: label(p), item: it })));
 }
 
 /**

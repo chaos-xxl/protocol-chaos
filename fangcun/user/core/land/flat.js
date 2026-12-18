@@ -186,7 +186,7 @@ export function buildFlat(world, plan, opts) {
 
   // ---------------------------------------------------------------- 另外两件、地标
   if (townSlot) settlement(b, ctx, town, { ...townSlot, z: T + G }, { lines });
-  for (const { m, slot } of used) ctx.placeLandmark(m.name, { ...slot, z: zAt(slot.x, slot.y) }, m.part);
+  for (const { m, slot } of used) ctx.placeLandmark(m.name, { ...slot, z: zAt(slot.x, slot.y) }, m.part, m.item);
   const out = [], seen = new Set();
   for (const r of [main, ...Object.values(extras)]) for (const it of itemsOf(r)) {
     if (IN_ROOM.has(it.kind) || it.kind === 'ski_mountain' || seen.has(it.kind)) continue;

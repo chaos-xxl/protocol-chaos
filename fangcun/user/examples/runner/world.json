@@ -27,18 +27,30 @@
      "count": 12,
      "items": [
       {
-       "kind": "finish_arch"
+       "kind": "finish_arch",
+       "eventIds": [
+        "m004"
+       ]
       },
       {
-       "kind": "medals"
+       "kind": "medals",
+       "eventIds": [
+        "m004"
+       ]
       },
       {
        "kind": "landmark",
-       "name": "kaminarimon"
+       "name": "kaminarimon",
+       "eventIds": [
+        "m007"
+       ]
       },
       {
        "kind": "landmark",
-       "name": "brandenburg_gate"
+       "name": "brandenburg_gate",
+       "eventIds": [
+        "m013"
+       ]
       }
      ]
     },
@@ -52,7 +64,10 @@
      "items": [
       {
        "kind": "landmark",
-       "name": "leifeng_pagoda"
+       "name": "leifeng_pagoda",
+       "eventIds": [
+        "m017"
+       ]
       }
      ]
     },
@@ -65,10 +80,16 @@
      "count": 8,
      "items": [
       {
-       "kind": "track"
+       "kind": "track",
+       "eventIds": [
+        "m029"
+       ]
       },
       {
-       "kind": "treadmill"
+       "kind": "treadmill",
+       "eventIds": [
+        "m031"
+       ]
       }
      ]
     },
@@ -140,7 +161,10 @@
      "count": 3,
      "items": [
       {
-       "kind": "ceiling_light"
+       "kind": "ceiling_light",
+       "eventIds": [
+        "m074"
+       ]
       }
      ]
     },
@@ -153,7 +177,10 @@
      "count": 3,
      "items": [
       {
-       "kind": "cat"
+       "kind": "cat",
+       "eventIds": [
+        "m076"
+       ]
       }
      ]
     }
@@ -177,7 +204,10 @@
      "count": 5,
      "items": [
       {
-       "kind": "laptop"
+       "kind": "laptop",
+       "eventIds": [
+        "m053"
+       ]
       }
      ]
     },
@@ -190,7 +220,10 @@
      "count": 5,
      "items": [
       {
-       "kind": "espresso_machine"
+       "kind": "espresso_machine",
+       "eventIds": [
+        "m057"
+       ]
       }
      ]
     },

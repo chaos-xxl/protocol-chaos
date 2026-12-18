@@ -109,7 +109,7 @@ export function buildIsland(world, plan, opts) {
   }
   if (townSlot) settlement(b, ctx, town, { x0: townSlot.x - 3.1, x1: townSlot.x + 3.3, y0: townSlot.y - 1.6, z: T + townSlot.h }, { lines });
   // 地标
-  for (const { m, slot } of used) ctx.placeLandmark(m.name, slot, m.part);
+  for (const { m, slot } of used) ctx.placeLandmark(m.name, slot, m.part, m.item);
   if (onHill) b.object(() => {
     const x0 = ledge.x - ledge.w / 2, x1 = ledge.x + ledge.w / 2, y0 = ledge.y - ledge.d / 2;
     b.box(x0 - 0.1, y0 - 0.14, T + ledge.h - 1.2, x1 + 0.1, y0 + 0.05, T + ledge.h + 0.06, 'stone_wall');

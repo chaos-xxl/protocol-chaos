@@ -29,11 +29,17 @@
      "items": [
       {
        "kind": "landmark",
-       "name": "lempuyang_gate"
+       "name": "lempuyang_gate",
+       "eventIds": [
+        "m020"
+       ]
       },
       {
        "kind": "landmark",
-       "name": "chocolate_hills"
+       "name": "chocolate_hills",
+       "eventIds": [
+        "m025"
+       ]
       }
      ]
     },
@@ -55,10 +61,16 @@
      "count": 7,
      "items": [
       {
-       "kind": "camera"
+       "kind": "camera",
+       "eventIds": [
+        "m089"
+       ]
       },
       {
-       "kind": "laptop"
+       "kind": "laptop",
+       "eventIds": [
+        "m094"
+       ]
       }
      ]
     },
@@ -69,7 +81,14 @@
       "m002"
      ],
      "count": 6,
-     "items": []
+     "items": [
+      {
+       "kind": "dive_gear",
+       "eventIds": [
+        "m044"
+       ]
+      }
+     ]
     },
     {
      "key": "m102",
@@ -80,10 +99,10 @@
      "count": 5,
      "items": [
       {
-       "kind": "surfboard"
-      },
-      {
-       "kind": "dive_gear"
+       "kind": "surfboard",
+       "eventIds": [
+        "m104"
+       ]
       }
      ]
     }
@@ -117,10 +136,16 @@
      "count": 5,
      "items": [
       {
-       "kind": "ceiling_light"
+       "kind": "ceiling_light",
+       "eventIds": [
+        "m073"
+       ]
       },
       {
-       "kind": "palm"
+       "kind": "palm",
+       "eventIds": [
+        "m074"
+       ]
       }
      ]
     },
@@ -133,7 +158,10 @@
      "count": 5,
      "items": [
       {
-       "kind": "window_wall"
+       "kind": "window_wall",
+       "eventIds": [
+        "m081"
+       ]
       }
      ]
     },
@@ -146,7 +174,11 @@
      "count": 5,
      "items": [
       {
-       "kind": "dog"
+       "kind": "dog",
+       "coat": "black",
+       "eventIds": [
+        "m075"
+       ]
       }
      ]
     }
@@ -170,7 +202,11 @@
      "count": 6,
      "items": [
       {
-       "kind": "boat"
+       "kind": "boat",
+       "label": "潜水船",
+       "eventIds": [
+        "m062"
+       ]
       }
      ]
     },
@@ -192,7 +228,10 @@
      "count": 5,
      "items": [
       {
-       "kind": "dive_gear"
+       "kind": "dive_gear",
+       "eventIds": [
+        "m058"
+       ]
       }
      ]
     }

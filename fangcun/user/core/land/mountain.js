@@ -139,7 +139,7 @@ export function buildMountain(world, plan, opts) {
     roomLeft.push(...r.left);
   }
   if (townSlot) settlement(b, ctx, town, { ...townSlot, z: T + 0.25 }, { lines });
-  for (const { m, slot } of used) ctx.placeLandmark(m.name, { ...slot, z: slot.key.startsWith('ledge') ? T + slot.h + 0.04 : T + 0.22 }, m.part);
+  for (const { m, slot } of used) ctx.placeLandmark(m.name, { ...slot, z: slot.key.startsWith('ledge') ? T + slot.h + 0.04 : T + 0.22 }, m.part, m.item);
   for (const { slot: l } of used.filter((u) => u.slot.key.startsWith('ledge'))) b.object(() => {
     const x0 = l.x - l.w / 2, x1 = l.x + l.w / 2, y0 = l.y - l.d / 2;
     b.box(x0 - 0.1, y0 - 0.14, T + l.h - 1.4, x1 + 0.1, y0 + 0.05, T + l.h + 0.06, 'stone_wall');

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // 方寸：一条命令，从你的事情库得到一个双击就能打开的网页（0.4，59 号第五节）。私人数据在 ~/.protocol-chaos/fangcun/（或 FANGCUN_DATA）。
 //   fangcun                  有快照就先长一遍（grow.mjs），再打出 ~/.protocol-chaos/fangcun/fangcun.html
+//   fangcun --explore        另写一份仅留在本机的 .local.json，主动选中后能看物件的来由
 //   fangcun --open           打完用默认浏览器打开
 //   fangcun guide            打出给助手的说明（JUDGE.md）
 //   fangcun --world <文件>    直接用指定的 world.json，不长（物件和公司标志从它旁边的 user/items/、assets/logos/ 找）
@@ -14,7 +15,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkItemSource } from './core/check.js';
-import { worldSeed } from './core/scene.js';
+import { randomUUID } from 'node:crypto';
+import { drawingWorld, storiesFor } from './core/stories.js';
 import { landmarks } from './core/world.js';
 import { fallbackName } from './core/landmarks.js';
 
@@ -46,10 +48,12 @@ if (!worldFile) {
 }
 const world = JSON.parse(fs.readFileSync(worldFile, 'utf8'));
 const dir = path.dirname(path.resolve(worldFile));
+const out = opt('--out') || path.join(DATA, 'fangcun.html');
 
 // ---------------------------------------------------------------- 2. 只带这个世界用到的地标物件（先过检查）和公司标志
 const items = {};
 for (const { name, category } of landmarks(world)) {
+  if (!/^[a-z0-9_]+$/i.test(name)) continue;
   const f = path.join(dir, 'user/items', `${name}.js`);
   if (!fs.existsSync(f)) { console.log(`注意：地标 ${name} 还没有物件文件，先用${fallbackName(category)}`); continue; }
   const src = fs.readFileSync(f, 'utf8'), problems = checkItemSource(src);
@@ -64,14 +68,40 @@ if (brand && /^[a-z0-9_-]+$/i.test(brand)) {
   else console.log(`注意：公司标志 ${brand} 没有 assets/logos/${brand}.svg，楼上是一块空牌子`);
 }
 
-// ---------------------------------------------------------------- 3. 去掉标题和 id，种子事先算好
-const seed = worldSeed(world);
-const strip = ({ title, eventIds, ...rest }) => rest;
-const { source, ...top } = world;
-const clean = { ...top, seed, regions: world.regions.map((r) => ({ ...strip(r), parts: r.parts.map(strip) })) };
+// ---------------------------------------------------------------- 3. 画面只带绘制字段，私人的对应表另存、另选
+const clean = drawingWorld(world);
+const shapes = {}, aliases = new Map();
+for (const it of landmarks(clean)) {
+  if (!aliases.has(it.name)) aliases.set(it.name, 'shape_' + aliases.size);
+  const name = aliases.get(it.name);
+  if (Object.hasOwn(items, it.name)) shapes[name] = items[it.name];
+  it.name = name;
+}
+let pair, companion;
+if (args.includes('--explore')) {
+  // 指定了世界时只读明确提供的配套记录，不去另一个人的目录里找同名 id。
+  const recordsFile = opt('--records') || (opt('--world') ? null : path.join(dir, 'snapshot.json'));
+  if (!recordsFile || !fs.existsSync(recordsFile)) {
+    console.error('探索需要配套的记录。指定 --world 时，请用 --records 指向同一次生成的快照。');
+    process.exit(1);
+  }
+  const source = JSON.parse(fs.readFileSync(recordsFile, 'utf8'));
+  if (world.source?.repositoryVersion && source.version !== world.source.repositoryVersion) {
+    console.error('世界与快照版本不匹配。请用同一份快照重新生成。');
+    process.exit(1);
+  }
+  const events = Array.isArray(source) ? source : source.events;
+  if (!Array.isArray(events)) { console.error('记录文件里没有事情列表。'); process.exit(1); }
+  const stories = storiesFor(world, events, { details: args.includes('--summaries') });
+  if (Object.keys(stories).length) {
+    // 配对码仅用于防止拿错文件，不参与画法和动画，也不是加密密钥。
+    pair = randomUUID();
+    companion = JSON.stringify({ format: 'fangcun-local-1', pair, stories });
+  } else console.log('没有找到可核对的来源，保留纯画面。');
+}
 
 // ---------------------------------------------------------------- 4. 一个 HTML
-const json = JSON.stringify({ world: clean, logo, items }).replace(/</g, '\\u003c');
+const json = JSON.stringify({ world: clean, logo, items: shapes, pair }).replace(/</g, '\\u003c');
 const code = fs.readFileSync(dist, 'utf8').replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 const html = `<!doctype html>
 <html lang="zh-CN">
@@ -91,7 +121,15 @@ const html = `<!doctype html>
 </body>
 </html>
 `;
-const out = opt('--out') || path.join(DATA, 'fangcun.html');
+if (companion) {
+  const local = out.replace(/\.html?$/i, '') + '.local.json';
+  const temp = local + '.' + pair + '.tmp';
+  try {
+    fs.writeFileSync(temp, companion, { mode: 0o600, flag: 'wx' });
+    fs.renameSync(temp, local);
+  } finally { fs.rmSync(temp, { force: true }); }
+  console.log(`仅供本人查看：${local}（包含事情，请勿转发）。打开网页后点「载入记录」选择它。`);
+}
 fs.writeFileSync(out, html);
 console.log(`写好了：${out}（${Math.round(Buffer.byteLength(html) / 1024)} KB）。双击就能打开，不用联网。`);
 if (args.includes('--open')) {

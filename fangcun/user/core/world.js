@@ -1,5 +1,6 @@
 // world.json → 积木。摆放在这里、tones.js（0.1 切块）和 fuse.js（0.2 融合）里定，同一份数据每次得到同一堆三角形。
 // 用户的模型写的物件（地标等）从外面传进来：loadItem(name) 返回 { default: build, meta }，没有就返回 null。
+import { drawingWorld } from './stories.js';
 import { buildFused } from './fuse.js';
 import { buildPlace } from './place/index.js';
 import { buildLand } from './land/index.js';
@@ -23,6 +24,7 @@ export const landmarkNames = world => landmarks(world).map(it => it.name);
  * layout：'place'（0.2：最大的那件大事定地形，61 号）、'town'（第 3 轮：每个人都是山城）、'fused'（0.2 第一稿）、'tiles'（0.1，切成几块地）
  */
 export function buildWorld(world, { logo = null, items = new Map(), layout = 'place' } = {}) {
+  world = drawingWorld(world, { report: true });
   // 各种地形都按名字查物件。局部补缺，用户写的文件总是优先，也不污染调用方的缓存。
   items = new Map(items);
   for (const mark of landmarks(world)) {

@@ -31,19 +31,28 @@
      "items": [
       {
        "kind": "landmark",
-       "name": "canton_tower"
+       "name": "canton_tower",
+       "eventIds": [
+        "m067"
+       ]
       },
       {
-       "kind": "cat"
+       "kind": "drawing_desk",
+       "eventIds": [
+        "m071"
+       ]
       },
       {
-       "kind": "drawing_desk"
+       "kind": "curtains",
+       "eventIds": [
+        "m074"
+       ]
       },
       {
-       "kind": "curtains"
-      },
-      {
-       "kind": "bookshelf"
+       "kind": "bookshelf",
+       "eventIds": [
+        "m077"
+       ]
       }
      ]
     },
@@ -56,7 +65,24 @@
      "count": 9,
      "items": [
       {
-       "kind": "cat"
+       "kind": "cat",
+       "ref": "ink",
+       "coat": "black",
+       "label": "黑猫墨鱼",
+       "eventIds": [
+        "m078",
+        "m079"
+       ]
+      },
+      {
+       "kind": "cat",
+       "ref": "cake",
+       "coat": "ginger",
+       "label": "橘白猫年糕",
+       "eventIds": [
+        "m078",
+        "m083"
+       ]
       }
      ]
     },
@@ -87,7 +113,10 @@
      "count": 6,
      "items": [
       {
-       "kind": "laptop"
+       "kind": "laptop",
+       "eventIds": [
+        "m104"
+       ]
       }
      ]
     },
@@ -148,7 +177,10 @@
      "items": [
       {
        "kind": "landmark",
-       "name": "tokyo_big_sight"
+       "name": "tokyo_big_sight",
+       "eventIds": [
+        "m062"
+       ]
       }
      ]
     }
