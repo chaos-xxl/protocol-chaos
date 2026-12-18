@@ -175,14 +175,14 @@ export function buildFlat(world, plan, opts) {
   // 剖开的几层：一处一间，最后一层间数少时每间放宽
   types.forEach((type, i) => {
     const fl = Math.floor(i / perFloor), c = i % perFloor, k = Math.min(perFloor, types.length - fl * perFloor), RWi = BW / k, zf = zb + (cutF + fl) * FH;
-    const R = { x0: bx0 + 0.14 + c * RWi, x1: bx0 + (c + 1) * RWi - (c === k - 1 ? 0.14 : 0), y0: by0, y1: by1 - 0.1, zf: zf + 0.12, zc: zf + FH - 0.12 };
+    const R = { rail: main.key + '-rail-' + fl, x0: bx0 + 0.14 + c * RWi, x1: bx0 + (c + 1) * RWi - (c === k - 1 ? 0.14 : 0), y0: by0, y1: by1 - 0.1, zf: zf + 0.12, zc: zf + FH - 0.12 };
     const its = roomItems[i], from = [...new Set(its.map((it) => it.part))];
     const placed = furnish(b, ctx, R, type, its, WALLS[(i + 1 + (seed % 3)) % 4]);
     lines.push(`城里的一套 · ${floorsN} 层公寓楼的第 ${cutF + fl + 1} 层剖开，${pos(c, k)}是${TYPE_WORD[type]}${placed.length ? `，摆了 ${placed.join('、')}（来自 ${from.join('、')}）` : ''}`);
     for (const it of its) lines.push(`城里的一套 · ${it.part}：${it.kind} 在${TYPE_WORD[type]}里没有位置，先不摆`);
     if (c) b.object(() => b.box(R.x0 - 0.07, by0, R.zf - 0.12, R.x0 + 0.07, by1, R.zc + 0.12, 'cream'));
   });
-  for (let fl = 0; fl < openN; fl++) b.object(() => railing(b, bx0 + 0.2, by0 + 0.04, bx1 - 0.2, by0 + 0.04, zb + (cutF + fl) * FH + 0.12, { h: 0.6, every: 0.5, mat: 'white' }));
+  for (let fl = 0; fl < openN; fl++) b.cover({ key: main.key + '-rail-' + fl }, () => b.object(() => railing(b, bx0 + 0.2, by0 + 0.04, bx1 - 0.2, by0 + 0.04, zb + (cutF + fl) * FH + 0.12, { h: 0.6, every: 0.5, mat: 'white' })));
   b.tag(houseStart, main, 'flat', { angle: -26 });
   b.actor('motes', { box: [bx0 + 0.3, by0 + 0.3, zb + cutF * FH + 0.4, bx1 - 0.3, by0 + 2.6, zb + (cutF + openN) * FH - 0.4], count: 24 * openN });
 

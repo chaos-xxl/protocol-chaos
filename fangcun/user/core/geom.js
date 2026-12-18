@@ -113,7 +113,7 @@ export class Builder extends Parts {
     return result;
   }
 
-  // 看进一间小屋时，只收起这间屋的屋顶和门楣。
+  // 看进一间小屋时，只收起挡住视线的屋顶、门楣或这一层的栏杆。
   cover(room, draw) {
     const start = this.M.length;
     draw();

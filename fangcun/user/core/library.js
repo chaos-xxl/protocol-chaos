@@ -456,22 +456,92 @@ export function camera(b) {
   b.cyl(0.12, 0.02, 0.26, 0.035, 0.03, 'metal_light', { sides: 8 });
 }
 
-/** 中华田园犬，趴着，头朝 +x，前腿伸在前面，尾巴卷在背上。 */
-export function dog(b) {
-  b.sphere(0, 0, 0.2, 0.334, 'dog_tan', { sx: 1.35, sy: 0.62, sz: 0.55 });
-  b.sphere(0.42, 0, 0.27, 0.25, 'dog_tan', { sx: 0.8, sy: 0.75, sz: 0.85 });
-  b.sphere(0.62, 0, 0.26, 0.16, 'dog_white', { sx: 0.7, sy: 0.95, sz: 1.0 });
-  b.sphere(0.8, 0, 0.53, 0.2, 'dog_tan', { sx: 0.95, sy: 0.85, sz: 0.88 });
-  b.sphere(1.0, 0, 0.45, 0.11, 'dog_white', { sx: 1.3, sy: 0.9, sz: 0.72 });
-  b.sphere(1.13, 0, 0.47, 0.04, 'dog_dark', { segs: 6, rings: 4 });
-  for (const s of [-1, 1]) {
-    b.sphere(0.96, 0.1 * s, 0.6, 0.03, 'dog_dark', { segs: 6, rings: 4 });
-    b.cyl(0.76, 0.12 * s, 0.64, 0.07, 0.16, 'dog_tan', { r2: 0.012, sides: 6 });
-    b.sphere(0.8, 0.15 * s, 0.07, 0.065, 'dog_tan', { sx: 3.0, sy: 1.0, sz: 1.0, segs: 8, rings: 5 });
-    b.sphere(1.0, 0.15 * s, 0.06, 0.07, 'dog_white', { sx: 1.3, sy: 1.0, sz: 0.8, segs: 8, rings: 5 });
-    b.sphere(-0.34, 0.2 * s, 0.15, 0.15, 'dog_tan', { sx: 1.1, sy: 0.55, sz: 0.65, segs: 10, rings: 6 });
+// 两只宠物都朝 +x。近看时留出眼睛里的高光、趾头、软垫和脸颊。只认明确给出的毛色。
+const coats = { ginger: 'cat_orange', tan: 'dog_tan', white: 'dog_white', black: 'fur_black', grey: 'cat_grey' };
+const pet = b => (x, y, z, r, mat, sx = 1, sy = 1, sz = 1, detail = 7) =>
+  b.sphere(x, y, z, r, mat, { sx, sy, sz, segs: detail, rings: Math.ceil(detail * 0.62) });
+
+// 一整条弯尾，截面沿曲线转，末梢收圆。
+function tail(b, points, color) {
+  let prev;
+  for (let i = 0; i < points.length; i++) {
+    const [x, y, z, r] = points[i], a = points[i - 1] || points[i], c = points[i + 1] || points[i];
+    const [u, v, w] = norm([c[0] - a[0], c[1] - a[1], c[2] - a[2]]), d = Math.hypot(u, v) || 1;
+    const ring = [];
+    for (let j = 0; j < 8; j++) {
+      const ax = Math.cos(j * Math.PI * 0.25), az = Math.sin(j * Math.PI * 0.25);
+      const n = [(-v * ax - u * w * az) / d, (u * ax - v * w * az) / d, d * az];
+      ring.push({ p: [x + n[0] * r, y + n[1] * r, z + n[2] * r], n });
+    }
+    if (prev) for (let j = 0; j < 8; j++) {
+      const k = (j + 1) % 8, m = color(i), a = prev[j], d = prev[k], e = ring[j], c = ring[k];
+      b.tri(a.p, d.p, c.p, m, a.n, d.n, c.n);
+      b.tri(a.p, c.p, e.p, m, a.n, c.n, e.n);
+    }
+    prev = ring;
+    if (i === points.length - 1) b.sphere(x, y, z, r, color(i), { segs: 8, rings: 4 });
   }
-  for (const [x, y, z, r] of [[-0.42, 0, 0.32, 0.08], [-0.47, 0.02, 0.43, 0.08], [-0.41, 0.05, 0.51, 0.07], [-0.32, 0.09, 0.5, 0.06]]) b.sphere(x, y, z, r, 'dog_tan', { segs: 8, rings: 5 });
+}
+
+export function dog(b, color = 'tan') {
+  const ball = pet(b), coat = coats[color] || 'dog_tan';
+  const dark = color === 'black', shade = dark ? 'dog_dark' : 'fur_russet', muzzle = dark ? 'fur_smoke' : 'dog_white';
+  ball(-0.055, 0, 0.214, 0.314, coat, 1.5, 0.75, 0.63, 12);
+  ball(0.246, 0, 0.274, 0.256, coat, 0.96, 0.89, 1.03, 11);
+  ball(0.405, 0, 0.254, 0.157, muzzle, 0.74, 1, 1);
+  // 胸前红陶色的项圈和黄铜吊牌。
+  b.cyl(0.333, 0, 0.375, 0.206, 0.067, 'surf_stripe', { r2: 0.192, sides: 14 });
+  b.cylX(0.529, 0.546, 0, 0.35, 0.049, 'gold', { sides: 9 });
+  ball(0.435, 0, 0.569, 0.237, coat, 1.03, 1, 0.97, 14);
+  for (const s of [-1, 1]) {
+    ball(-0.314, 0.151 * s, 0.146, 0.168, coat, 1.14, 0.73, 0.78);
+    ball(0.407, 0.137 * s, 0.082, 0.083, coat, 2.38, 1.06, 0.94);
+    ball(0.604, 0.151 * s, 0.068, 0.076, muzzle, 1.41, 1.07, 0.82);
+    for (let i = -1; i <= 1; i++) ball(0.68, 0.151 * s + 0.038 * i, 0.053, 0.028, muzzle, 1.21, 0.92, 0.88, 6);
+    b.extrude([[0.064 * s, 0.72], [0.19 * s, 0.907], [0.216 * s, 0.632]], 'x', 0.318, 0.451, coat);
+    b.tri([0.454, 0.109 * s, 0.737], [0.454, 0.18 * s, 0.859], [0.454, 0.188 * s, 0.714], shade, [1, 0, 0]);
+    ball(0.646, 0.056 * s, 0.50, 0.099, muzzle, 1.27, 0.94, 0.82, 10);
+    ball(0.629, 0.113 * s, 0.61, 0.034, 'fur_eyes', 0.83, 1, 1.15, 10);
+    ball(0.649, 0.126 * s, 0.627, 0.011, 'white');
+    ball(0.605, 0.118 * s, 0.674, 0.022, dark ? 'fur_smoke' : 'dog_white', 0.55, 1.45, 0.69);
+  }
+  ball(0.757, 0, 0.541, 0.05, 'fur_eyes', 0.84, 1.22, 0.87, 10);
+  ball(0.729, 0, 0.436, 0.035, 'fur_ear', 0.91, 1.19, 1.35);
+  tail(b, [[-0.37, 0, 0.22, 0.066], [-0.51, 0.02, 0.25, 0.069], [-0.6, 0.048, 0.35, 0.077],
+    [-0.56, 0.083, 0.465, 0.082], [-0.44, 0.11, 0.50, 0.075], [-0.334, 0.117, 0.449, 0.046]], i => i < 5 ? coat : muzzle);
+}
+
+export function cat(b, color = 'ginger') {
+  const ball = pet(b), coat = coats[color] || (color === 'cat_grey' ? color : 'cat_orange');
+  const dark = color === 'black', stripe = dark ? 'dog_dark' : coat === 'cat_orange' ? 'fur_russet' : 'cat_grey';
+  const cream = dark ? 'fur_smoke' : 'dog_white';
+  ball(-0.16, 0.02, 0.172, 0.21, coat, 1.48, 0.89, 0.84, 12);
+  ball(-0.28, -0.045, 0.125, 0.143, coat, 1.07, 0.98, 0.89);
+  const curl = [];
+  for (let k = 0; k <= 19; k++) {
+    const a = k / 19 * 3.86 - 0.33;
+    curl.push([-0.313 - 0.19 * Math.sin(a), -0.015 + 0.218 * Math.cos(a), 0.093 + 0.044 * Math.cos(0.8 * a), 0.049 - 0.01 * k / 19]);
+  }
+  tail(b, curl, k => k > 16 ? cream : k % 5 < 2 ? stripe : coat);
+  for (let i = 0; i < 3; i++) {
+    ball(-0.315 + i * 0.1, 0.012, 0.304 + 0.024 * Math.sin(i * 1.7), 0.038, stripe, 0.62, 2.52, 0.61);
+    ball(-0.305 + i * 0.1, -0.104, 0.248 + 0.02 * Math.sin(i * 1.7), 0.036, stripe, 0.64, 0.69, 1.79);
+  }
+  ball(0.074, 0, 0.168, 0.121, cream, 0.91, 0.95, 1);
+  ball(0.125, 0, 0.307, 0.168, coat, 0.95, 1.08, 0.94, 14);
+  for (const s of [-1, 1]) {
+    ball(0.082, s * 0.086, 0.098, 0.08, coat, 1.2, 0.93, 1.05);
+    ball(0.16, s * 0.08, 0.055, 0.07, cream, 1.36, 0.84, 0.78);
+    b.extrude([[0.035 * s, 0.39], [0.143 * s, 0.542], [0.157 * s, 0.345]], 'x', 0.061, 0.148, coat);
+    b.tri([0.15, 0.076 * s, 0.405], [0.15, 0.137 * s, 0.506], [0.15, 0.132 * s, 0.38], 'fur_ear', [1, 0, 0]);
+    ball(0.23, 0.044 * s, 0.256, 0.073, cream, 0.84, 1, 0.78, 10);
+    if (dark) ball(0.26, 0.076 * s, 0.324, 0.029, 'gold', 0.61, 1, 1.02, 9);
+    ball(dark ? 0.27 : 0.258, 0.076 * s, 0.324, 0.023, 'fur_eyes', 0.75, 0.88, 1.23, 10);
+    ball(dark ? 0.286 : 0.274, 0.079 * s, 0.334, 0.008, 'white');
+    ball(0.12, 0.17 * s, 0.315, 0.026, stripe, 1.7, 0.45, 0.44);
+  }
+  for (let i = -1; i <= 1; i++) ball(0.201, i * 0.048, 0.432, 0.022, stripe, 1.9, 0.61, 0.98);
+  ball(0.294, 0, 0.271, 0.016, 'fur_nose', 0.78, 1.14, 0.85);
 }
 
 /** 书桌一套：桌子、显示器、椅子。主机另放（miniPc）。桌面中心在原点，高 0.82。 */
@@ -611,14 +681,6 @@ export function windmill(b, h = 3.4) {
     b.extrude([P(0.4, 0.06), P(2.0, 0.06), P(2.0, 0.46), P(0.4, 0.38)], 'y', hub[1] - 0.04, hub[1] - 0.02, 'sail');      // 帆布
     for (const r of [0.8, 1.2, 1.6]) b.extrude([P(r, 0.06), P(r + 0.04, 0.06), P(r + 0.04, 0.44), P(r, 0.43)], 'y', hub[1] - 0.06, hub[1] - 0.03, 'wood_dark');
   }
-}
-
-export function cat(b, coat = 'cat_orange') {
-  b.sphere(0, 0, 0.14, 0.2, coat, { sx: 1.4, sy: 0.8, sz: 0.7, segs: 10, rings: 6 });
-  b.sphere(0.27, 0, 0.24, 0.12, coat, { segs: 9, rings: 6 });
-  for (const s of [-1, 1]) b.cyl(0.27, 0.07 * s, 0.32, 0.04, 0.08, coat, { r2: 0.005, sides: 5 });
-  for (const s of [-1, 1]) b.sphere(0.36, 0.045 * s, 0.26, 0.018, 'black', { segs: 5, rings: 3 });
-  for (let k = 0; k < 5; k++) b.sphere(-0.28 - k * 0.04, 0.05 + k * 0.05, 0.08 + k * 0.035, 0.04, coat, { segs: 6, rings: 4 });
 }
 
 export function crib(b) {

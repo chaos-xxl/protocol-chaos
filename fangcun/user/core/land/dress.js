@@ -108,7 +108,7 @@ export function placeOutdoor(b, ctx, list, spots, zAt, lines, where, { OUTDOOR, 
     if (!s) { lines.push(`${where} · ${it.partLabel || it.part}：${it.kind} 没有空位了，先不摆`); continue; }
     s.used = it.kind;
     const z = s.z ?? zAt(s.x, s.y) - 0.03, start = b.M.length;
-    b.object(() => b.at(s.x, s.y, z, { rot: s.rot || 0 }, () => o.build(b, ctx.rand(`out:${it.kind}:${it.part}`))));
+    b.object(() => b.at(s.x, s.y, z, { rot: s.rot || 0 }, () => o.build(b, ctx.rand(`out:${it.kind}:${it.part}`), it)));
     b.tag(start, it, it.kind, { angle: -25 + (s.rot || 0) });
     lines.push(`${where} · ${it.partLabel || it.part}：${it.kind}`);
   }

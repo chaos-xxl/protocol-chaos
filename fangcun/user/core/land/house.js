@@ -40,7 +40,7 @@ export function furnish(b, ctx, R, type, items, wallMat) {
   const put = (kind, fn) => {
     const it = take(kind);
     if (!it) return;
-    b.feature(it, kind, () => fn(it), { inside: true, angle: -40 });
+    b.feature(it, kind, () => fn(it), { inside: R.rail || true, angle: -38 });
     placed.push(kind);
   };
   b.object(() => {
@@ -84,14 +84,14 @@ export function furnish(b, ctx, R, type, items, wallMat) {
     put('tall_cabinets', () => b.object(() => b.at(x1 - 0.5, y1 - 0.1, zf, { rot: -90 }, () => L.tallCabinets(b, 1.6, zc - zf - 0.1, rand))));
     put('bookshelf', () => at([x1 - 1.0, y0 + 2.5], () => L.bookshelf(b, 1.0, rand), { scale: 1.1 }));
     put('curtains', () => { for (const yy of [y0 + 0.6, y0 + 2.4]) b.object(() => b.at(x0 + 0.25, yy, zf, { rot: 90 }, () => L.curtain(b, 0.5, zc - zf - 0.3))); });
-    at([x0 + 0.7, y0 + 0.6], () => L.arcLamp(b), { rot: -20 });
+    at([x0 + 0.5, y0 + 1.4], () => L.arcLamp(b), { rot: -20 });
   }
   // 小东西：哪间屋都能摆
-  const small = [[x0 + 0.9, y0 + 0.65], [cx + 1.2, y0 + 0.55], [x1 - 0.6, y0 + 1.7]];
+  const small = [[x0 + 1.25, y0 + 0.65], [cx + 1.2, y0 + 0.55], [x1 - 0.6, y0 + 1.7]];
   for (const kind of ['cat', 'dog', 'camera', 'tripod', 'guitar', 'toys', 'laptop', 'network_cabinet']) {
     while (small.length && items.some(it => it.kind === kind)) {
       const [x, y] = small.shift();
-      put(kind, () => at([x, y], () => ({ cat: () => L.cat(b), dog: () => L.dog(b), camera: () => b.at(0, 0, 0, () => L.tripod(b)), tripod: () => L.tripod(b), guitar: () => L.guitar(b), toys: () => L.toys(b), laptop: () => { b.box(-0.35, -0.3, 0, 0.35, 0.3, 0.5, 'wood'); b.at(0, 0, 0.5, { scale: 1.3 }, () => L.laptop(b)); }, network_cabinet: () => L.networkCabinet(b) })[kind](), { scale: kind === 'dog' ? 1.2 : kind === 'cat' ? 1.3 : 1.1, rot: kind === 'dog' || kind === 'cat' ? -140 : 0 }));
+      put(kind, it => at([x, y], () => ({ cat: () => L.cat(b, it.coat), dog: () => L.dog(b, it.coat), camera: () => b.at(0, 0, 0, () => L.tripod(b)), tripod: () => L.tripod(b), guitar: () => L.guitar(b), toys: () => L.toys(b), laptop: () => { b.box(-0.35, -0.3, 0, 0.35, 0.3, 0.5, 'wood'); b.at(0, 0, 0.5, { scale: 1.3 }, () => L.laptop(b)); }, network_cabinet: () => L.networkCabinet(b) })[kind](), { scale: kind === 'dog' ? 1.2 : kind === 'cat' ? 1.3 : 1.1, rot: kind === 'dog' || kind === 'cat' ? -62 : 0 }));
       if (kind !== 'cat' && kind !== 'dog') break;
     }
   }
@@ -148,7 +148,7 @@ export function buildHouse(world, plan, opts) {
       for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) if ((i + k) % 2) b.box(-1.0 + i * 0.5, -0.75 + k * 0.5, 0.04, -0.5 + i * 0.5, -0.25 + k * 0.5, 0.05, 'bedding');
       b.at(0.1, 0, 0.05, { scale: 1.4 }, () => L.toys(b));
     } },
-    { kind: 'dog', y: -3.9, dx: -2.2, word: '狗在院子里', opt: { rot: -140, scale: 1.3 }, draw: () => L.dog(b) },
+    { kind: 'dog', y: -3.9, dx: -2.2, word: '狗在院子里', opt: { rot: -49, scale: 1.3 }, draw: it => L.dog(b, it.coat) },
   ];
   const yard = [];
   for (const w of YARD) {
@@ -210,7 +210,7 @@ export function buildHouse(world, plan, opts) {
   const zc = (f) => zf0 + (f + 1) * FH - 0.2;
   types.forEach((type, i) => {
     const f = Math.floor(i / perFloor), c = i % perFloor, k = onFloor(f), rw = (hx1 - hx0) / k;
-    const R = { x0: hx0 + c * rw, x1: hx0 + (c + 1) * rw, y0: hy0, y1: hy1, zf: zf0 + f * FH, zc: zf0 + f * FH + FH - 0.2 };
+    const R = { rail: f ? main.key + '-rail-' + f : null, x0: hx0 + c * rw, x1: hx0 + (c + 1) * rw, y0: hy0, y1: hy1, zf: zf0 + f * FH, zc: zf0 + f * FH + FH - 0.2 };
     const its = roomItems[i], from = [...new Set(its.map((it) => it.part))];
     const placed = furnish(b, ctx, R, type, its, WALLS[(i + Math.floor(seed % 4)) % 4]);
     lines.push(`大屋 · ${f === 0 ? '楼下' : floors > 2 ? `${f + 1} 楼` : '楼上'}${k === 1 ? '' : c === 0 ? '左边' : c === k - 1 ? '右边' : '中间'}是${TYPE_WORD[type]}${placed.length ? `，摆了 ${placed.join('、')}（来自 ${from.join('、')}）` : ''}`);
@@ -223,7 +223,7 @@ export function buildHouse(world, plan, opts) {
       const rw = (hx1 - hx0) / onFloor(f);
       for (let c = 1; c < onFloor(f); c++) b.box(hx0 + c * rw - 0.08, hy0, zf0 + f * FH, hx0 + c * rw + 0.08, hy1, z, 'cream');   // 两间屋之间的墙，正面看是一道白
     }
-    for (let f = 1; f < floors; f++) railing(b, hx0 + 0.2, hy0 + 0.05, hx1 - 0.2, hy0 + 0.05, zf0 + f * FH, { h: 0.7, every: 0.6, mat: 'white' });
+    for (let f = 1; f < floors; f++) b.cover({ key: main.key + '-rail-' + f }, () => railing(b, hx0 + 0.2, hy0 + 0.05, hx1 - 0.2, hy0 + 0.05, zf0 + f * FH, { h: 0.7, every: 0.6, mat: 'white' }));
     // 右墙：外面一面，几扇窗，藤爬上去
     const top = zc(floors - 1) + 0.32;
     b.box(hx1, hy0, zf0 - 0.12, hx1 + 0.14, hy1, top, 'cream');
@@ -272,7 +272,7 @@ export function buildHouse(world, plan, opts) {
   });
   const rv = ctx.rand('house-veg');
   b.object(() => { for (let k = 0; k < 18; k++) { const t = k / 17, [x, y] = pathPts[Math.floor(t * (pathPts.length - 1))]; b.cyl(x + (rv() - 0.5) * 0.2, y, zAt(x, y) - 0.02, 0.22, 0.06, 'stp_col', { sides: 8 }); } });
-  for (const w of yard) { b.feature(w.item, w.kind, () => b.object(() => b.at(w.x, w.y, zAt(w.x, w.y) - 0.02, w.opt || {}, w.draw))); lines.push(`大屋 · ${w.part}：${w.kind} → ${w.word}`); }
+  for (const w of yard) { b.feature(w.item, w.kind, () => b.object(() => b.at(w.x, w.y, zAt(w.x, w.y) - 0.02, w.opt || {}, () => w.draw(w.item)))); lines.push(`大屋 · ${w.part}：${w.kind} → ${w.word}`); }
   if (pondP) { pond(b, ctx, pondP, zAt, { koi: 3, outlet: creek[0] }); drawCreek(b, creek, 0.4); edgeFall(b, 'right', creek[creek.length - 1][1], T + creek[creek.length - 1][2], { w: 0.8 }); }
   if (coast) seaBody(b, ctx, { coast, zAt, seed });
 

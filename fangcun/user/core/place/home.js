@@ -54,7 +54,7 @@ export function homeRoom(b, ctx, region, R, rand, { report = true, roof = false 
   b.object(() => b.at(sx + 0.5, sy - 0.6, zf, () => L.rug(b, 4.2, 2.6)));
   b.object(() => b.at(sx + 0.3, sy - 0.5, zf + 0.04, () => L.coffeeTable(b)));
   put('camera', () => b.object(() => b.at(sx + 0.15, sy - 0.55, zf + 0.51, { rot: -30, scale: 1.8 }, () => L.camera(b))));
-  put('dog', () => b.object(() => b.at(sx + 1.7, sy - 1.5, zf + 0.06, { rot: -150, scale: 1.4 }, () => L.dog(b))));
+  put('dog', it => b.object(() => b.at(sx + 1.5, sy - 1.5, zf + 0.04, { rot: -53, scale: 1.32 }, () => L.dog(b, it.coat))));
   b.object(() => b.at(sx - 1.9, sy + 0.6, zf, { rot: -20 }, () => L.arcLamp(b)));
   b.object(() => b.at(x1 - 0.6, y0 + 0.5, zf, () => L.potted(b, 'monstera', 1.5, rand)));
   b.object(() => b.at(x0 + 0.5, y1 - 0.5, zf, () => L.potted(b, 'snake', 1.4, rand, 'pot_white')));
@@ -72,11 +72,19 @@ export function homeRoom(b, ctx, region, R, rand, { report = true, roof = false 
     if (s) s.taken = true;
     return s;
   };
+  // 猫靠近地毯前沿，避开茶几和两侧的门。给不同身份的猫各留一个位置。
+  for (const it of all.filter(item => item.kind === 'cat')) {
+    const s = spots[4].taken ? take('small') : spots[4];
+    if (!s) continue;
+    s.taken = true;
+    placed.add('cat');
+    b.feature(it, 'cat', () => b.object(() => b.at(s.x, s.y, zf + 0.033,
+      { rot: -49, scale: 1.46 }, () => L.cat(b, it.coat))), { inside: region.key, roof, angle: -18 });
+  }
   const NEW = [
     ['crib', 'big', (b) => b.at(0, 0, 0, { scale: 1.2 }, () => L.crib(b))],
     ['stroller', 'small', (b) => b.at(0, 0, 0, { rot: -30, scale: 1.25 }, () => L.stroller(b))],
     ['toys', 'small', (b) => b.at(0, 0, 0.04, { scale: 1.5 }, () => L.toys(b))],
-    ['cat', 'small', (b) => b.at(0, 0, 0.04, { rot: -120, scale: 1.4 }, () => L.cat(b, 'cat_orange'))],
     ['guitar', 'small', (b) => b.at(0, 0, 0, { rot: -20, scale: 1.3 }, () => { b.box(-0.2, -0.2, 0, 0.2, 0.2, 0.06, 'wood_dark'); L.guitar(b); })],
     ['tripod', 'small', (b) => b.at(0, 0, 0, { rot: -40, scale: 1.2 }, () => L.tripod(b))],
     ['drawing_desk', 'big', (b) => b.at(0, 0, 0, { rot: 0, scale: 1.25 }, () => L.drawingDesk(b))],

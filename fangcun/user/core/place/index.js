@@ -380,7 +380,7 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
       const s = OUTDOOR[it.kind] && spotsAt.home.find((sp) => !sp.used);
       if (!s) { lines.push(`家 · ${it.part}：${it.kind} 屋里和门口都没有位置了，先不摆`); continue; }
       s.used = it.kind;
-      b.feature(it, it.kind, () => b.object(() => b.at(s.x, s.y, s.z, { rot: s.rot || 0 }, () => OUTDOOR[it.kind].build(b, ctx.rand(`out:${it.kind}:${it.part}`)))));
+      b.feature(it, it.kind, () => b.object(() => b.at(s.x, s.y, s.z, { rot: s.rot || 0 }, () => OUTDOOR[it.kind].build(b, ctx.rand(`out:${it.kind}:${it.part}`), it))));
       lines.push(`家门口 · ${it.part}：${it.kind}（屋里看得见的位置用完了）`);
     }
   }
@@ -509,14 +509,14 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
   // 山上平台的大件，和排好位置的户外物件
   for (const l of ledges) if (l.use.item) {
     const it = l.use.item;
-    b.feature(it, it.kind, () => b.object(() => b.at(l.x - 0.4, l.y + 0.2, T + l.h + 0.04, { rot: -15 }, () => OUTDOOR[it.kind].build(b, ctx.rand(`out:${it.kind}`)))));
+    b.feature(it, it.kind, () => b.object(() => b.at(l.x - 0.4, l.y + 0.2, T + l.h + 0.04, { rot: -15 }, () => OUTDOOR[it.kind].build(b, ctx.rand(`out:${it.kind}`), it))));
     if (it.kind === 'tent') fire(b, l.x + 1.25, l.y - 0.45, T + l.h + 0.04);
     lines.push(`山 · ${it.part}：${it.kind} 在山上的林间空地上${it.kind === 'tent' ? '，旁边一堆营火' : ''}`);
   }
   const STATION_WORD = { back: '后面的高处', home: '家门口', hill: '山', water: '水边', garden: '园子' };
   for (const { it, spot, where } of placements) {
     const z = spot.z ?? zAt(spot.x, spot.y) - 0.03;
-    b.feature(it, it.kind, () => b.object(() => b.at(spot.x, spot.y, z, { rot: spot.rot || 0 }, () => OUTDOOR[it.kind].build(b, ctx.rand(`out:${it.kind}:${it.part}`)))));
+    b.feature(it, it.kind, () => b.object(() => b.at(spot.x, spot.y, z, { rot: spot.rot || 0 }, () => OUTDOOR[it.kind].build(b, ctx.rand(`out:${it.kind}:${it.part}`), it))));
     if (it.kind === 'tent') fire(b, spot.x + 1.3, spot.y - 0.5, z);
     lines.push(`${STATION_WORD[where]} · ${it.part}：${it.kind}${where !== it.station ? `（${STATION_WORD[it.station]}放不下，挪到这里）` : ''}`);
   }

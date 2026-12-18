@@ -94,6 +94,12 @@ def('ceramic', '#E9E2D6', null, { figure: true });
 def('dog_tan', '#DB9B4F', null, { figure: true });
 def('dog_white', '#F7EEDF', null, { figure: true });
 def('dog_dark', '#2B2220', null, { figure: true });
+def('fur_black', '#353744', null, { figure: true });
+def('fur_smoke', '#66636A', null, { figure: true });
+def('fur_russet', '#B95829', null, { figure: true });
+def('fur_eyes', '#241A1C', null, { figure: true });
+def('fur_ear', '#F19A83', null, { figure: true });
+def('fur_nose', '#A24D41', null, { figure: true });
 // 植物
 def('leaf', '#86C066', { t: 'leaves' }, { sway: true });
 def('leaf_dark', '#5E9A57', { t: 'leaves' }, { sway: true });
