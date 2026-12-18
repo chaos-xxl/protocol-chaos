@@ -1,12 +1,13 @@
 // 只用虚构样例和隔离的临时目录。node --test test/*.test.mjs
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync, writeFileSync, mkdtempSync, rmSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deriveWorld, normItems } from '../derive.mjs';
+import { buildWorld } from '../core/world.js';
 import { drawingWorld, storiesFor, openStories } from '../core/stories.js';
 
 const load = path => JSON.parse(readFileSync(path, 'utf8'));
@@ -65,6 +66,45 @@ test('取消、只剩取消的上级、伪造的来源或无关的重点不出�
   assert.equal(storiesFor(world, events, { details: true })[keyOf(world, 'b')].records[0].summary, '明天整理甲板');
   events[1].state = 'cancelled';
   assert.equal(storiesFor(world, events)[keyOf(world, 'b')], undefined);
+});
+
+test('配套记录仅包含能走近的地点和物件，没摆出来的分区不带出', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'fc-test-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = name => fileURLToPath(new URL('../examples/cafe/' + name + '.json', import.meta.url));
+  execFileSync(process.execPath, [
+    fileURLToPath(new URL('../fangcun.mjs', import.meta.url)), '--world', file('world'),
+    '--explore', '--records', file('matters'), '--summaries',
+  ], { env: { ...process.env, HOME: dir, FANGCUN_DATA: dir } });
+  const { scene } = buildWorld(load(file('world')));
+  const keys = new Set(scene.features.flatMap(f => f.keys));
+  const { stories } = load(join(dir, 'fangcun.local.json'));
+  assert.deepEqual(new Set(Object.keys(stories)), keys);
+  const all = storiesFor(load(file('world')), load(file('matters')));
+  const left = Object.keys(all).filter(k => !keys.has(k));
+  assert.ok(left.length);
+  assert.match(JSON.stringify(stories), /水龙头/);
+  assert.match(JSON.stringify(stories), /9 点开门/);
+});
+
+test('地标比格子多时，只给放得下的地标打包记录，排位时不执行用户源码', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'fc-test-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, 'user', 'items'), { recursive: true });
+  const events = [{ id: 'beach', title: '海边', tone: 'beach' }];
+  for (const n of [1, 2, 3, 4]) {
+    const name = 'tower_' + n;
+    events.push({ id: name, parent: 'beach', title: '第' + n + '座塔', items: [{ kind: 'landmark', name }] });
+    writeFileSync(join(dir, 'user', 'items', name + '.js'),
+      'export const meta = { footprint: [1, 1], height: ' + n + ' };\n' +
+      'throw new Error("打包时不应执行物件源码");\nexport default function build(b) {}');
+  }
+  writeFileSync(join(dir, 'snapshot.json'), JSON.stringify({ version: 1, events }));
+  execFileSync(process.execPath, [fileURLToPath(new URL('../fangcun.mjs', import.meta.url)), '--explore'],
+    { env: { ...process.env, HOME: dir, FANGCUN_DATA: dir } });
+  const { stories } = load(join(dir, 'fangcun.local.json'));
+  const names = Object.values(stories).flatMap(s => s.records.map(r => r.title));
+  assert.deepEqual(names.sort(), ['第2座塔', '第3座塔', '第4座塔']);
 });
 
 test('生成前后改名不重排，离线主文件无记录，配对不符时拒绝打开', t => {

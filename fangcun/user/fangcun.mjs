@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { checkItemSource } from './core/check.js';
 import { randomUUID } from 'node:crypto';
 import { drawingWorld, storiesFor } from './core/stories.js';
-import { landmarks } from './core/world.js';
+import { buildWorld, landmarks } from './core/world.js';
 import { fallbackName } from './core/landmarks.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -79,6 +79,19 @@ for (const it of landmarks(clean)) {
   if (Object.hasOwn(items, it.name)) shapes[name] = items[it.name];
   it.name = name;
 }
+// 装入本机记录之前先按同一套摆放规则走一遍。没摆出来的分区、放不下的物件都不带出。
+// 仅在 --explore 打包时执行。地标只读约定的数字高度来排座次，绝不在 Node 里执行物件源码。
+function placedKeys() {
+  const marks = new Map();
+  for (const [name, src] of Object.entries(shapes)) {
+    const meta = src.match(/export\s+const\s+meta\s*=\s*\{([^{}]*)\}/)?.[1];
+    const height = Number(meta?.match(/\bheight["']?\s*:\s*([\d.]+)\s*(?:,|$)/)?.[1]) || 3;
+    marks.set(name, { meta: { height }, default(b) { b.box(-0.5, -0.5, 0, 0.5, 0.5, 1, 'stone'); } });
+  }
+  const { scene } = buildWorld(clean, { items: marks });
+  return new Set(scene.features.flatMap(f => f.keys));
+}
+
 let pair, companion;
 if (args.includes('--explore')) {
   // 指定了世界时只读明确提供的配套记录，不去另一个人的目录里找同名 id。
@@ -94,7 +107,9 @@ if (args.includes('--explore')) {
   }
   const events = Array.isArray(source) ? source : source.events;
   if (!Array.isArray(events)) { console.error('记录文件里没有事情列表。'); process.exit(1); }
-  const stories = storiesFor(world, events, { details: args.includes('--summaries') });
+  const placed = placedKeys();
+  const available = storiesFor(world, events, { details: args.includes('--summaries') });
+  const stories = Object.fromEntries(Object.entries(available).filter(([key]) => placed.has(key)));
   if (Object.keys(stories).length) {
     // 配对码仅用于防止拿错文件，不参与画法和动画，也不是加密密钥。
     pair = randomUUID();
