@@ -5,6 +5,8 @@
 //   粒子：山顶的雪（只在那件大事里有滑雪时才有）、飘落的叶子和花瓣、瀑布底下的水花、烟囱的烟、屋里的浮尘
 //   小东西：池里的锦鲤、天上的鸟；灯笼和屋里的灯微微闪
 import * as THREE from 'three';
+import { miniatures } from './miniatures.js';
+import { flock } from './birds.js';
 import { H, SEA, T } from '../core/land/kit.js';
 import { LIVE, growWorld } from './grow.js';
 import { chairRoute, surfacing, swimAt } from './paths.js';
@@ -264,70 +266,6 @@ function carp(scene, pond, updates) {
       f.g.rotation.set(0, pose.yaw + .042 * pose.wag, .21 * pose.rise);
       f.tail.rotation.y = pose.wag * .58;
     }
-  });
-}
-
-// 鸟身朝本地 -z。浅色胸腹、深色翅尖和分开的尾羽留出清楚的剪影。
-// 整群鸟只画三批，转弯时身体略微侧倾，翅膀绕各自的肩膀扇动。
-function flock(scene, a, updates) {
-  const n = a.count || 3, [x, y, z] = toThree(...a.at), birds = [];
-  const pale = 0xf6ebce, back = 0x79888b, tip = 0x3e4550;
-  const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, vertexColors: true });
-  function shape(draw) {
-    const pos = [], colors = [], col = new THREE.Color();
-    draw((color, a, b, c) => {
-      col.setHex(color);
-      pos.push(...a, ...b, ...c);
-      for (let j = 0; j < 3; j++) colors.push(col.r, col.g, col.b);
-    });
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    geo.computeVertexNormals();
-    const mesh = new THREE.InstancedMesh(geo, material, n);
-    mesh.frustumCulled = false;
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    scene.add(mesh);
-    return mesh;
-  }
-  const body = shape(tri => {
-    const crown = [0, 0.063, -0.127], keel = [0, -0.06, -0.036], rump = [0, 0.022, 0.147];
-    for (const s of [-1, 1]) {
-      const cheek = [s * 0.045, 0.013, -0.158], hip = [s * 0.067, 0, 0.032];
-      tri(0xd88634, cheek, crown, [0, 0.012, -0.23]);
-      tri(pale, cheek, crown, hip); tri(pale, cheek, keel, hip);
-      tri(pale, hip, keel, rump); tri(back, hip, crown, rump);
-      tri(tip, hip, [s * 0.09, 0.051, 0.238], rump);
-    }
-  });
-  const wings = [-1, 1].map(s => shape(tri => {
-    const root = [0, 0.021, -0.088], end = [0, 0.01, 0.073];
-    const elbow = [s * 0.237, 0.103, -0.118], wrist = [s * 0.302, 0.087, 0.036];
-    tri(back, root, elbow, wrist);
-    tri(back, root, end, wrist);
-    tri(tip, elbow, [s * 0.504, 0.018, 0.084], wrist);
-    tri(tip, wrist, [s * 0.453, 0.012, 0.119], [s * 0.184, 0.068, 0.065]);
-  }));
-  for (let i = 0; i < n; i++) birds.push({
-    offset: i / n * Math.PI * 2 + R(i, 19), r: a.r * (0.7 + R(i, 20) * 0.4), h: (R(i, 21) - 0.5) * 2,
-  });
-  const pose = new THREE.Object3D();
-  updates.push((t, dt, fade = 1) => {
-    const phase = (t % 18) * Math.PI / 9;
-    for (let i = 0; i < n; i++) {
-      const b = birds[i], ang = phase + b.offset, rise = phase * 2 + b.offset;
-      const bank = 0.19 + 0.13 * Math.cos(rise);
-      const flap = 0.074 + 0.56 * Math.sin(phase * 29 + i) * Math.pow(0.5 + 0.5 * Math.sin(rise * 2), 2);
-      pose.position.set(x + Math.cos(ang) * b.r, y + b.h + 0.47 * Math.sin(rise), z - Math.sin(ang) * b.r);
-      pose.scale.setScalar(fade);
-      pose.rotation.set(0.13 * Math.cos(rise), ang, bank, 'YXZ');
-      pose.updateMatrix(); body.setMatrixAt(i, pose.matrix);
-      for (let k = 0; k < 2; k++) {
-        pose.rotation.z = bank + (k ? flap : -flap);
-        pose.updateMatrix(); wings[k].setMatrixAt(i, pose.matrix);
-      }
-    }
-    body.instanceMatrix.needsUpdate = wings[0].instanceMatrix.needsUpdate = wings[1].instanceMatrix.needsUpdate = true;
   });
 }
 
@@ -627,7 +565,7 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
     });
   }
   // ---------------------------------------------------------------- 粒子和小东西
-  const first = scene.children.length;
+  const first = scene.children.length, rig = miniatures();
   for (const a of world.actors || []) {
     if (a.kind === 'snow') {
       const [x0, y0, z0, x1, y1, z1] = a.box, n = particles(a.count || 200);
@@ -722,9 +660,10 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
         seats.instanceMatrix.needsUpdate = true;
       });
     } else if (a.kind === 'birds') {
-      flock(scene, a, updates);
+      flock(rig, a, world, updates, lite);
     }
   }
+  rig.mount(scene, updates, lite);
   // ---------------------------------------------------------------- 灯微微闪
   lights.forEach((l, i) => {
     const base = l.intensity;
