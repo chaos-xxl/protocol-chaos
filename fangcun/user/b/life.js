@@ -258,19 +258,31 @@ function flock(scene, a, updates) {
   });
 }
 
-// 录制生长时要能跳帧和倒回。沿初始位置直接算下落和摆动，越过下沿就从上方接上。
-function drift(pos, box, snow) {
-  const [x0, , z0, x1, , z1] = box, base = pos.array.slice(), h = z1 - z0;
+// 落雪和飘叶从初始位置求解，跳帧或回放不累积误差。18 秒下落整段高度的整数倍，
+// 每片的起始相位与快慢不同，在上下边界渐隐后接回。颜色的第四个分量是透明度。
+function drift(points, box, snow) {
+  const [x0, , z0, x1, , z1] = box, h = z1 - z0;
+  const pos = points.geometry.attributes.position, base = pos.array.slice(), rgb = points.geometry.attributes.color;
+  const color = new THREE.BufferAttribute(new Float32Array(4 * pos.count), 4);
+  const laps = new Float32Array(pos.count);
+  for (let i = 0; i < pos.count; i++) {
+    color.setXYZW(i, rgb.getX(i), rgb.getY(i), rgb.getZ(i), 1);
+    const speed = snow ? 0.55 + R(i, 4) * 0.35 : 0.25 + R(i, 8) * 0.2;
+    laps[i] = Math.max(1, Math.round(18 * speed / h));
+  }
+  points.geometry.setAttribute('color', color);
   return t => {
+    const cycle = (t % 18) / 18, p = cycle * 2 * Math.PI;
     for (let i = 0; i < pos.count; i++) {
-      const j = i * 3, speed = snow ? 0.55 + R(i, 4) * 0.35 : 0.25 + R(i, 8) * 0.2;
-      const y = z0 + h * fract((base[j + 1] - z0 - t * speed) / h);
-      const dx = snow ? (Math.cos(i) - Math.cos(t * 0.9 + i)) * 0.28 :
-        0.18 * t + (Math.cos(i * 1.7) - Math.cos(t * 1.3 + i * 1.7)) * 0.35;
-      const dz = snow ? 0 : (Math.sin(t * 1.1 + i) - Math.sin(i)) * 0.27;
-      pos.setXYZ(i, x0 + (x1 - x0) * fract((base[j] - x0 + dx) / (x1 - x0)), y, base[j + 2] + dz);
+      const j = i * 3, a = i * 1.7;
+      const fall = fract((base[j + 1] - z0) / h - cycle * laps[i] + 0.028 * (Math.cos(p * 2 + i) - Math.cos(i)));
+      const dx = snow ? (Math.cos(i) - Math.cos(p * 3 + i)) * 0.28 :
+        0.66 * Math.sin(p + i) + (Math.cos(a) - Math.cos(p * 4 + a)) * 0.32;
+      const dz = snow ? 0 : (Math.sin(p * 3 + i) - Math.sin(i)) * 0.27;
+      pos.setXYZ(i, Math.max(x0, Math.min(x1, base[j] + dx)), z0 + h * fall, base[j + 2] + dz);
+      color.setW(i, Math.min(1, 10 * fall, 10 * (1 - fall)));
     }
-    pos.needsUpdate = true;
+    pos.needsUpdate = color.needsUpdate = true;
   };
 }
 
@@ -520,34 +532,14 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
       const [x0, y0, z0, x1, y1, z1] = a.box, n = particles(a.count || 200);
       const p = points(n, (i) => toThree(x0 + R(i, 1) * (x1 - x0), y0 + R(i, 2) * (y1 - y0), z0 + R(i, 3) * (z1 - z0)), ['#FFFFFF', '#EEF4FF'], { size: sz(2), opacity: 0.95, hd });
       scene.add(p);
-      const pos = p.geometry.attributes.position;
-      if (grow) { updates.push(drift(pos, a.box, true)); continue; }
-      updates.push((t, dt) => {
-        for (let i = 0; i < n; i++) {
-          let y = pos.getY(i) - dt * (0.55 + R(i, 4) * 0.35);
-          let x = pos.getX(i) + Math.sin(t * 0.9 + i) * dt * 0.25;
-          if (y < z0) { y = z1; x = x0 + R(i, Math.floor(t)) * (x1 - x0); }
-          pos.setXY(i, x, y);
-        }
-        pos.needsUpdate = true;
-      });
+      updates.push(drift(p, a.box, true));
     } else if (a.kind === 'leaves') {
       const [x0, y0, z0, x1, y1, z1] = a.box, n = particles(a.count || 50);
       const p = points(n, (i) => toThree(x0 + R(i, 5) * (x1 - x0), y0 + R(i, 6) * (y1 - y0), z0 + R(i, 7) * (z1 - z0)), ['#F2B3C6', '#E8A24A', '#A9CF72', '#F9D6E0', '#D9853B'], { size: sz(2), hd });
       scene.add(p);
-      const pos = p.geometry.attributes.position;
-      if (grow) { updates.push(drift(pos, a.box, false)); continue; }
-      updates.push((t, dt) => {
-        for (let i = 0; i < n; i++) {
-          let y = pos.getY(i) - dt * (0.25 + R(i, 8) * 0.2);
-          const x = pos.getX(i) + (Math.sin(t * 1.3 + i * 1.7) * 0.45 + 0.18) * dt, z = pos.getZ(i) + Math.cos(t * 1.1 + i) * 0.3 * dt;
-          if (y < z0) { y = z1; pos.setXYZ(i, x0 + R(i, Math.floor(t) + 9) * (x1 - x0), y, -(y0 + R(i, Math.floor(t) + 10) * (y1 - y0))); continue; }
-          pos.setXYZ(i, x > x1 ? x0 : x, y, z);
-        }
-        pos.needsUpdate = true;
-      });
+      updates.push(drift(p, a.box, false));
     } else if (a.kind === 'spray' || a.kind === 'smoke') {
-      const smoke = a.kind === 'smoke', n = particles(a.count || 20), [cx, cy, cz] = toThree(...a.at), life = smoke ? 3.2 : 0.9;
+      const smoke = a.kind === 'smoke', n = particles(a.count || 20), [cx, cy, cz] = toThree(...a.at), life = smoke ? 3 : 0.9;
       if (a.zTop != null) {
         fallingWater(meshes, time, a);
         const mist = points(particles(9), () => [cx, cy, cz], ['#ECFAFF'], { size: sz(8), opacity: 0.12, hd: true });
@@ -569,8 +561,8 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
       const pos = p.geometry.attributes.position;
       updates.push((t) => {
         for (let i = 0; i < n; i++) {
-          const clock = (smoke ? t : t % 18) / life + R(i, 11);
-          const age = fract(clock), k = smoke ? Math.floor(clock) : Math.floor(clock) % 20;
+          const clock = (t % 18) / life + R(i, 11);
+          const age = fract(clock), k = Math.floor(clock) % (smoke ? 6 : 20);
           const dx = (R(i, 12 + k) - 0.5) * (smoke ? 0.4 : 1.0), dz = (R(i, 13 + k) - 0.5) * (smoke ? 0.4 : 0.8);
           if (smoke) pos.setXYZ(i, cx + dx * age + age * 0.9, cy + age * 2.4, cz + dz * age);
           else pos.setXYZ(i, cx + dx * age, cy + Math.sin(age * Math.PI) * (0.35 + R(i, 14) * 0.35), cz + dz * age);
@@ -583,7 +575,8 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
       scene.add(p);
       const pos = p.geometry.attributes.position, base = Float32Array.from(pos.array);
       updates.push((t) => {
-        for (let i = 0; i < n; i++) pos.setXYZ(i, base[i * 3] + Math.sin(t * 0.3 + i) * 0.25, base[i * 3 + 1] + Math.sin(t * 0.21 + i * 2) * 0.2, base[i * 3 + 2] + Math.cos(t * 0.27 + i) * 0.25);
+        const phase = (t % 18) * Math.PI / 9;
+        for (let i = 0; i < n; i++) pos.setXYZ(i, base[i * 3] + Math.sin(phase + i) * 0.25, base[i * 3 + 1] + Math.sin(phase + i * 2) * 0.2, base[i * 3 + 2] + Math.cos(phase + i) * 0.25);
         pos.needsUpdate = true;
       });
     } else if (a.kind === 'koi') {
@@ -632,12 +625,13 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
         while (k < seg.length - 1 && d > seg[k]) { d -= seg[k]; k++; }
         return p.lerpVectors(pts[k], pts[k + 1], Math.min(1, d / seg[k]));
       };
-      const ang = Math.atan2(side.x, side.z);
+      // 每圈前进整数个椅距，接缝处相邻的同款吊椅自然接替。椅背垂直于缆绳。
+      const ang = Math.atan2(side.z, -side.x), spaces = Math.max(1, Math.round(n * 0.216));
       updates.push((t) => {
         for (const c of chairs) {
-          const u = (c.s + t * 0.012) % 1, up = u < 0.5, d = (up ? u * 2 : (1 - u) * 2) * total;
+          const u = (c.s + (t % 18) / 18 * spaces / n) % 1, up = u < 0.5, d = (up ? u * 2 : (1 - u) * 2) * total;
           at(c.g.position, d).addScaledVector(side, up ? 1 : -1);
-          c.g.rotation.y = ang;
+          c.g.rotation.y = up ? ang : ang + Math.PI;
         }
       });
     } else if (a.kind === 'birds') {
@@ -645,7 +639,13 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
     }
   }
   // ---------------------------------------------------------------- 灯微微闪
-  lights.forEach((l, i) => { const base = l.intensity; updates.push((t) => { l.intensity = base * (1 + 0.06 * Math.sin(t * 7.3 + i * 1.9) * Math.sin(t * 2.9 + i)); }); });
+  lights.forEach((l, i) => {
+    const base = l.intensity;
+    updates.push(t => {
+      const phase = (t % 18) * Math.PI / 9;
+      l.intensity = base * (1 + 0.06 * Math.sin(phase * 21 + i * 1.9) * Math.sin(phase * 8 + i));
+    });
+  });
   if (grow) {
     const rise = growWorld(meshes, normalMaterial);
     const actors = scene.children.slice(first);
