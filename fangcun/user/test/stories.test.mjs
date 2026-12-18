@@ -38,6 +38,13 @@ test('同一物件去重时保留多条来由，两只猫用各自的 ref，不�
   const cat = w.regions.flatMap(r => r.parts.flatMap(p => p.items)).filter(i => i.kind === 'cat');
   assert.deepEqual(cat.map(it => it.eventIds), [['m078', 'm079'], ['m078', 'm083']]);
   assert.notEqual(keyOf(w, 'm079'), keyOf(w, 'm083'));
+  const book = storiesFor(w, example('illustrator', 'matters'), { highlights: { m078: 'm079' } });
+  const a = book[keyOf(w, 'm079')].records, b = book[keyOf(w, 'm083')].records;
+  assert.match(a[0].title, /墨鱼的慢性肾病/);
+  assert.match(b[0].title, /年糕.*绝育/);
+  assert.equal(b.length, 2);
+  assert.match(a[1].title, /两只猫/);
+  assert.deepEqual(a[1], b[1]);
 });
 
 test('取消、只剩取消的上级、伪造的来源或无关的重点不出现在记录里', () => {

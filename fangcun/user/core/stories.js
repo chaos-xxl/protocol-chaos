@@ -62,11 +62,16 @@ export function storiesFor(world, events, { details = false, highlights = world.
   const result = {};
   function visit(src, key) {
     const ids = Array.isArray(src.eventIds) ? src.eventIds.filter(usable) : [];
+    // 一只猫可能既出现在「家里两只猫」，也出现在自己的就诊记录里。
+    // 先读这只猫直接关联的小事，再读共用的背景。共用上级选的另一只猫不能挤到前面。
+    const shared = src.kind && ids.length > 1 ? new Set(ids.flatMap(id => parents.get(id))) : null;
     const focus = [];
     for (const id of ids) {
+      if (shared?.has(id)) continue;
       const child = highlights[id] || by.get(id).highlight;
       if (child && usable(child) && parents.get(child).includes(id)) focus.push(child);
     }
+    if (shared) for (const id of ids) if (!shared.has(id)) focus.push(id);
     const records = [];
     for (const id of new Set([...focus, ...ids])) {
       const e = by.get(id), title = text(e.title);
