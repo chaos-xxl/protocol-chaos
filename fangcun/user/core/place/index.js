@@ -291,8 +291,10 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
   const floorsAt = [1, 1, 1];
   if (built) {
     for (const [p, i] of lotPlan) {
+      const start = b.M.length;
       let hgt = 0;
       if (i < 2) b.at(0, 0, U, () => { hgt = lots[i](p); }); else hgt = lots[i](p);
+      b.tag(start, p, ['office', 'studio', 'shop'][i], { angle: -23 });
       heights[i] = hgt; lotUsed[i] = true; floorsAt[i] = floorsFor(p.count);
       lines.push(`高台 · ${p.key}：${p.count} 件 → ${floorsFor(p.count)} 层（${hgt.toFixed(1)} 米）${i === 2 ? '，在高台脚下' : ''}`);
     }
@@ -373,12 +375,12 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
   // ---------------------------------------------------------------- 家
   if (home) {
     // 屋里看得见的位置用完了，剩下的放到门口的平台上
-    const { left } = homeRoom(b, ctx, home, room, rand);
+    const { left } = b.feature(home, 'cottage', () => homeRoom(b, ctx, home, room, rand), { angle: -36 });
     for (const it of left) {
       const s = OUTDOOR[it.kind] && spotsAt.home.find((sp) => !sp.used);
       if (!s) { lines.push(`家 · ${it.part}：${it.kind} 屋里和门口都没有位置了，先不摆`); continue; }
       s.used = it.kind;
-      b.object(() => b.at(s.x, s.y, s.z, { rot: s.rot || 0 }, () => OUTDOOR[it.kind].build(b, ctx.rand(`out:${it.kind}:${it.part}`))));
+      b.feature(it, it.kind, () => b.object(() => b.at(s.x, s.y, s.z, { rot: s.rot || 0 }, () => OUTDOOR[it.kind].build(b, ctx.rand(`out:${it.kind}:${it.part}`)))));
       lines.push(`家门口 · ${it.part}：${it.kind}（屋里看得见的位置用完了）`);
     }
   }
@@ -507,14 +509,14 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
   // 山上平台的大件，和排好位置的户外物件
   for (const l of ledges) if (l.use.item) {
     const it = l.use.item;
-    b.object(() => b.at(l.x - 0.4, l.y + 0.2, T + l.h + 0.04, { rot: -15 }, () => OUTDOOR[it.kind].build(b, ctx.rand(`out:${it.kind}`))));
+    b.feature(it, it.kind, () => b.object(() => b.at(l.x - 0.4, l.y + 0.2, T + l.h + 0.04, { rot: -15 }, () => OUTDOOR[it.kind].build(b, ctx.rand(`out:${it.kind}`)))));
     if (it.kind === 'tent') fire(b, l.x + 1.25, l.y - 0.45, T + l.h + 0.04);
     lines.push(`山 · ${it.part}：${it.kind} 在山上的林间空地上${it.kind === 'tent' ? '，旁边一堆营火' : ''}`);
   }
   const STATION_WORD = { back: '后面的高处', home: '家门口', hill: '山', water: '水边', garden: '园子' };
   for (const { it, spot, where } of placements) {
     const z = spot.z ?? zAt(spot.x, spot.y) - 0.03;
-    b.object(() => b.at(spot.x, spot.y, z, { rot: spot.rot || 0 }, () => OUTDOOR[it.kind].build(b, ctx.rand(`out:${it.kind}:${it.part}`))));
+    b.feature(it, it.kind, () => b.object(() => b.at(spot.x, spot.y, z, { rot: spot.rot || 0 }, () => OUTDOOR[it.kind].build(b, ctx.rand(`out:${it.kind}:${it.part}`)))));
     if (it.kind === 'tent') fire(b, spot.x + 1.3, spot.y - 0.5, z);
     lines.push(`${STATION_WORD[where]} · ${it.part}：${it.kind}${where !== it.station ? `（${STATION_WORD[it.station]}放不下，挪到这里）` : ''}`);
   }

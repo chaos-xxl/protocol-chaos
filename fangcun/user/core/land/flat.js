@@ -111,6 +111,7 @@ export function buildFlat(world, plan, opts) {
 
   // ---------------------------------------------------------------- 公寓楼
   const zb = T + G + UP, top = zb + floorsN * FH;
+  const houseStart = b.M.length;
   const pool = parts.flatMap((p) => (p.items || []).filter((it) => IN_ROOM.has(it.kind)).map((it) => ({ ...it, part: label(p) })));
   const types = roomTypes(pool, nRooms);
   const roomItems = types.map(() => []);
@@ -182,6 +183,7 @@ export function buildFlat(world, plan, opts) {
     if (c) b.object(() => b.box(R.x0 - 0.07, by0, R.zf - 0.12, R.x0 + 0.07, by1, R.zc + 0.12, 'cream'));
   });
   for (let fl = 0; fl < openN; fl++) b.object(() => railing(b, bx0 + 0.2, by0 + 0.04, bx1 - 0.2, by0 + 0.04, zb + (cutF + fl) * FH + 0.12, { h: 0.6, every: 0.5, mat: 'white' }));
+  b.tag(houseStart, main, 'flat', { angle: -26 });
   b.actor('motes', { box: [bx0 + 0.3, by0 + 0.3, zb + cutF * FH + 0.4, bx1 - 0.3, by0 + 2.6, zb + (cutF + openN) * FH - 0.4], count: 24 * openN });
 
   // ---------------------------------------------------------------- 另外两件、地标
@@ -211,7 +213,7 @@ export function buildFlat(world, plan, opts) {
   });
   for (const y of [-6.0, 0.8, 6.0]) { const x = riverX(y) - RW2 / 2 - 0.6; if (cl.free(x, y, 0.2) && !inSea(x, y, 0.5)) b.object(() => b.at(x, y, zAt(x, y), () => L.streetLamp(b, 2.2))); }
   b.object(() => b.at(-9.8, -10.0, zAt(-9.8, -10.0), () => stoneLantern(b)));
-  if (extras.track) { b.object(() => ribbon(b, river.map(([x, y]) => [x + RW2 / 2 + 0.55, y, 0]), 0.7, 'track_red', (x, y) => zAt(x, y) + 0.04)); lines.push(`运动场 · ${label(extras.track)}：河边一条跑道`); }
+  if (extras.track) { b.feature(extras.track, 'track', () => b.object(() => ribbon(b, river.map(([x, y]) => [x + RW2 / 2 + 0.55, y, 0]), 0.7, 'track_red', (x, y) => zAt(x, y) + 0.04))); lines.push(`运动场 · ${label(extras.track)}：河边一条跑道`); }
   const nEdge = edgeTrees(b, zAt, rv, [[11.55, -3.4, 'round'], [-4.0, -11.6, 'blossom'], [-11.0, -11.6, 'cypress']], (x, y) => !cl.free(x, y, 0.4) || inSea(x, y, 0.8) || distTo(x, y, river) < 2.0);
   rim(b, ctx.rand('rim'), zAt, (side, u) => (side === 'front' ? Math.abs(u - river[river.length - 1][0]) < RW2 * 0.7 + 0.4 : Math.abs(u - river[0][1]) < RW2 * 0.7 + 0.4) || (!!coast && coast.seaAt(side, u)));
   b.actor('leaves', { box: [-11, -11, 0.6, 11, 9, 6], count: 40 });

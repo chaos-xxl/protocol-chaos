@@ -8,11 +8,16 @@ const T = TILE;
 export const ROOM_KINDS = new Set(['window_wall', 'curtains', 'tall_cabinets', 'network_cabinet', 'ceiling_light', 'espresso_machine', 'camera', 'dog', 'cat', 'laptop', 'guitar', 'crib', 'toys', 'stroller', 'tripod', 'bookshelf', 'drawing_desk', 'treadmill', 'medals']);
 
 /** 返回 { placed, left }：放进屋里的 kind，和屋里的物件里没有位置的（交给门口的平台）。 */
-export function homeRoom(b, ctx, region, R, rand, { report = true } = {}) {
+export function homeRoom(b, ctx, region, R, rand, { report = true, roof = false } = {}) {
   const all = region.parts.flatMap((p) => (p.items || []).map((it) => ({ ...it, part: p.key })));
   const items = new Set(all.map((it) => it.kind));
   const placed = new Set();
-  const put = (kind, fn) => { if (items.has(kind)) { placed.add(kind); fn(); } };
+  const put = (kind, fn) => {
+    const it = all.find(item => item.kind === kind);
+    if (!it) return;
+    placed.add(kind);
+    b.feature(it, kind, () => fn(it), { inside: region.key, roof, angle: -36 });
+  };
   const { x0, x1, y0, y1, zf, zc } = R;
   b.object(() => {
     b.box(x0, y0, T, x1, y1, zf, 'floor_wood');
@@ -20,7 +25,8 @@ export function homeRoom(b, ctx, region, R, rand, { report = true } = {}) {
     b.box(x0, y0, zf, x0 + 0.12, y1, zc, 'wall_side');
     b.box(x1 - 0.12, y0 + 0.9, zf, x1, y1, zc, 'wall_side');
     b.box(x0 + 0.12, y1 - 0.16, zf, x1, y1 - 0.12, zf + 0.1, 'white');
-    b.box(x0 - 0.05, y0 - 0.08, zc - 0.12, x1 + 0.05, y0 + 0.02, zc, 'wood_dark');   // 门楣
+    const beam = () => b.box(x0 - 0.05, y0 - 0.08, zc - 0.12, x1 + 0.05, y0 + 0.02, zc, 'wood_dark');
+    if (roof) b.cover(region, beam); else beam();
   });
   // 左墙：一整面窗（系统窗），两边窗帘；后墙：到顶的柜子；右墙：网络机柜
   put('window_wall', () => b.object(() => {

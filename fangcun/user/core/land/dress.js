@@ -33,11 +33,13 @@ export function settlement(b, ctx, region, slot, { gh = 1.7, fh = 1.25, lines = 
   let x = slot.x0;
   for (const { p, kind } of list) {
     const [w, d] = SIZE[kind];
+    const start = b.M.length;
     let hgt = 0;
     b.at(x, slot.y0, slot.z - T * k, { scale: k }, () => {
       hgt = (kind === 'office' ? office : kind === 'shop' ? shop : studio)(b, ctx, p, 0, 0, w, d, kind === 'shop' ? (floorsFor(p.count) > 2 ? { fh: 1.45 } : {}) : { gh, fh });
     });
-    out.push({ x0: x, y0: slot.y0, x1: x + w * k, y1: slot.y0 + d * k, h: hgt * k, kind });
+    b.tag(start, p, kind, { angle: -23 });
+    out.push({ part: p, x0: x, y0: slot.y0, x1: x + w * k, y1: slot.y0 + d * k, h: hgt * k, kind });
     lines.push(`${label(region)} · ${label(p)}：${p.count} 件 → ${floorsFor(p.count)} 层的${WORD[kind]}（${(hgt * k).toFixed(1)} 米）`);
     x += (w + gap) * k;
   }
@@ -54,7 +56,7 @@ export function settlement(b, ctx, region, slot, { gh = 1.7, fh = 1.25, lines = 
 export function cottage(b, ctx, region, slot, { roof = 'roof_red', wall = 'cream', stilts = null, porch = true, chimney = true } = {}) {
   const w = slot.w ?? 7.4, d = slot.d ?? 4.8, rand = ctx.rand(`cottage:${region.key}`);
   const x0 = slot.x - w / 2, x1 = slot.x + w / 2, y0 = slot.y - d / 2, y1 = slot.y + d / 2;
-  const zc = T + 2.45;
+  const zc = T + 2.45, start = b.M.length;
   let res = { placed: new Set(), left: [] };
   b.at(0, 0, slot.z - T, () => {
     if (stilts !== null) {
@@ -62,7 +64,7 @@ export function cottage(b, ctx, region, slot, { roof = 'roof_red', wall = 'cream
       const zb = stilts - (slot.z - T);
       for (const [px, py] of [[x0 + 0.2, y0 - 1.1], [x1 - 0.2, y0 - 1.1], [x0 + 0.2, y1 - 0.2], [x1 - 0.2, y1 - 0.2], [(x0 + x1) / 2, y0 - 1.1], [x1 - 0.2, (y0 + y1) / 2]]) b.object(() => b.cyl(px, py, zb, 0.11, T - zb, 'wood_dark', { sides: 8 }));
     }
-    res = homeRoom(b, ctx, region, { x0, x1, y0, y1, zf: T + 0.12, zc }, rand, { report: false });
+    res = homeRoom(b, ctx, region, { x0, x1, y0, y1, zf: T + 0.12, zc }, rand, { report: false, roof: true });
     b.object(() => {
       // 推拉门、外墙上的一扇窗、屋顶、烟囱
       for (const [a, c] of [[x0 + 0.12, x0 + 1.2], [x1 - 1.2, x1 - 0.12]]) {
@@ -73,11 +75,13 @@ export function cottage(b, ctx, region, slot, { roof = 'roof_red', wall = 'cream
       b.at(slot.x, y1, T + 0.84, 180, () => {
         for (const s of [-1, 1]) L.window(b, s * w * 0.23, 0, 1.14, 1.02, s < 0, { frame: wall, sill: 'wood_dark' });
       });
+    });
+    b.cover(region, () => b.object(() => {
       b.box(x0 - 0.06, y0 - 0.06, zc - 0.05, x1 + 0.06, y1 + 0.06, zc + 0.12, wall);
       const drop = 0.6 * 1.45 / (d + 0.3);
       b.at(slot.x, slot.y, zc + 0.12 - drop, () => b.gableRoof(w + 0.9, d + 0.9, 1.45 + drop, roof, { ridge: 'x', end: wall }));
       if (chimney) { b.box(x0 + 1.2, y1 - 1.5, zc + 0.6, x0 + 1.75, y1 - 0.95, zc + 2.1, 'brick'); b.box(x0 + 1.12, y1 - 1.58, zc + 2.1, x0 + 1.83, y1 - 0.87, zc + 2.2, 'stone_trim'); }
-    });
+    }));
     if (porch) b.object(() => {
       b.box(x0 - 0.1, y0 - 1.25, T + 0.02, x1 + 0.1, y0 + 0.02, T + 0.12, 'deck');
       railing(b, x0, y0 - 1.15, x0 + 2.2, y0 - 1.15, T + 0.12, { h: 0.55, every: 0.75 });
@@ -85,7 +89,8 @@ export function cottage(b, ctx, region, slot, { roof = 'roof_red', wall = 'cream
     });
     b.light(slot.x, slot.y + 0.5, T + 1.9, '#FFC890', 1.4, 5.5);
   });
-  if (chimney) b.actor('smoke', { at: [x0 + 1.47, y1 - 1.22, slot.z - T + zc + 2.4], count: 12 });
+  b.tag(start, region, 'cottage', { angle: -24 });
+  if (chimney) b.actor('smoke', { cover: region.key, at: [x0 + 1.47, y1 - 1.22, slot.z - T + zc + 2.4], count: 12 });
   return { box: { x0, y0: y0 - (porch ? 1.3 : 0), x1, y1 }, ...res };
 }
 
@@ -102,8 +107,9 @@ export function placeOutdoor(b, ctx, list, spots, zAt, lines, where, { OUTDOOR, 
     for (const size of FIT[o.size]) { s = spots.find((sp) => !sp.used && sp.size === size); if (s) break; }
     if (!s) { lines.push(`${where} · ${it.partLabel || it.part}：${it.kind} 没有空位了，先不摆`); continue; }
     s.used = it.kind;
-    const z = s.z ?? zAt(s.x, s.y) - 0.03;
+    const z = s.z ?? zAt(s.x, s.y) - 0.03, start = b.M.length;
     b.object(() => b.at(s.x, s.y, z, { rot: s.rot || 0 }, () => o.build(b, ctx.rand(`out:${it.kind}:${it.part}`))));
+    b.tag(start, it, it.kind, { angle: -25 + (s.rot || 0) });
     lines.push(`${where} · ${it.partLabel || it.part}：${it.kind}`);
   }
 }

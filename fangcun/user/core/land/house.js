@@ -35,9 +35,14 @@ export function roomTypes(pool, n) {
 /** 一个房间：地板、后墙、左墙、一盏灯，按类型摆家具；items 是这间屋要摆的物件，摆了的从里面删掉。只摆门口往里两米多（看得见的地方）。 */
 export function furnish(b, ctx, R, type, items, wallMat) {
   const { x0, x1, y0, y1, zf, zc } = R, rand = ctx.rand(`room:${x0}:${zf}`), cx = (x0 + x1) / 2;
-  const take = (kind) => { const i = items.findIndex((it) => it.kind === kind); if (i < 0) return false; items.splice(i, 1); return true; };
+  const take = (kind) => { const i = items.findIndex((it) => it.kind === kind); if (i >= 0) return items.splice(i, 1)[0]; };
   const placed = [];
-  const put = (kind, fn) => { if (take(kind)) { fn(); placed.push(kind); } };
+  const put = (kind, fn) => {
+    const it = take(kind);
+    if (!it) return;
+    b.feature(it, kind, () => fn(it), { inside: true, angle: -40 });
+    placed.push(kind);
+  };
   b.object(() => {
     b.box(x0, y0, zf - 0.12, x1, y1, zf, type === 'kitchen' ? 'floor_tile' : 'floor_wood');
     b.box(x0, y1 - 0.1, zf, x1, y1, zc, wallMat);
@@ -84,9 +89,11 @@ export function furnish(b, ctx, R, type, items, wallMat) {
   // 小东西：哪间屋都能摆
   const small = [[x0 + 0.9, y0 + 0.65], [cx + 1.2, y0 + 0.55], [x1 - 0.6, y0 + 1.7]];
   for (const kind of ['cat', 'dog', 'camera', 'tripod', 'guitar', 'toys', 'laptop', 'network_cabinet']) {
-    if (!items.some((it) => it.kind === kind) || !small.length) continue;
-    const [x, y] = small.shift();
-    put(kind, () => at([x, y], () => ({ cat: () => L.cat(b), dog: () => L.dog(b), camera: () => b.at(0, 0, 0, () => L.tripod(b)), tripod: () => L.tripod(b), guitar: () => L.guitar(b), toys: () => L.toys(b), laptop: () => { b.box(-0.35, -0.3, 0, 0.35, 0.3, 0.5, 'wood'); b.at(0, 0, 0.5, { scale: 1.3 }, () => L.laptop(b)); }, network_cabinet: () => L.networkCabinet(b) })[kind](), { scale: kind === 'dog' ? 1.2 : kind === 'cat' ? 1.3 : 1.1, rot: kind === 'dog' || kind === 'cat' ? -140 : 0 }));
+    while (small.length && items.some(it => it.kind === kind)) {
+      const [x, y] = small.shift();
+      put(kind, () => at([x, y], () => ({ cat: () => L.cat(b), dog: () => L.dog(b), camera: () => b.at(0, 0, 0, () => L.tripod(b)), tripod: () => L.tripod(b), guitar: () => L.guitar(b), toys: () => L.toys(b), laptop: () => { b.box(-0.35, -0.3, 0, 0.35, 0.3, 0.5, 'wood'); b.at(0, 0, 0.5, { scale: 1.3 }, () => L.laptop(b)); }, network_cabinet: () => L.networkCabinet(b) })[kind](), { scale: kind === 'dog' ? 1.2 : kind === 'cat' ? 1.3 : 1.1, rot: kind === 'dog' || kind === 'cat' ? -140 : 0 }));
+      if (kind !== 'cat' && kind !== 'dog') break;
+    }
   }
   take('ceiling_light'); take('window_wall');
   return placed;
@@ -150,7 +157,7 @@ export function buildHouse(world, plan, opts) {
     const p = onPath(w.y), x = p[0] + w.dx, y = p[1];
     if (!cl.free(x, y, 0.6) || (pondP && Math.hypot((x - pondP.x) / pondP.rx, (y - pondP.y) / pondP.ry) < 1.4) || inSea(x, y, 1.2)) continue;
     cl.add(x, y, 2.0, 1.6, w.kind);
-    yard.push({ ...w, x, y, part: label(from) });
+    yard.push({ ...w, x, y, part: label(from), item: from.items.find(it => it.kind === w.kind) });
   }
 
   // ---------------------------------------------------------------- 地面：前面平，房后一道坡（有雪山时是一座雪山）
@@ -188,6 +195,7 @@ export function buildHouse(world, plan, opts) {
   const zAt = terrain(b, { height, ground, cut, base: coast ? -TOP_LAYERS : 0, mats: ['grass', 'sand', 'mrock', 'mrock_cut', 'soil_top', 'leaf_light_ground', 'path', 'forest_floor', 'leaf_litter', 'carpet_yellow', 'carpet_pink', 'carpet_blue', ...(snowy ? ['mountain_scene'] : []), ...(coast ? BAY_MATS : [])] });
 
   // ---------------------------------------------------------------- 房子：台基、一间间屋、楼板、右墙、屋顶
+  const houseStart = b.M.length;
   const pool = parts.flatMap((p) => (p.items || []).filter((it) => IN_ROOM.has(it.kind) && !yard.some((w) => w.kind === it.kind)).map((it) => ({ ...it, part: label(p) })));
   const types = roomTypes(pool, rooms.length);
   // 物件进它那种房间；小东西先跟着它那一处，处没有对应的屋就进第一间
@@ -247,6 +255,7 @@ export function buildHouse(world, plan, opts) {
     b.at(cx - 1, hy0 - 0.7, T, () => b.stairs(1.2, 0.4, zf0 - 0.24 - T, 'stp_steps', { levels: 2 }));
   });
   b.object(() => vineRow(b, hx1 + 0.2, hy0 + 0.2, hx1 + 0.2, hy1 - 0.2, zc(floors - 1) + 0.3, rand, { out: [1, 0], every: 0.5, min: 0.8, max: 2.6 }));
+  b.tag(houseStart, main, 'house', { angle: -33 });
   b.actor('smoke', { at: [hx1 - 1.5, hy0 + 2.9, zc(floors - 1) + 0.32 + 2.8], count: 12 });
   b.actor('motes', { box: [hx0 + 0.3, hy0 + 0.3, zf0 + 0.3, hx1 - 0.3, hy0 + 2.8, zf0 + floors * FH - 0.4], count: 30 });
 
@@ -263,7 +272,7 @@ export function buildHouse(world, plan, opts) {
   });
   const rv = ctx.rand('house-veg');
   b.object(() => { for (let k = 0; k < 18; k++) { const t = k / 17, [x, y] = pathPts[Math.floor(t * (pathPts.length - 1))]; b.cyl(x + (rv() - 0.5) * 0.2, y, zAt(x, y) - 0.02, 0.22, 0.06, 'stp_col', { sides: 8 }); } });
-  for (const w of yard) { b.object(() => b.at(w.x, w.y, zAt(w.x, w.y) - 0.02, w.opt || {}, w.draw)); lines.push(`大屋 · ${w.part}：${w.kind} → ${w.word}`); }
+  for (const w of yard) { b.feature(w.item, w.kind, () => b.object(() => b.at(w.x, w.y, zAt(w.x, w.y) - 0.02, w.opt || {}, w.draw))); lines.push(`大屋 · ${w.part}：${w.kind} → ${w.word}`); }
   if (pondP) { pond(b, ctx, pondP, zAt, { koi: 3, outlet: creek[0] }); drawCreek(b, creek, 0.4); edgeFall(b, 'right', creek[creek.length - 1][1], T + creek[creek.length - 1][2], { w: 0.8 }); }
   if (coast) seaBody(b, ctx, { coast, zAt, seed });
 
@@ -317,7 +326,7 @@ export function buildHouse(world, plan, opts) {
     for (const s of [-1, 1]) b.at((hx0 + hx1) / 2 - 1.0 + s * 1.0, hy0 - 1.1, zAt((hx0 + hx1) / 2, hy0 - 1.1), () => L.potted(b, 'flower', 1.3, rv));
   });
   b.object(() => b.at(-9.8, -9.6, zAt(-9.8, -9.6), () => stoneLantern(b)));
-  if (ring) { b.object(() => ribbon(b, ring, 0.9, 'track_red', (x, y) => zAt(x, y) + 0.04)); lines.push(`运动场 · ${label(extras.track)}：院子里一圈跑道`); }
+  if (ring) { b.feature(extras.track, 'track', () => b.object(() => ribbon(b, ring, 0.9, 'track_red', (x, y) => zAt(x, y) + 0.04))); lines.push(`运动场 · ${label(extras.track)}：院子里一圈跑道`); }
   const nEdge = edgeTrees(b, zAt, rv, [[11.55, -1.4, 'round'], [-1.8, -11.6, 'blossom'], [-11.0, -11.6, 'cypress']], (x, y) => !cl.free(x, y, 0.4) || inSea(x, y, 0.8) || (!!creek && distTo(x, y, creek) < 1.0));
   rim(b, ctx.rand('rim'), zAt, (side, u) => (side === 'right' && creek && Math.abs(u - creek[creek.length - 1][1]) < 0.9) || (!!coast && coast.seaAt(side, u)));
   if (snowy && byCount(extras.snow_mountain.parts || []).some((p) => has(p, 'ski_mountain'))) b.actor('snow', { box: [-9, 6, peakH * 0.3, 4, 12, peakH + 4], count: 200 });

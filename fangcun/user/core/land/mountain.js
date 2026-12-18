@@ -105,6 +105,7 @@ export function buildMountain(world, plan, opts) {
 
   // ---------------------------------------------------------------- 缆车：下站、上站、塔、缆绳；吊椅在 B 里会动
   if (lift) {
+    const start = b.M.length;
     const ang = (Math.atan2(lt[1] - lb[1], lt[0] - lb[0]) * 180) / Math.PI;
     const tops = [];
     liftPts.forEach(([x, y], k) => {
@@ -126,6 +127,7 @@ export function buildMountain(world, plan, opts) {
         b.quad([ax + ox - 0.015, ay + oy, az], [bx + ox - 0.015, by + oy, bz], [bx + ox + 0.015, by + oy, bz + 0.03], [ax + ox + 0.015, ay + oy, az + 0.03], 'black', [0, 0, 1]);
       }
     });
+    b.tag(start, itemsOf(main).filter(it => it.kind === 'ski_lift'), 'ski_lift', { angle: -18 });
     b.actor('lift', { pts: tops, off: 0.62, count: 12 });
     for (const [x, y] of liftPts) cl.add(x, y, 1.6, 1.6, '缆车');
     lines.push(`大雪山 · ${label(main)}：一条缆车从山脚拉到半山（${liftPts.length - 2} 根塔），两条雪道从林子里下来`);
@@ -175,7 +177,7 @@ export function buildMountain(world, plan, opts) {
   for (const [x, y] of [[-1.6, -6.4], [3.6, -4.4]]) if (okAt(x, y, 0.2)) b.object(() => b.at(x, y, zAt(x, y), () => stoneLantern(b)));
   if (extras.track) {
     const ring = resample([[-10.6, -10.6, 0], [3.0, -10.8, 0], [4.0, -4.6, 0], [-10.4, -4.4, 0], [-10.6, -10.6, 0]], 0.4);
-    b.object(() => ribbon(b, ring, 0.9, 'track_red', (x, y) => zAt(x, y) + 0.04));
+    b.feature(extras.track, 'track', () => b.object(() => ribbon(b, ring, 0.9, 'track_red', (x, y) => zAt(x, y) + 0.04)));
     lines.push(`运动场 · ${label(extras.track)}：山脚一圈跑道`);
   }
   const nEdge = edgeTrees(b, zAt, rv, [[11.55, -4.6, 'pine'], [-5.4, -11.6, 'snowpine'], [1.8, -11.55, 'pine']], (x, y) => !cl.free(x, y, 0.4) || inSea(x, y, 0.8) || distTo(x, y, creek) < 1.0);

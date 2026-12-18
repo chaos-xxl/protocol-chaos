@@ -113,7 +113,7 @@ export function studio(b, ctx, part, x0, y0, w, d, opts = {}) {
   });
   b.object(() => b.at(cx - 0.35, y0 + 1.75, z0 + 0.04, () => {
     L.desk(b);
-    if (hasItem(part, 'mini_pc')) b.at(0.45, -0.05, 0.88, () => L.miniPc(b));
+    if (hasItem(part, 'mini_pc')) b.feature(part.items.find(it => it.kind === 'mini_pc'), 'mini_pc', () => b.at(0.45, -0.05, 0.88, () => L.miniPc(b)), { inside: true, angle: -43 });
   }));
   b.object(() => b.at(x1 - pier - 0.5, y0 + 2.1, z0 + 0.04, () => L.bookshelf(b, 0.8, rand)));
   b.object(() => { b.cyl(cx - 0.35, y0 + 1.55, z0 + gh - 0.8, 0.2, 0.16, 'shop_green', { r2: 0.05, sides: 10 }); b.sphere(cx - 0.35, y0 + 1.55, z0 + gh - 0.8, 0.07, 'lamp', { segs: 8, rings: 5 }); });
@@ -206,7 +206,7 @@ export function shop(b, ctx, part, x0, y0, w, d, opts = {}) {
   });
   b.object(() => { b.box(cx - 0.7, y0 + 0.98, z0, cx + 0.7, y0 + 1.52, z0 + 0.95, 'shop_green'); b.box(cx - 0.75, y0 + 0.94, z0 + 0.95, cx + 0.75, y0 + 1.56, z0 + 1.0, 'wood_light'); });
   // 开咖啡店的那一处：柜台上一台咖啡机
-  if (hasItem(part, 'espresso_machine')) b.object(() => b.at(cx - 0.25, y0 + 1.25, z0 + 1.0, { scale: 1.5 }, () => L.espresso(b)));
+  if (hasItem(part, 'espresso_machine')) b.feature(part.items.find(it => it.kind === 'espresso_machine'), 'espresso_machine', () => b.object(() => b.at(cx - 0.25, y0 + 1.25, z0 + 1.0, { scale: 1.5 }, () => L.espresso(b))), { inside: true, angle: -43 });
   b.object(() => {   // 门头：深绿招牌上一个金色箭头，下面红白条纹雨棚
     b.box(cx - 0.65, y0 - 0.1, z0 + gh - 0.5, cx + 0.65, y0 - 0.03, z0 + gh - 0.06, 'shop_green');
     b.extrude([[-0.4, -0.05], [0.15, -0.05], [0.15, -0.14], [0.42, 0.04], [0.15, 0.22], [0.15, 0.13], [-0.4, 0.13]].map(([u, v]) => [cx + u, z0 + gh - 0.32 + v]), 'y', y0 - 0.13, y0 - 0.1, 'gold');

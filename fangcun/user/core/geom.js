@@ -66,6 +66,8 @@ export class Builder extends Parts {
     this.decals = 0;
     this.lights = [];
     this.actors = [];
+    this.features = [];
+    this.covers = [];
   }
 
   // ---------------------------------------------------------------- 材质与变换
@@ -96,6 +98,26 @@ export class Builder extends Parts {
   object(fn) {
     const prev = this.obj; this.obj = this.nextObj++;
     try { fn(); } finally { this.obj = prev; }
+  }
+
+  // 在材质合批之前记住实际画出的三角形。这里只留本张画的局部编号，不把文字塞进几何体。
+  tag(start, source, kind, view = {}) {
+    if (this.M.length <= start) return;
+    const keys = (Array.isArray(source) ? source : [source]).map(s => s?.key).filter(Boolean);
+    if (keys.length || view.scenery) this.features.push({ start, end: this.M.length, keys, kind, ...view });
+  }
+
+  feature(source, kind, draw, view) {
+    const start = this.M.length, result = draw();
+    this.tag(start, source, kind, view);
+    return result;
+  }
+
+  // 看进一间小屋时，只收起这间屋的屋顶和门楣。
+  cover(room, draw) {
+    const start = this.M.length;
+    draw();
+    if (room?.key && this.M.length > start) this.covers.push({ key: room.key, start, end: this.M.length });
   }
 
   _v(p) {
@@ -351,6 +373,7 @@ export class Builder extends Parts {
     return {
       lights: this.lights,
       actors: this.actors,
+      features: this.features, covers: this.covers,
       pos: Float32Array.from(this.P), nrm: Float32Array.from(this.N),
       mat: Uint16Array.from(this.M), obj: Uint32Array.from(this.O),
       materials: this.mats, count: this.M.length, min: this.min, max: this.max,

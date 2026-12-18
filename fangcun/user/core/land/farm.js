@@ -117,6 +117,7 @@ export function buildFarm(world, plan, opts) {
       b.box(r.x0 + 0.2, r.y0 - 0.02, flatZ(cx, r.y0) + 0.32, cx - 0.6, r.y0 + 0.02, flatZ(cx, r.y0) + 0.38, 'wood_light');
       b.box(cx + 0.6, r.y0 - 0.02, flatZ(cx, r.y0) + 0.32, r.x1 - 0.2, r.y0 + 0.02, flatZ(cx, r.y0) + 0.38, 'wood_light');
     });
+    const start = b.M.length;
     if (r.kind === 'greenhouse') {
       const gw = Math.min(4.2, w - 1.0), gd = Math.min(3.0, d - 0.9);
       b.object(() => b.at(cx, cy + 0.2, z, () => L.greenhouse(b, gw, gd, rv)));
@@ -125,12 +126,16 @@ export function buildFarm(world, plan, opts) {
     } else if (r.kind === 'veg') {
       const rows = Math.max(2, Math.floor((d - 0.6) / 1.3)), cols = Math.max(1, Math.floor((w - 0.6) / 2.6));
       b.object(() => { for (let a = 0; a < rows; a++) for (let c = 0; c < cols; c++) { const bx = r.x0 + 0.3 + (c + 0.5) * ((w - 0.6) / cols), by = r.y0 + 0.5 + (a + 0.5) * ((d - 0.8) / rows); b.at(bx, by, flatZ(bx, by), () => L.vegetableBed(b, (w - 0.6) / cols - 0.4, 0.9, rv)); } });
+      const bedEnd = b.M.length;
       if (has(r.p, 'mushrooms')) b.object(() => b.at(r.x1 - 0.5, r.y1 - 0.4, flatZ(r.x1 - 0.5, r.y1 - 0.4), () => { L.mushrooms(b, rv); b.cylX(-0.5, 0.5, 0.2, 0.1, 0.1, 'trunk', { sides: 7 }); }));
+      b.tag(bedEnd, r.p.items.find(it => it.kind === 'mushrooms'), 'mushrooms');
       lines.push(`田园 · ${label(r.p)}：${r.p.count} 件 → ${rows * cols} 畦菜`);
     } else {
       b.object(() => { for (let yy = r.y0 + 0.45; yy < r.y1 - 0.3; yy += 0.9) for (let xx = r.x0 + 0.4; xx < r.x1 - 0.3; xx += 0.62) { const c = roseCols[Math.floor(rv() * 4)]; b.at(xx, yy, flatZ(xx, yy), () => { L.bush(b, 0.2, 3, rv); for (let q = 0; q < 4; q++) b.sphere((rv() - 0.5) * 0.3, (rv() - 0.5) * 0.3, 0.32 + rv() * 0.1, 0.06, c, { segs: 5, rings: 3 }); }); } });
       lines.push(`田园 · ${label(r.p)}：${r.p.count} 件 → 一行行开花的灌木`);
     }
+    const kind = r.kind === 'veg' ? 'vegetable_bed' : r.kind;
+    b.tag(start, r.p.items?.find(it => it.kind === kind) || r.p, kind, { angle: -12 });
   }
 
   // ---------------------------------------------------------------- 水

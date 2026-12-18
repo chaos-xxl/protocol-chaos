@@ -88,6 +88,7 @@ export function drawCreek(b, creek, width = 0.5, { canal = false, banks = null }
   if (creek.length < 2) return;
   // 和材质的面按同一顺序写入。一个世界可以有好几股水，各自从源头算起。
   const water = b.custom.brook ??= { id: 'brook', c: '#54ABB2', water: true, ground: true, opacity: 0.84, flow: [] };
+  const start = b.M.length;
   let last, along = 0;
   b.object(() => {
     for (let i = 0; i < creek.length; i++) {
@@ -127,6 +128,11 @@ export function drawCreek(b, creek, width = 0.5, { canal = false, banks = null }
       }
     }
   });
+  if (along > 3.5) {
+    // 风景也可以走近，独立于事情。取中游的水面做镜头落点。
+    const [x, y, h] = creek[Math.floor(creek.length * 0.43)];
+    b.tag(start, null, canal ? 'canal' : 'creek', { scenery: true, focus: [x, y, T + h], angle: -20 });
+  }
 }
 
 /** 破边：水从底座边上泻下去。side 'front' 在 y = -H、x = u 处；'right' 在 x = H、y = u 处。 */
@@ -166,6 +172,7 @@ export function pondBed(h, x, y, p) {
   return pr < 1.3 ? Math.min(h, p.level - 0.45 * (1 - Math.min(1, pr * pr)) + smooth(0.88, 1.3, pr) * 4 - 0.02) : h;
 }
 export function pond(b, ctx, p, zAt, { skip = () => false, koi = 4, outlet = null } = {}) {
+  const start = b.M.length;
   const rl = ctx.rand(`pond:${p.x}:${p.y}`);
   b.object(() => {
     const pts = [];
@@ -201,6 +208,7 @@ export function pond(b, ctx, p, zAt, { skip = () => false, koi = 4, outlet = nul
       b.sphere(x, y, zAt(x, y) + 0.05, 0.16 + rl() * 0.14, 'rock_garden', { sx: 1.3, sz: 0.6, segs: 8, rings: 5 });
     }
   });
+  b.tag(start, null, 'pond', { scenery: true, angle: -24 });
   if (koi) b.actor('koi', { at: [p.x, p.y, T + p.level - 0.09], rx: p.rx * 0.55, ry: p.ry * 0.5, pool: [p.rx, p.ry], count: koi });
 }
 

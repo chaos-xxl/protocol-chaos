@@ -162,7 +162,7 @@ export function buildIsland(world, plan, opts) {
   // 运动场那件在：沿岸一圈跑道
   if (loop) {
     const ring = isl.loop.map(([x, y]) => [isl.cx + (x - isl.cx) * 0.74, isl.cy + (y - isl.cy) * 0.74, 0]);
-    b.object(() => ribbon(b, ring, 0.9, 'track_red', (x, y) => zAt(x, y) + 0.03));
+    b.feature(extras.track, 'track', () => b.object(() => ribbon(b, ring, 0.9, 'track_red', (x, y) => zAt(x, y) + 0.03)));
     lines.push(`运动场 · ${label(extras.track)}：沿岸一圈跑道`);
   }
   if (snowy && byCount(extras.snow_mountain.parts || []).some((p) => has(p, 'ski_mountain'))) b.actor('snow', { box: [-6, 4, peakH * 0.3, 3, 12, peakH + 4], count: 220 });

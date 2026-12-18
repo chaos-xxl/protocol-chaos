@@ -139,7 +139,7 @@ export function buildForest(world, plan, opts) {
       const a = Math.PI * i / 32;
       return [field.x + (field.w / 2 - 0.52) * Math.cos(a), field.y + 2.51 * Math.sin(a), 0];
     });
-    b.object(() => ribbon(b, loop, 0.77, 'track_red', () => T + field.h + 0.034));
+    b.feature(extras.track, 'track', () => b.object(() => ribbon(b, loop, 0.77, 'track_red', () => T + field.h + 0.034)));
     if (regionHas(track, 'finish_arch')) b.object(() => b.at(field.x, field.y - 2.51, T + field.h, 90, () => L.finishArch(b, 1.7)));
     lines.push(`林谷 · ${label(track)}：林间跑道沿缓坡绕一圈`);
   }

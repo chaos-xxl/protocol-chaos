@@ -31,12 +31,14 @@ export function makeContext(b, seed, { logo = null, items = new Map() }, lines) 
           b.box(-0.7, -0.35, 0, 0.7, 0.35, 1.1, 'stone');
           b.pyramid(-0.75, -0.4, 0.75, 0.4, 1.1, 0.5, 'stone_dark');
         }));
+        b.tag(start / 9, item, 'landmark');
         lines.push(`地标 ${name}（${partKey}）：还没有画法，先放一块石碑`);
         return;
       }
       const [fw, fd] = mod.meta?.footprint || [slot.w, slot.d];
       const s = Math.min(slot.w / fw, slot.d / fd, mod.meta?.maxScale ?? 3);
       b.object(() => b.at(slot.x, slot.y, slot.z, { scale: s, rot: slot.rot || 0 }, () => mod.default(b, { rand: ctx.rand(`item:${item?.key || partKey}`) })));
+      b.tag(start / 9, item, 'landmark');
       const box = boundsOf(b.P, start);
       const over = box.min[0] < slot.x - slot.w / 2 - 0.15 || box.max[0] > slot.x + slot.w / 2 + 0.15 || box.min[1] < slot.y - slot.d / 2 - 0.15 || box.max[1] > slot.y + slot.d / 2 + 0.15;
       const source = mod.category ? mod.category + ' 模板' : '用户物件';

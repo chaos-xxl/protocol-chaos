@@ -110,9 +110,11 @@ export function buildHarbor(world, plan, opts) {
   // ---------------------------------------------------------------- 楼：沿码头一排，正面朝海；咖啡馆门口摆桌椅
   const blds = settlement(b, ctx, main, { ...rowSlot, z: zAt((rowSlot.x0 + rowSlot.x1) / 2, rowY + 1.0) }, { lines });
   const cafePart = byCount(main.parts || []).find((p) => has(p, 'espresso_machine'));
-  const cafeBld = blds.find((q) => q.kind === 'shop') || blds[0];
+  const cafeBld = blds.find(q => q.part === cafePart);
   if (cafePart && cafeBld) {
+    const start = b.M.length;
     b.object(() => { for (let k = 0; k < 2; k++) { const x = cafeBld.x0 + 0.9 + k * 1.8, y = rowY - 1.1; b.at(x, y, zAt(x, y) + 0.02, () => L.umbrellaSet(b, rand)); } });
+    b.tag(start, cafePart, 'shop', { angle: -23 });
     lines.push(`港口小镇 · ${label(cafePart)}：咖啡馆门口的步道上摆出桌椅和遮阳伞`);
   }
   // ---------------------------------------------------------------- 另外一件、地标
