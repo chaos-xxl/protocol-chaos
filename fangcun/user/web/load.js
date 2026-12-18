@@ -18,7 +18,7 @@ async function importSource(src) {
 }
 
 // file：默认 world.json；从库长出来的那份是 world.auto.json（grow.mjs 写的）
-export async function loadWorld(base = '/data/', { layout = 'place', file = 'world.json' } = {}) {
+export async function loadWorld(base = '/data/', { layout = 'place', file = 'world.json', withStories = false } = {}) {
   const data = embeddedData();
   if (data) {
     const items = new Map(), notes = [];
@@ -30,7 +30,7 @@ export async function loadWorld(base = '/data/', { layout = 'place', file = 'wor
     const logo = data.logo ? { mask: svgMask(data.logo.svg, 32, 32), hex: data.logo.hex || '888888' } : null;
     const built = buildWorld(data.world, { logo, items, layout });
     // examples/preview.mjs 只装入仓库内的虚构样例。个人导出没有此标记，也不能由网址开启。
-    if (data.example && !data.pair && base === '/examples/' + data.example + '/')
+    if (withStories && data.example && !data.pair && base === '/examples/' + data.example + '/')
       return { ...built, stories: data.stories, lines: [...notes, ...built.lines] };
     // 离线页面没有权力自行打开本机记录。只有主动选取的配对文件能补上文字。
     return { ...built, pair: data.pair, lines: [...notes, ...built.lines] };
@@ -55,7 +55,7 @@ export async function loadWorld(base = '/data/', { layout = 'place', file = 'wor
   }
   const built = buildWorld(world, { logo, items, layout });
   let stories = null;
-  if (world.source?.fictional === true && /^\/examples\/[a-z0-9_-]+\/$/.test(base)) {
+  if (withStories && world.source?.fictional === true && /^\/examples\/[a-z0-9_-]+\/$/.test(base)) {
     // 仅限仓库的虚构样例。没有配套记录时仍能看景。
     try {
       const res = await fetch(base + 'matters.json');

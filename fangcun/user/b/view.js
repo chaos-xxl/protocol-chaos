@@ -23,9 +23,11 @@ export function cameraView({ camera, target, frame, sun, sunlight, renderer, ang
     onChange?.(look, pose.tilt);
   }
   function stop() { duration = spin = 0; }
+  // 临时切换取景不会打断正在进行的转场或惯性。用于存图、恢复原位。
+  function frameAt(dest) { Object.assign(pose, dest); place(); }
   function go(dest, seconds = 0.62) {
     stop();
-    if (still || reduce.matches || !seconds) { Object.assign(pose, dest); place(); return; }
+    if (still || reduce.matches || !seconds) { frameAt(dest); return; }
     Object.assign(from, pose);
     Object.assign(to, dest);
     to.az = pose.az + turn(dest.az - pose.az);
@@ -54,7 +56,7 @@ export function cameraView({ camera, target, frame, sun, sunlight, renderer, ang
   function orbit(dx, dy = 0) {
     stop();
     pose.az += dx;
-    pose.tilt = limit(pose.tilt + dy, 10 * rad, 74 * rad);
+    pose.tilt = limit(pose.tilt + dy, 3 * rad, 74 * rad);
     place();
   }
   function zoom(by) {
@@ -71,7 +73,7 @@ export function cameraView({ camera, target, frame, sun, sunlight, renderer, ang
   }
   place();
   return {
-    front, pose, go, focus, tick, orbit, zoom, stop,
+    front, pose, go, frameAt, focus, tick, orbit, zoom, stop,
     step(deg) { stop(); pose.az = deg * rad; place(); },
     release(v) { if (!still && !reduce.matches) spin = limit(v, -3, 3); },
   };

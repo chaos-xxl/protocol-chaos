@@ -184,7 +184,7 @@ const t0 = performance.now();
 const who = document.getElementById('fangcun-data')?.dataset.example || params.get('world');
 const base = who && /^[a-z0-9_-]+$/.test(who) ? `/examples/${who}/` : '/data/';
 const file = !who && params.get('auto') === '1' ? 'world.auto.json' : 'world.json';
-const { scene: world, occluders, lines, stories, pair } = await loadWorld(base, { layout: params.get('layout') || 'place', file });
+const { scene: world, occluders, lines, stories, pair } = await loadWorld(base, { layout: params.get('layout') || 'place', file, withStories: interactive });
 const tBuild = performance.now();
 const F = frame(world, occluders, W, H, S);
 const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
@@ -309,12 +309,12 @@ const card = (scale = 2) => {
     renderer.setPixelRatio(k); composer.setPixelRatio(k); composer.setSize(W * PX, H * PX);
   };
   try {
-    resize(scale); reveal(null); orbit.go(orbit.front, 0);
+    resize(scale); reveal(null); orbit.frameAt(orbit.front);
     life(grow ? LIVE + 0.5 : tStart, 0);
     composer.render();
     return renderer.domElement.toDataURL('image/png');
   } finally {
-    resize(prev); reveal(room); orbit.go(keep, 0);
+    resize(prev); reveal(room); orbit.frameAt(keep);
     update(currentTime, 0); composer.render();
   }
 };
