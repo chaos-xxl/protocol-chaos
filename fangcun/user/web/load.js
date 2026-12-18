@@ -29,6 +29,9 @@ export async function loadWorld(base = '/data/', { layout = 'place', file = 'wor
     }
     const logo = data.logo ? { mask: svgMask(data.logo.svg, 32, 32), hex: data.logo.hex || '888888' } : null;
     const built = buildWorld(data.world, { logo, items, layout });
+    // examples/preview.mjs 只装入仓库内的虚构样例。个人导出没有此标记，也不能由网址开启。
+    if (data.example && !data.pair && base === '/examples/' + data.example + '/')
+      return { ...built, stories: data.stories, lines: [...notes, ...built.lines] };
     // 离线页面没有权力自行打开本机记录。只有主动选取的配对文件能补上文字。
     return { ...built, pair: data.pair, lines: [...notes, ...built.lines] };
   }

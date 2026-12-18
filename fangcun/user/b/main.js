@@ -181,7 +181,7 @@ function toMeshes(scene) {
 const t0 = performance.now();
 // ?world=<名字>：画仓库里 examples/<名字>/ 下的虚构的人（换人时验证规则用），不给就画本机的私人数据
 // ?auto=1：画从用户自己的库长出来的那份（grow.mjs 写的 world.auto.json）
-const who = params.get('world');
+const who = document.getElementById('fangcun-data')?.dataset.example || params.get('world');
 const base = who && /^[a-z0-9_-]+$/.test(who) ? `/examples/${who}/` : '/data/';
 const file = !who && params.get('auto') === '1' ? 'world.auto.json' : 'world.json';
 const { scene: world, occluders, lines, stories, pair } = await loadWorld(base, { layout: params.get('layout') || 'place', file });
