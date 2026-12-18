@@ -504,13 +504,17 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     const parent = points[f.id].parent?.f;
     const back = !query.trim() && parent && (parent === active || parent === room?.f);
     openPanel(f);
-    let view = viewpoint(f);
-    if (points[f.id].children) {
-      // 小屋从屋顶看进去。商店和楼房从开口看进去，上一层楼板仍保留。
-      if (f.kind === 'cottage') view = { ...f, angle: -32, elevation: 44, center: [f.center[0], f.center[1], f.center[2] - 1.15] };
-      else view = { ...f, angle: -38, elevation: f.kind === 'shop' ? 10 : 14 };
+    if (!same) {
+      // 进屋和俯看环湖跑道都有固定机位，无需在点下时再试一遍各个角度的遮挡。
+      let view;
+      if (points[f.id].children) {
+        if (f.kind === 'cottage') view = { ...f, angle: -32, elevation: 44, center: [f.center[0], f.center[1], f.center[2] - 1.15] };
+        else view = { ...f, angle: -38, elevation: f.kind === 'shop' ? 10 : 14 };
+      } else if (f.kind === 'track' && world.actors?.some(a => a.kind === 'runners')) {
+        view = { ...f, angle: -18, elevation: 49 };
+      } else view = viewpoint(f);
+      orbit.focus(view, action === 'follow' || action === 'back');
     }
-    if (!same) orbit.focus(view, action === 'follow' || action === 'back');
     const last = walked.at(-1);
     const up = last ? button(tr('上一步', 'Back'), 'back', () => select(last.f, walked.pop(), 'back'), true, 'fc-return')
       : back ? button(tr('返回', 'Back to ') + parent.word, 'back', () => select(parent), true)
