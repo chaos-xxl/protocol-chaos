@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { H, SEA, T } from '../core/land/kit.js';
 import { LIVE, growWorld } from './grow.js';
+import { surfacing, swimAt } from './paths.js';
 
 const toThree = (x, y, z) => [x, z, -y];
 const fract = (v) => v - Math.floor(v);
@@ -191,6 +192,55 @@ function addSchools(scene, meshes, paths, updates) {
       tail.setMatrixAt(i, pose.matrix);
     }
     body.instanceMatrix.needsUpdate = tail.instanceMatrix.needsUpdate = eyes.instanceMatrix.needsUpdate = true;
+  });
+}
+
+function carp(scene, pond, updates) {
+  const center = new THREE.Vector3(...toThree(...pond.at)), fish = [], pose = {};
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide });
+  const ivory = new THREE.Color('#FFF2D4'), orange = new THREE.Color('#FF6827'), dark = new THREE.Color('#35271D');
+  // 鼻头圆、尾柄窄。斑块、眼和一对胸鳍都在同一个网格上，尾鳍在尾柄处单独摆。
+  const tailShape = new THREE.BufferGeometry();
+  tailShape.setAttribute('position', new THREE.Float32BufferAttribute([
+    0,0,0, -.17,.105,.014, -.11,.003,0, 0,0,0, -.11,.003,0, -.15,-.071,-.012,
+  ], 3));
+  tailShape.computeVertexNormals();
+  const tailMat = new THREE.MeshStandardMaterial({ color: '#ED7134', side: THREE.DoubleSide });
+  for (let i = 0; i < (pond.count || 3); i++) {
+    const vertices = [], colors = [];
+    const point = (x, y, z, c) => { vertices.push(x, y, z); colors.push(c.r, c.g, c.b); };
+    const oval = (k, a, c) => {
+      const h = Math.sin(k * Math.PI / 13) * (0.68 + 0.58 * k / 13);
+      point(-0.237 + k * 0.476 / 13, Math.sin(a) * 0.088 * h, Math.cos(a) * 0.101 * h, c);
+    };
+    for (let k = 0; k < 13; k++) for (let j = 0; j < 12; j++) {
+      const a = j * Math.PI / 6, b = a + Math.PI / 6;
+      const spot = (k >= 8 && k <= 10 && j < 6) || (k >= 4 && k <= 5 && j >= 1 && j < 5 + i % 2);
+      const c = k === 11 && (j === 0 || j === 5) ? dark : spot !== !!(i % 2) ? orange : ivory;
+      if (k) { oval(k, a, c); oval(k + 1, a, c); oval(k, b, c); }
+      if (k < 12) { oval(k, b, c); oval(k + 1, a, c); oval(k + 1, b, c); }
+    }
+    for (const s of [-1, 1]) {
+      point(.083, .004, .07 * s, ivory); point(-.049, -.01, .177 * s, ivory); point(-.046, -.009, .071 * s, orange);
+    }
+    const shape = new THREE.BufferGeometry();
+    shape.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    shape.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    shape.computeVertexNormals();
+    const g = new THREE.Group(), tail = new THREE.Mesh(tailShape, tailMat);
+    tail.position.x = -0.216;
+    g.rotation.order = 'YXZ';
+    g.add(new THREE.Mesh(shape, material), tail);
+    scene.add(g); fish.push({ g, tail });
+  }
+  updates.push(t => {
+    for (let i = 0; i < fish.length; i++) {
+      swimAt(pond, i, t, pose);
+      const f = fish[i];
+      f.g.position.set(center.x + pose.x, center.y - .008 + .061 * pose.rise, center.z + pose.z);
+      f.g.rotation.set(0, pose.yaw + .042 * pose.wag, .21 * pose.rise);
+      f.tail.rotation.y = pose.wag * .58;
+    }
   });
 }
 
@@ -493,16 +543,23 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
     const m = mesh.material, map = m.map;
     if (def.id === 'water') {
       const pond = world.actors?.find(a => a.kind === 'koi');
-      if (pond) m.opacity = 0.61;
+      const touches = [0, 1, 2].map(i => {
+        if (!pond) return new THREE.Vector2(100, 100);
+        const q = swimAt(pond, surfacing(pond.count || 3, i), i * 6, {});
+        return new THREE.Vector2(q.x + .185 * Math.cos(q.yaw), q.z - .185 * Math.sin(q.yaw));
+      });
+      if (pond) m.opacity = 0.57;
       m.roughness = 0.47;
       m.onBeforeCompile = (shader) => {
         shader.uniforms.uTime = time;
+        shader.uniforms.uExtent = { value: new THREE.Vector2(1 / (pond?.pool?.[0] || 100), 1 / (pond?.pool?.[1] || 100)) };
+        shader.uniforms.uTouch = { value: touches };
         shader.uniforms.uPool = { value: new THREE.Vector2(pond?.at[0] ?? 0, -(pond?.at[1] ?? 0)) };
         shader.vertexShader = shader.vertexShader
           .replace('#include <common>', '#include <common>\nvarying vec2 vPond;')
           .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPond = position.xz;');
         shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', '#include <common>\nvarying vec2 vPond; uniform vec2 uPool; uniform float uTime;')
+          .replace('#include <common>', '#include <common>\nvarying vec2 vPond; uniform vec2 uPool, uTouch[3], uExtent; uniform float uTime;')
           .replace('#include <color_fragment>', `#include <color_fragment>
             vec2 p = vPond - uPool;
             float t = mod(uTime, 18.0) / 18.0;
@@ -511,11 +568,20 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
             float c = sin(4.0 * p.x - 5.0 * p.y + b + PI2 * t * 3.0);
             float light = smoothstep(1.71, 2.85, a + b + c);
             float u = fract(3.0 * t);
-            vec2 src = vec2(0.67, 0.55) * sin(PI2 * floor(t * 3.0) / 3.0 + vec2(1.2, 4.2));
-            float r = length(p - src) - 1.38 * u;
-            float rings = (1.0 - smoothstep(0.0, 0.046, min(abs(r), abs(r + 0.17)))) * sin(u * PI);
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.061, 0.36, 0.36), 0.61)
-              + vec3(0.62, 0.92, 0.83) * (0.16 * light + 0.23 * rings + 0.032 * c + 0.018 * b);`);
+            vec2 src = uTouch[int(min(2., floor(t * 3.)))];
+            float r = length(p - src) - 1.74 * u * (1.4 - 0.4 * u) + 0.011 * c;
+            float band = min(abs(r), abs(r + 0.16) + 0.008);
+            float rings = (1.0 - smoothstep(0.004, 0.039 + min(0.024, fwidth(r)), band))
+              * smoothstep(0.0, 0.054, u) * (1.0 - smoothstep(0.17, 0.96, u));
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.042, 0.39, 0.43), 0.68)
+              + vec3(0.62, 0.92, 0.83) * (0.18 * light + 0.32 * rings + 0.032 * c + 0.018 * b);`)
+          .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+            // 潭心比溪水深些。浅处透出岸边底色，波峰留一笔天光。
+            float shallows = smoothstep(0.6, 1.03, length(p * uExtent) + .03 * b);
+            vec3 sky = mix(vec3(.028,.341,.398), vec3(.18,.51,.481), shallows);
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, sky, .39)
+              + vec3(.74,.98,.90) * (.30 * rings + .104 * light + .029 * a + .013 * b);
+            gl_FragColor.a *= 1. - .19 * shallows;`);
       };
       m.customProgramCacheKey = () => 'pond';
     }
@@ -580,29 +646,7 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
         pos.needsUpdate = true;
       });
     } else if (a.kind === 'koi') {
-      const n = a.count || 3, [cx, cy, cz] = toThree(...a.at), fish = [];
-      for (let i = 0; i < n; i++) {
-        const g = new THREE.Group();
-        const body = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 6), new THREE.MeshStandardMaterial({ color: i % 2 ? '#F08A3C' : '#F4EEE6', roughness: 0.6 }));
-        body.scale.set(2.3, 0.7, 0.9);
-        const spot = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 5), new THREE.MeshStandardMaterial({ color: i % 2 ? '#F4EEE6' : '#E2552F', roughness: 0.6 }));
-        spot.position.set(0.07, 0.037, 0); spot.scale.set(1.2, 0.64, 1.15);
-        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.14, 6), body.material);
-        tail.rotation.z = -Math.PI / 2; tail.position.x = -0.27;
-        g.add(body, spot, tail); scene.add(g); fish.push({ g, tail, ph: (i / n) * Math.PI * 2, sp: Math.PI / 9, dir: i % 2 ? 1 : -1 });
-      }
-      updates.push((t) => {
-        for (const f of fish) {
-          const phase = (t % 18) * f.sp, ang = f.ph + (phase + 0.17 * Math.sin(phase * 2 + f.ph)) * f.dir;
-          const lane = f.dir > 0 ? 0.75 : 1.08;
-          const x = cx + Math.cos(ang) * a.rx * lane, z = cz - Math.sin(ang) * a.ry * lane;
-          f.g.position.set(x, cy, z);
-          const vx = -Math.sin(ang) * a.rx * f.dir, vz = -Math.cos(ang) * a.ry * f.dir;
-          f.g.rotation.y = Math.atan2(-vz, vx);
-          f.tail.rotation.y = Math.sin(phase * 26 + f.ph) * 0.56;
-          f.tail.position.z = Math.sin(f.tail.rotation.y) * 0.074;
-        }
-      });
+      carp(scene, a, updates);
     } else if (a.kind === 'fish') {
       if (a.paths.length) addSchools(scene, meshes, a.paths, updates);
     } else if (a.kind === 'lift') {

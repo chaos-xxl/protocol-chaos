@@ -68,7 +68,9 @@ export function cameraView({ camera, target, frame, sun, sunlight, renderer, ang
     const [x, y, z] = f.center, [w, d, h] = f.size;
     const tilt = f.elevation;
     const size = Math.max(Math.hypot(w, d) * 0.88, h + d * Math.sin(rad * tilt));
-    const zoom = f.focus ? 4.3 : f.companion ? 8.6 : limit(21 / Math.max(size, 0.4), 1.13, 12.6);
+    // 池边有一整圈石头和芦苇。再走近一点，才能看见水下的鱼。
+    const span = f.kind === 'pond' ? 34 : 21;
+    const zoom = f.focus ? 4.3 : f.companion ? 8.6 : limit(span / Math.max(size, 0.4), 1.13, 12.6);
     go({ x, y: z, z: -y, az: f.angle * rad, tilt: tilt * rad, zoom });
   }
   place();
