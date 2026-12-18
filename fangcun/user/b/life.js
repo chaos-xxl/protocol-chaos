@@ -737,8 +737,12 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
     const rise = growWorld(meshes, normalMaterial, grow);
     const actors = scene.children.slice(first);
     const opacity = actors.map(a => a.isPoints ? a.material.opacity : 1);
+    let held = false;
     return (t, dt) => {
       rise(t);
+      // 拼装期间环境时钟始终为零。回拖时复位一次，无需每帧重算鱼群和粒子。
+      if (held && t <= LIVE) return;
+      held = t <= LIVE;
       time.value = Math.max(0, t - LIVE);
       const u = Math.min(1, time.value / 0.46), fade = u * u * (3 - 2 * u);
       for (let i = 0; i < actors.length; i++) {

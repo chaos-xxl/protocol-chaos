@@ -280,7 +280,7 @@ function compose(w, h, x, y, s) {
   orbit.compose(w, h, x, y, s);
   if (still) composer.render();
 }
-const art = HD ? { paper: () => !finish.enabled, change(on) { changeStyle(on); composer.render(); } } : null;
+const art = HD ? { paper: () => !finish.enabled, change(on) { changeStyle(on); firstFrame(currentTime); } } : null;
 // 动态：?still=1 不动（截图、分享卡用），?t= 从某个时刻开始
 const sound = makeSound(world.actors || [], { seed: hashString((world.actors || []).map((a) => a.kind).join(',')) });
 const life = addLife(scene, meshes, world, { hd: HD, lights: lamps, grow: motion, lite, normalMaterial: renderPass._normalMaterial });
@@ -304,9 +304,18 @@ function update(t, dt) {
   if (grow && hidden) for (let i = 0; i < covers.length; i++) if (covers[i].userData.cover === hidden) covers[i].visible = false;
   if (grow && ui) ui.ready(t >= LIVE);
 }
+// 拼完才出现的鱼、鸟和烟雾也要编译材质、上传顶点。开场和中途换画风时
+// 先画一次完整场景，同一轮里恢复到指定时刻，再交给浏览器显示。
+function firstFrame(t) {
+  if (grow && t <= LIVE) {
+    life(LIVE + .5, 0);
+    composer.render();
+  }
+  update(t, 0);
+  composer.render();
+}
 const tStart = Number(params.get('t') || 0);
-update(tStart, 0);
-composer.render();
+firstFrame(tStart);
 renderer.getContext().finish();
 if (!still) {
   const t0 = performance.now();
