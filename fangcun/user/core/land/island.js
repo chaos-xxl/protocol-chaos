@@ -95,7 +95,12 @@ export function buildIsland(world, plan, opts) {
       b.cyl(x, y, zAt(x, y) - 0.1, 0.09, deckZ - zAt(x, y) + 0.05, 'wood_dark', { sides: 8 });
     }
     railing(b, endX0 + 0.1, PIER_Y + 1.12, endX1 - 0.1, PIER_Y + 1.12, deckZ, { h: 0.6, every: 0.9 });
-    for (let k = 0; k < 4; k++) b.box(endX1 - 0.25, PIER_Y - 1.32, deckZ - 0.25 - k * 0.22, endX1 - 0.05, PIER_Y - 0.92, deckZ - 0.21 - k * 0.22, 'wood_dark');
+    for (const y of [PIER_Y - 1.345, PIER_Y - 0.897]) {
+      b.cyl(endX1 - 0.147, y, deckZ - 0.931, 0.032, 1.18, 'metal_light', { sides: 8 });
+      b.cylX(endX1 - 0.39, endX1 - 0.146, y, deckZ + 0.23, 0.032, 'metal_light', { sides: 8 });
+      b.cyl(endX1 - 0.39, y, deckZ, 0.032, 0.259, 'metal_light', { sides: 8 });
+    }
+    for (let k = 0; k < 4; k++) b.box(endX1 - 0.227, PIER_Y - 1.35, deckZ - 0.25 - k * 0.22, endX1 - 0.067, PIER_Y - 0.899, deckZ - 0.21 - k * 0.22, 'wood_dark');
     b.at(endX0 + 0.3, PIER_Y + 0.95, deckZ, () => stoneLantern(b));
   });
   cl.add((pierX0 + endX1) / 2, PIER_Y, endX1 - pierX0, 3.0, '栈桥');
