@@ -108,8 +108,7 @@ if (args.includes('--explore')) {
   const events = Array.isArray(source) ? source : source.events;
   if (!Array.isArray(events)) { console.error('记录文件里没有事情列表。'); process.exit(1); }
   const placed = placedKeys();
-  const available = storiesFor(world, events, { details: args.includes('--summaries') });
-  const stories = Object.fromEntries(Object.entries(available).filter(([key]) => placed.has(key)));
+  const stories = storiesFor(world, events, { details: args.includes('--summaries'), placed });
   if (Object.keys(stories).length) {
     // 配对码仅用于防止拿错文件，不参与画法和动画，也不是加密密钥。
     pair = randomUUID();

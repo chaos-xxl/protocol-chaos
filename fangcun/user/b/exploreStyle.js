@@ -136,6 +136,34 @@ body.fc { --ink: #243e38; --warm: #b44b2c; --soft: #716c62; --line: #77694527; -
 .fc .fc-record h3 { font-size:16px; line-height:1.6; font-weight:600; margin:0 0 7px; text-wrap:pretty; overflow-wrap:anywhere }
 .fc .fc-record p { font-size:15px; line-height:1.82; color:#574e42; margin:0 0 4px; white-space:pre-line }
 .fc .fc-scroll .fc-link,.fc .fc-source .fc-link { min-height:36px; padding:0 11px; margin:12px 0 0; font-size:13px; background:#e5eee4; color:#225444; }
+.fc #fc-panel .fc-route { width:100%; border-radius:10px; text-align:left; gap:12px; padding-block:8px; color:var(--ink) }
+.fc #fc-panel .fc-route span { flex:1; min-width:0 }
+.fc #fc-panel .fc-route small { font-size:12px; font-weight:600; line-height:1.5; color:var(--warm); letter-spacing:.04em;
+  display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+.fc #fc-panel .fc-route b { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+  overflow:hidden; margin-top:4px; font-size:15px; line-height:1.5; font-weight:650; overflow-wrap:anywhere; text-wrap:balance; }
+.fc .fc-route i { display:grid; place-items:center; width:34px; height:34px; border-radius:50%; flex:none; background:#285648; color:#fffbed; transition:transform .18s }
+.fc .fc-route i svg { width:17px; height:17px; stroke-width:2.2 }
+.fc #fc-panel .fc-route:hover i { transform:translateX(2px); background:#327562; }
+.fc #fc-panel .fc-begin { padding:13px 14px; margin:14px 0 4px; background:#f4ecdc; border-radius:14px }
+.fc #fc-panel .fc-begin:hover { background:#ede3ce }
+.fc #fc-panel.focused .fc-nav.fc-connected { padding:6px 0 0; display:block }
+.fc #fc-panel.focused .fc-follow { padding-inline:0 4px }
+.fc #fc-panel.focused .fc-other { font-size:12px; min-height:28px; color:var(--soft); padding:0 2px; text-decoration:underline; text-underline-offset:3px }
+.fc .fc-also { margin-top:13px; font-size:13px; color:#406557 }
+.fc .fc-also summary { cursor:pointer; list-style:none; padding-block:4px }
+.fc .fc-also summary::-webkit-details-marker { display:none }
+.fc .fc-also summary::before { content:'＋'; margin-right:4px; font-size:14px }
+.fc .fc-also[open] summary::before { content:'−'; padding-inline:2px }
+.fc .fc-also button { display:block; width:100%; padding:9px 4px; border-top:1px dashed var(--line); border-radius:0; text-align:left; overflow-wrap:anywhere }
+@media (max-width:900px),(max-height:630px) {
+  .fc #fc-panel .fc-route b { font-size:13px; margin-top:1px; }
+  .fc #fc-panel .fc-route small { font-size:11px; }
+  .fc #fc-panel.focused .fc-nav.fc-connected,.fc #fc-panel.focused .fc-follow { padding-block:3px; }
+  .fc #fc-panel.focused .fc-other { min-height:24px; }
+  .fc .fc-route i { width:30px; height:30px }
+  .fc .fc-also { margin-top:6px; font-size:12px }
+}
 .fc .fc-source { margin-top:18px; padding:10px 13px; border-radius:14px; background:#f5efe3; color:#554831; }
 .fc .fc-source p { margin:4px 0; font-size:12px }
 .fc .fc-source button { font-size:13px; min-height:36px; color:#225444; }
@@ -210,6 +238,14 @@ body.fc { --ink: #243e38; --warm: #b44b2c; --soft: #716c62; --line: #77694527; -
 @media(max-width:400px) and (min-height:521px) {
   .fc #fc-panel.focused { width:75vw; right:5vw; }
   .fc #fc-panel.focused .fc-head button,.fc #fc-panel.focused .fc-nav button { min-height:32px; font-size:12px; gap:3px }
+}
+@media(max-width:360px) and (min-height:521px) {
+  .fc #fc-panel.focused { width:79vw; max-height:calc(55dvh - 60px); }
+  .fc #fc-panel.focused .fc-head button { padding-inline:4px }
+  .fc #fc-panel.focused .fc-record h3 { font-size:13px }
+  .fc #fc-panel.focused .fc-also { margin-top:3px }
+  .fc #fc-panel.focused .fc-scroll { padding-bottom:4px }
+  .fc .fc-also summary { padding-block:2px }
 }
 @media(min-width:375px) {
   .fc .fc-tools .fc-buttons .fc-immerse span { display:inline }

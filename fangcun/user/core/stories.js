@@ -1,6 +1,7 @@
 // 一次生成有两份结果。画面只需要局部编号和画法。事情的标题、来由只进本人选择载入的记录。
 // 编号由原始顺序决定，在排序、合并和分配空位之前生成。哪怕有三台相机，也各自对应自己的来源。
 import { worldSeed } from './scene.js';
+import { connect, readLinks } from './threads.js';
 
 const text = value => typeof value === 'string' ? value.trim() : '';
 
@@ -37,7 +38,7 @@ export function drawingWorld(world, { report = false, visit = null } = {}) {
 }
 
 /** 只关联直接来源；可额外指定一件直属的小事。进展只在明确要求时读取，绝不从标题生成引语。 */
-export function storiesFor(world, events, { details = false, highlights = world.source?.highlights || {} } = {}) {
+export function storiesFor(world, events, { details = false, highlights = world.source?.highlights || {}, placed, trail } = {}) {
   const by = new Map(), parents = new Map(), alive = new Map();
   for (const e of events || []) if (typeof e?.id === 'string' && e.id) {
     by.set(e.id, e);
@@ -59,8 +60,9 @@ export function storiesFor(world, events, { details = false, highlights = world.
     const lead = region.eventIds?.[0];
     if (lead && region.title && by.get(lead)?.title !== region.title && world.source?.derived) return {};
   }
-  const result = {};
+  const result = {}, sources = [];
   function visit(src, key) {
+    if (placed && !placed.has(key)) return;
     const ids = Array.isArray(src.eventIds) ? src.eventIds.filter(usable) : [];
     // 一只猫可能既出现在「家里两只猫」，也出现在自己的就诊记录里。
     // 先读这只猫直接关联的小事，再读共用的背景。共用上级选的另一只猫不能挤到前面。
@@ -77,6 +79,7 @@ export function storiesFor(world, events, { details = false, highlights = world.
       const e = by.get(id), title = text(e.title);
       if (!title || title === id) continue;
       const summary = details && text(e.progress?.text ?? e.progress);
+      if (!shared?.has(id)) sources.push({ key, id, kind: src.kind, index: records.length });
       records.push(summary ? { title, summary } : { title });
     }
     if (records.length) {
@@ -85,6 +88,7 @@ export function storiesFor(world, events, { details = false, highlights = world.
     }
   }
   drawingWorld(world, { visit });
+  connect(result, sources, parents, usable, world.source?.fictional === true ? trail : null);
   return result;
 }
 
@@ -98,5 +102,6 @@ export function openStories(data, pair) {
     if (records.length) out[key] = { label: text(value.label), records };
   }
   if (!Object.keys(out).length) throw new Error('这份文件里没有能查看的记录。');
+  readLinks(out, data.stories);
   return out;
 }

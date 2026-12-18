@@ -58,8 +58,10 @@ export async function loadWorld(base = '/data/', { layout = 'place', file = 'wor
   if (withStories && world.source?.fictional === true && /^\/examples\/[a-z0-9_-]+\/$/.test(base)) {
     // 仅限仓库的虚构样例。没有配套记录时仍能看景。
     try {
-      const res = await fetch(base + 'matters.json');
-      if (res.ok) stories = storiesFor(world, await res.json(), { details: true });
+      const [res, guides] = await Promise.all([fetch(base + 'matters.json'),
+        fetch('/examples/trails.json').then(r => r.ok ? r.json() : null).catch(() => null)]);
+      const trail = guides?.[base.split('/')[2]];
+      if (res.ok) stories = storiesFor(world, await res.json(), { details: true, trail });
     } catch { notes.push('虚构样例的记录没有载入。'); }
   }
   return { ...built, stories, lines: [...notes, ...built.lines] };

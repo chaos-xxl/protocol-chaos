@@ -10,7 +10,7 @@ export function cameraView({ camera, target, frame, sun, sunlight, renderer, ang
   const front = { x: target.x, y: target.y, z: target.z, az: 0, tilt: Math.asin(frame.se), zoom: 1 };
   const pose = { ...front, az: angle * rad }, from = {}, to = {};
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  let duration = 0, age = 0, spin = 0;
+  let duration = 0, age = 0, spin = 0, travel = 0;
   // 保留同一个全窗画布。图注、目录只改变镜头构图，变焦和转动仍围绕被选中的物件。
   const span = camera.right - camera.left, aspect = (camera.top - camera.bottom) / span;
   let width = 0, height = 0, cx = 0, cy = 0, size = 0;
@@ -46,13 +46,14 @@ export function cameraView({ camera, target, frame, sun, sunlight, renderer, ang
   function stop() { duration = spin = 0; }
   // 临时切换取景不会打断正在进行的转场或惯性。用于存图、恢复原位。
   function frameAt(dest, full = false) { Object.assign(pose, dest); place(full); }
-  function go(dest, seconds = 0.62) {
+  function go(dest, seconds = 0.62, rise = 0) {
     stop();
     if (still || reduce.matches || !seconds) { frameAt(dest); return; }
     Object.assign(from, pose);
     Object.assign(to, dest);
     to.az = pose.az + turn(dest.az - pose.az);
     duration = seconds;
+    travel = rise;
     age = 0;
   }
   function tick(dt) {
@@ -75,6 +76,12 @@ export function cameraView({ camera, target, frame, sun, sunlight, renderer, ang
       // 倍率按对数插值。两个远处物件之间切换时先后退一点，免得镜头贴着墙穿过。
       const back = Math.min(1.7, Math.hypot(from.x - to.x, from.y - to.y, from.z - to.z) * 0.14);
       pose.zoom = from.zoom * (to.zoom / from.zoom) ** u / (1 + back * limit(Math.min(from.zoom, to.zoom) - 1, 0, 1) * 4 * u * (1 - u));
+      // 沿线索跨过街区时先升高看清方向，越过中点才落到另一处。相邻两件物品不用拉回全景。
+      if (travel) {
+        const mid = 4 * u * (1 - u) * travel;
+        pose.tilt += mid * Math.max(0, .68 - pose.tilt);
+        pose.zoom *= Math.min(1, 1.28 / pose.zoom) ** mid;
+      }
       if (p === 1) duration = 0;
     } else if (Math.abs(spin) > 0.001) {
       pose.az += spin * dt;
@@ -104,14 +111,15 @@ export function cameraView({ camera, target, frame, sun, sunlight, renderer, ang
     pose.zoom = z;
     place();
   }
-  function focus(f) {
+  function focus(f, follow = false) {
     const [x, y, z] = f.center, [w, d, h] = f.size;
     const tilt = f.elevation;
     const size = Math.max(Math.hypot(w, d) * 0.88, h + d * Math.sin(rad * tilt));
     // 池边有一整圈石头和芦苇。再走近一点，才能看见水下的鱼。
     const span = f.kind === 'pond' ? 34 : 21;
     const zoom = f.focus ? 4.3 : f.companion ? 8.6 : limit(span / Math.max(size, 0.4), 1.13, 12.6);
-    go({ x, y: z, z: -y, az: f.angle * rad, tilt: tilt * rad, zoom });
+    const rise = follow ? limit((Math.hypot(x - pose.x, y + pose.z) - 2) / 8, 0, 1) : 0;
+    go({ x, y: z, z: -y, az: f.angle * rad, tilt: tilt * rad, zoom }, .62 + .78 * rise, rise);
   }
   place();
   return {
