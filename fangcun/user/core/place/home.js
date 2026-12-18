@@ -16,7 +16,9 @@ export function homeRoom(b, ctx, region, R, rand, { report = true, roof = false 
     const it = all.find(item => item.kind === kind);
     if (!it) return;
     placed.add(kind);
-    b.feature(it, kind, () => fn(it), { inside: region.key, roof, angle: -36 });
+    const side = kind === 'curtains' || kind === 'window_wall';
+    b.feature(it, kind, () => fn(it), { inside: region.key, roof, angle: side ? 8 : -36,
+      elevation: kind === 'laptop' ? 48 : side ? 33 : undefined });
   };
   const { x0, x1, y0, y1, zf, zc } = R;
   b.object(() => {
@@ -63,7 +65,7 @@ export function homeRoom(b, ctx, region, R, rand, { report = true, roof = false 
   const spots = [
     { x: x0 + 4.3, y: y0 + 1.1, size: 'big', taken: items.has('dog') },   // 狗趴的地方；没有狗时给婴儿床这类大件
     { x: x0 + 2.2, y: y0 + 1.15, size: 'big' },
-    { x: x0 + 1.2, y: y0 + 0.75, size: 'small' },
+    { x: x0 + 0.96, y: y0 + 0.86, size: 'small' },
     { x: x1 - 2.5, y: y0 + 0.7, size: 'small' },
     { x: x0 + 3.3, y: y0 + 0.6, size: 'small' },
   ];
@@ -98,7 +100,7 @@ export function homeRoom(b, ctx, region, R, rand, { report = true, roof = false 
     b.object(() => b.at(s.x, s.y, zf, () => draw(b)));
   });
   // 笔记本放在茶几上靠前的一角
-  put('laptop', () => b.object(() => b.at(sx + 0.65, sy - 0.75, zf + 0.47, { rot: 15, scale: 1.4 }, () => L.laptop(b))));
+  put('laptop', () => b.object(() => b.at(sx + 0.7, sy - 0.56, zf + 0.51, { rot: 15, scale: 1.4 }, () => L.laptop(b))));
   const left = all.filter((it) => ROOM_KINDS.has(it.kind) && !placed.has(it.kind));
   if (report) ctx.report(`家：剖面房间嵌在高台里，摆了 ${[...placed].join('、') || '（大事里没有屋里的物件）'}`);
   return { placed, left };

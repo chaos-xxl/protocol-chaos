@@ -70,10 +70,12 @@ export function cottage(b, ctx, region, slot, { roof = 'roof_red', wall = 'cream
     res = homeRoom(b, ctx, region, { x0, x1, y0, y1, zf: T + 0.12, zc }, rand, { report: false, roof: true });
     b.object(() => {
       // 推拉门、外墙上的一扇窗、屋顶、烟囱
-      for (const [a, c] of [[x0 + 0.12, x0 + 1.2], [x1 - 1.2, x1 - 0.12]]) {
-        b.at((a + c) / 2, y0 + 0.05, T + 0.12, () => b.facade(c - a, 0.1, zc - T - 0.24, 'frame_dark',
-          { bays: 1, back: false, trim: 'wood_dark', glass: 'glass_warm' }));
-      }
+      b.cover(region, () => {
+        for (const [a, c] of [[x0 + 0.12, x0 + 1.2], [x1 - 1.2, x1 - 0.12]]) {
+          b.at((a + c) / 2, y0 + 0.05, T + 0.12, () => b.facade(c - a, 0.1, zc - T - 0.24, 'frame_dark',
+            { bays: 1, back: false, trim: 'wood_dark', glass: 'glass_warm' }));
+        }
+      });
       for (const side of [-1, 1]) b.at(side > 0 ? x1 : x0, y0 + 2.3, T + 0.9, side * 90, () => L.window(b, 0, 0, 1.3, 1, side > 0, { frame: wall }));
       b.at(slot.x, y1, T + 0.84, 180, () => {
         for (const s of [-1, 1]) L.window(b, s * w * 0.23, 0, 1.14, 1.02, s < 0, { frame: wall, sill: 'wood_dark' });
@@ -115,7 +117,7 @@ export function placeOutdoor(b, ctx, list, spots, zAt, lines, where, { OUTDOOR, 
     s.used = it.kind;
     const z = s.z ?? zAt(s.x, s.y) - 0.03, start = b.M.length;
     b.object(() => b.at(s.x, s.y, z, { rot: s.rot || 0 }, () => o.build(b, ctx.rand(`out:${it.kind}:${it.part}`), it)));
-    b.tag(start, it, it.kind, { angle: -25 + (s.rot || 0) });
+    b.tag(start, it, it.kind, { angle: (it.kind === 'cat' || it.kind === 'dog' ? 23 : -25) + (s.rot || 0) });
     lines.push(`${where} · ${it.partLabel || it.part}：${it.kind}`);
   }
 }

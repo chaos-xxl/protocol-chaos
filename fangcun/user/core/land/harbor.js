@@ -113,7 +113,7 @@ export function buildHarbor(world, plan, opts) {
   const cafeBld = blds.find(q => q.part === cafePart);
   if (cafePart && cafeBld) {
     const start = b.M.length;
-    b.object(() => { for (let k = 0; k < 2; k++) { const x = cafeBld.x0 + 0.9 + k * 1.8, y = rowY - 1.1; b.at(x, y, zAt(x, y) + 0.02, () => L.umbrellaSet(b, rand)); } });
+    b.cover(cafePart, () => b.object(() => { for (let k = 0; k < 2; k++) { const x = cafeBld.x0 + 0.9 + k * 1.8, y = rowY - 1.1; b.at(x, y, zAt(x, y) + 0.02, () => L.umbrellaSet(b, rand)); } }));
     b.tag(start, cafePart, 'shop', { angle: -23 });
     lines.push(`港口小镇 · ${label(cafePart)}：咖啡馆门口的步道上摆出桌椅和遮阳伞`);
   }

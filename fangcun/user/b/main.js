@@ -17,8 +17,12 @@ import { LIVE, bindGrowth, growthPlan } from './grow.js';
 import { ClayPass } from './light.js';
 import { cover, paintGround } from './ground.js';
 import { makeSound } from './sound.js';
+import { batches } from './features.js';
+import { cameraView, gestures } from './view.js';
+import { explore } from './explore.js';
 
 const params = new URLSearchParams(location.search);
+const interactive = params.get('ui') !== '0';
 const grow = params.get('grow') === '1';
 // 触屏、窄窗或高于两倍像素的屏幕自动减负。?lite=1 强制开启，?lite=0 可原地比较。
 const mobile = navigator.maxTouchPoints > 0 || window.devicePixelRatio > 2 || matchMedia('(pointer: coarse), (max-width: 720px)').matches;
@@ -82,16 +86,12 @@ const foamAcross = [5, 2, 1, 5, 1, 0];
 
 /** 积木 → 每种材质一个网格。 */
 function toMeshes(scene) {
-  const { pos, nrm, mat, materials, count } = scene;
+  const { pos, nrm, materials } = scene;
   const plan = grow && growthPlan(scene);
   const byId = new Map(Object.entries(MATERIALS));
   for (const m of materials) byId.set(m.id, m);
-  const groups = materials.map(() => []);
-  for (let t = 0; t < count; t++) groups[mat[t]].push(t);
   const meshes = [], smp = newSample();
-  materials.forEach((def, mi) => {
-    const tris = groups[mi];
-    if (!tris.length) return;
+  batches(scene, interactive).forEach(({ def, tris, cover: shelter, boat }) => {
     const P = new Float32Array(tris.length * 9), N = new Float32Array(tris.length * 9), UV = new Float32Array(tris.length * 6), C = new Float32Array(tris.length * 9);
     const tex = def.pat?.t === 'mask' ? null : patternTexture(def, byId);
     const isMask = def.pat?.t === 'mask', isMountain = def.pat?.t === 'mountain' || def.pat?.t === 'terrain';
@@ -164,6 +164,9 @@ function toMeshes(scene) {
     // 整块海一起对半切长边，顶面和剖面的公共边得到完全相同的采样点。
     const mesh = new THREE.Mesh(def.id === 'sea' ? new TessellateModifier(1.4, 16).modify(g) : g, m);
     mesh.userData.def = def;
+    if (interactive && !def.bg && !isFoam && def.id !== 'sea') mesh.userData.faces = Uint32Array.from(tris);
+    if (shelter) mesh.userData.cover = shelter;
+    if (boat) mesh.userData.boat = boat;
     if (plan) bindGrowth(mesh, tris, plan);
     if (hasCaustics) mesh.userData.caustics = true;
     mesh.castShadow = !def.bg && !def.water && !isFoam; mesh.receiveShadow = true;
@@ -180,7 +183,7 @@ const t0 = performance.now();
 const who = params.get('world');
 const base = who && /^[a-z0-9_-]+$/.test(who) ? `/examples/${who}/` : '/data/';
 const file = !who && params.get('auto') === '1' ? 'world.auto.json' : 'world.json';
-const { scene: world, occluders, lines } = await loadWorld(base, { layout: params.get('layout') || 'place', file });
+const { scene: world, occluders, lines, stories, pair } = await loadWorld(base, { layout: params.get('layout') || 'place', file });
 const tBuild = performance.now();
 const F = frame(world, occluders, W, H, S);
 const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
@@ -217,19 +220,13 @@ const camera = new THREE.OrthographicCamera(-W / (2 * S), W / (2 * S), H / (2 * 
 camera.up.set(0, 1, 0);
 // 转动（D-233）：拖动绕着底座转，松手有一点惯性，双击回到正面，左右方向键也能转；?az=<度> 从某个角度开始。
 // 太阳跟着镜头一起转：从哪个方向看，光都是调好的那样（从左前方低低地照过来）。
-const UP = new THREE.Vector3(0, 1, 0);
-const dir0 = new THREE.Vector3(...toThree(F.ce * Math.SQRT1_2, -F.ce * Math.SQRT1_2, F.se)), sun0 = new THREE.Vector3(...toThree(...VIEW.sun));
-let az = ((Number(params.get('az')) || 0) * Math.PI) / 180, vel = 0, dragging = false, goal = null;
-let placedAz;
-const place = () => {
-  if (az === placedAz) return;
-  placedAz = az;
-  camera.position.copy(dir0).applyAxisAngle(UP, az).multiplyScalar(150).add(target);
-  camera.lookAt(target);
-  sun.position.copy(sun0).applyAxisAngle(UP, az).multiplyScalar(60).add(target);
-  if (lite) renderer.shadowMap.needsUpdate = true;
-};
-place();
+const still = params.get('still') === '1';
+let ui, finish;
+const orbit = cameraView({
+  camera, target, frame: F, renderer, sun, sunlight: new THREE.Vector3(...toThree(...VIEW.sun)),
+  angle: Number(params.get('az')) || 0, still,
+  onChange(look, tilt) { finish?.pose?.(look, tilt, camera); ui?.project(); },
+});
 // 默认不像素化：按屏幕分辨率画（视网膜屏最多两倍），4 倍多重采样抗锯齿。?px=1 改回像素画
 const HD = params.get('px') !== '1';
 if (HD) { renderer.setPixelRatio(Math.min(lite ? 1 : 2, window.devicePixelRatio || 1)); renderer.setSize(W * PX, H * PX); }
@@ -250,99 +247,79 @@ composer.setPixelRatio(dpr);
 composer.setSize(W * PX, H * PX);
 const renderPass = HD ? new RenderPass(scene, camera) : new RenderPixelatedPass(PX, scene, camera, { normalEdgeStrength: 0.3, depthEdgeStrength: 0.4 });
 composer.addPass(renderPass);
-composer.addPass(HD ? new ClayPass(camera, target, F, lite) : new OutputPass());
+finish = HD ? new ClayPass(camera, target, F, lite) : new OutputPass();
+composer.addPass(finish);
 // 动态：?still=1 不动（截图、分享卡用），?t= 从某个时刻开始
 const sound = makeSound(world.actors || [], { seed: hashString((world.actors || []).map((a) => a.kind).join(',')) });
 const life = addLife(scene, meshes, world, { hd: HD, lights: lamps, grow, lite, normalMaterial: renderPass._normalMaterial });
 paintGround(meshes);
-let currentTime = 0;
+// 一次只让开目标所在的屋顶或栏杆。烟也跟着对应的烟囱收起。
+const covers = scene.children.filter(m => m.userData.cover);
+let currentTime = 0, hidden = null;
+function reveal(room) {
+  hidden = room;
+  for (const mesh of covers) mesh.visible = mesh.userData.cover !== room && (!mesh.isPoints || !grow || currentTime > LIVE);
+  renderer.shadowMap.needsUpdate = true;
+}
 function update(t, dt) {
   if (grow) {
     if (lite && (t < LIVE || currentTime < LIVE)) renderer.shadowMap.needsUpdate = true;
-    currentTime = t;
     sound.setReady(t >= LIVE);
   }
+  currentTime = t;
   life(t, dt);
+  if (grow && hidden) for (let i = 0; i < covers.length; i++) if (covers[i].userData.cover === hidden) covers[i].visible = false;
+  if (grow && ui) ui.ready(t >= LIVE);
 }
 const tStart = Number(params.get('t') || 0);
 update(tStart, 0);
 composer.render();
 renderer.getContext().finish();
-const still = params.get('still') === '1';
-const spin = (dt) => {
-  if (dragging) return;
-  if (goal !== null) { az += (goal - az) * Math.min(1, dt * 6); vel = 0; if (Math.abs(goal - az) < 1e-3) { az = goal; goal = null; } }
-  else if (Math.abs(vel) > 1e-3) { az += vel * dt; vel *= Math.exp(-dt * 4); } else { vel = 0; return; }
-  place();
-};
 if (!still) {
   const t0 = performance.now();
   let last = t0;
   const loop = (now) => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     update(tStart + (now - t0) / 1000, dt);
-    spin(dt);
+    orbit.tick(dt);
     composer.render();
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
 }
-{
-  const el = renderer.domElement;
-  el.style.cursor = 'grab'; el.style.touchAction = 'none';
-  let lastX = 0, lastT = 0;
-  const redraw = () => { if (still) { place(); composer.render(); } };
-  el.addEventListener('pointerdown', (e) => { dragging = true; goal = null; vel = 0; lastX = e.clientX; lastT = performance.now(); el.setPointerCapture(e.pointerId); el.style.cursor = 'grabbing'; });
-  el.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
-    const now = performance.now(), d = -(e.clientX - lastX) * 0.006;
-    az += d; vel = d / Math.max(0.008, (now - lastT) / 1000); lastX = e.clientX; lastT = now;
-    if (!still) place(); redraw();
-  });
-  const release = () => { if (!dragging) return; dragging = false; el.style.cursor = 'grab'; vel = performance.now() - lastT > 80 ? 0 : Math.max(-3, Math.min(3, vel)); };
-  el.addEventListener('pointerup', release); el.addEventListener('pointercancel', release);
-  el.addEventListener('dblclick', () => { goal = Math.round(az / (2 * Math.PI)) * 2 * Math.PI + 0; vel = 0; if (still) { az = goal; goal = null; redraw(); } });
-  addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') vel += 1.2; if (e.key === 'ArrowRight') vel -= 1.2; if (still && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { az += e.key === 'ArrowLeft' ? 0.2 : -0.2; vel = 0; redraw(); } });
-}
-// 分享卡（53 号）：按 scale 倍重画开头那一刻，没有文字，返回 PNG 的 data URL；画完恢复原样，动态接着走
+// 分享卡只拍正面的完整世界。无论顺利存图与否，原来的取景、屋顶、动画、像素比都要恢复。
 const card = (scale = 2) => {
-  const prev = renderer.getPixelRatio(), keep = az;
-  az = 0; place();   // 分享卡总是正面那一眼
-  renderer.setPixelRatio(scale); composer.setPixelRatio(scale); composer.setSize(W * PX, H * PX);
-  // 生长中也存完整世界。拍完回到原帧，不改变声音开关。
-  if (lite && grow) renderer.shadowMap.needsUpdate = true;
-  life(grow ? LIVE + 0.5 : tStart, 0);
-  composer.render();
-  const url = renderer.domElement.toDataURL('image/png');
-  renderer.setPixelRatio(prev); composer.setPixelRatio(prev); composer.setSize(W * PX, H * PX);
-  if (grow) update(currentTime, 0);
-  az = keep; place(); composer.render();
-  return url;
+  const prev = renderer.getPixelRatio(), keep = { ...orbit.pose }, room = hidden;
+  const resize = k => {
+    renderer.setPixelRatio(k); composer.setPixelRatio(k); composer.setSize(W * PX, H * PX);
+  };
+  try {
+    resize(scale); reveal(null); orbit.go(orbit.front, 0);
+    life(grow ? LIVE + 0.5 : tStart, 0);
+    composer.render();
+    return renderer.domElement.toDataURL('image/png');
+  } finally {
+    resize(prev); reveal(room); orbit.go(keep, 0);
+    update(currentTime, 0); composer.render();
+  }
 };
 // 场景指纹：和 hash.mjs 算法一样（顶点坐标的 FNV-1a），用来核对离线那一份和服务上的是同一堆三角形
 const hash = () => { let h = 2166136261 >>> 0; const u8 = new Uint8Array(Float32Array.from(world.pos).buffer); for (let i = 0; i < u8.length; i++) { h ^= u8[i]; h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); };
-// 环境声和右下角的两个按钮：开声音（浏览器要点一下才能出声）、存图（分享卡）；?ui=0 不要按钮（截图用）
-if (params.get('ui') !== '0') {
-  const bar = document.createElement('div');
-  bar.style.cssText = 'position:fixed;right:16px;bottom:16px;display:flex;gap:8px;z-index:2';
-  const button = (label, title, fn) => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.textContent = label; b.title = title; b.onclick = fn;
-    b.style.cssText = 'font:13px/1 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding:8px 14px;border:1px solid #d3cbbd;border-radius:16px;background:rgba(255,253,248,.85);color:#5f5b53;cursor:pointer';
-    bar.appendChild(b); return b;
-  };
-  const sb = button('开声音', '风声、水声、浪声和鸟叫，跟着世界里的动态走', () => { sb.textContent = sound.toggle() ? '关声音' : '开声音'; });
-  button('存图', '存两张图：两倍和三倍大小，正面那一眼，图上没有文字', async () => {
-    for (const k of [2, 3]) {
-      const blob = await (await fetch(card(k))).blob(), a = document.createElement('a');
-      a.href = URL.createObjectURL(blob); a.download = `fangcun@${k}x.png`;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    }
+if (interactive) {
+  ui = explore({
+    canvas: renderer.domElement, camera, world, meshes, orbit, reveal, sound, card, who, pair, stories,
+    redraw() { if (still) composer.render(); },
   });
-  document.body.appendChild(bar);
+  ui.ready(!grow || currentTime >= LIVE);
+} else {
+  // 宣传页的无界面嵌入版仍然可以拖动。
+  const noop = () => {};
+  const changed = () => { if (still) composer.render(); };
+  gestures(renderer.domElement, orbit, {
+    pick: noop, hover: noop, leave: noop, close: noop, changed, home() { orbit.go(orbit.front); changed(); },
+  });
 }
-const view = (deg) => { az = (deg * Math.PI) / 180; vel = 0; goal = null; place(); composer.render(); };
+const view = deg => { orbit.step(deg); composer.render(); };
 // 录循环视频用（配 ?still=1）：按顺序一帧帧走，t 秒、转到 deg 度
-const step = (t, deg, dt = 1 / 30) => { update(grow ? t : tStart + t, dt); az = (deg * Math.PI) / 180; vel = 0; goal = null; place(); composer.render(); };
-window.__fcB = { ready: true, ms: { build: tBuild - t0, render: performance.now() - tBuild, total: performance.now() - t0 }, triangles: world.count, lines, gl: renderer.getContext().getParameter(renderer.getContext().VERSION), card, hash, view, step, sound, az: () => (az * 180) / Math.PI };
+const step = (t, deg, dt = 1 / 30) => { update(grow ? t : tStart + t, dt); view(deg); };
+window.__fcB = { ready: true, ms: { build: tBuild - t0, render: performance.now() - tBuild, total: performance.now() - t0 }, triangles: world.count, lines, gl: renderer.getContext().getParameter(renderer.getContext().VERSION), card, hash, view, step, sound, az: () => (orbit.pose.az * 180) / Math.PI };

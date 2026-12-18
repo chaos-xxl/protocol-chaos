@@ -213,6 +213,32 @@ function drift(pos, box, snow) {
 export function addLife(scene, meshes, world, { hd = false, lights = [], grow = false, lite = false, normalMaterial } = {}) {
   const time = { value: 0 };
   const updates = [];
+  // 整条船跟随船底处的长涌，吃水、前后俯仰和左右轻晃都取自海面相同的三道波。
+  // 网格仍在世界坐标里。绕水线转动后反向平移，让浮心留在原地，也让点选跟着走。
+  const boats = new Map();
+  for (const mesh of meshes) if (mesh.userData.boat) {
+    const pivot = mesh.userData.boat;
+    if (!boats.has(pivot)) boats.set(pivot, []);
+    boats.get(pivot).push(mesh);
+  }
+  for (const [pivot, hull] of boats) {
+    const { x, y, z } = pivot, origin = new THREE.Vector3(x, y, z), offset = new THREE.Vector3();
+    const tilt = new THREE.Euler(), rotation = new THREE.Quaternion();
+    updates.push(t => {
+      const p = (t % 18) * Math.PI / 9;
+      const a = x * 0.32 + z * 0.61 + p * 2, d = -x * 0.78 + z * 0.46 + p * 3, c = x * 0.42 - z * 0.18 - p;
+      const dy = 0.034 * Math.sin(a) + 0.019 * Math.sin(d) + 0.012 * Math.sin(c);
+      const u = 0.034 * Math.cos(a), v = 0.019 * Math.cos(d), w = 0.012 * Math.cos(c);
+      tilt.set(-(0.61 * u + 0.46 * v - 0.18 * w), 0, 0.32 * u - 0.78 * v + 0.42 * w);
+      rotation.setFromEuler(tilt);
+      offset.copy(origin).applyQuaternion(rotation).negate().add(origin);
+      offset.y += dy;
+      for (let i = 0; i < hull.length; i++) {
+        hull[i].position.copy(offset);
+        hull[i].quaternion.copy(rotation);
+      }
+    });
+  }
   const sz = (px) => (hd ? px * 2 : px);
   // 只减少飘散的粒子，保留相同种子的前半组。鸟、鱼和缆车仍按原数画。
   const particles = n => lite ? Math.ceil(n / 2) : n;
@@ -474,6 +500,7 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
         });
       }
       const p = points(n, () => [cx, cy, cz], smoke ? ['#D8D4CE', '#C9C4BD'] : ['#FFFFFF', '#E4F4FA'], { size: sz(smoke ? 3 : 2), opacity: smoke ? 0.55 : 0.9, hd });
+      if (a.cover) p.userData.cover = a.cover;
       scene.add(p);
       const pos = p.geometry.attributes.position;
       updates.push((t) => {

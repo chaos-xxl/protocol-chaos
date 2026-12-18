@@ -191,9 +191,11 @@ export function shop(b, ctx, part, x0, y0, w, d, opts = {}) {
     b.box(x0 + pier, y0 + 1.6, z0, x1 - pier, y1, z0 + gh, 'pink');
     b.box(x0 + pier, y0, z0, x1 - pier, y0 + 1.6, z0 + 0.04, 'paving_plaza');
     b.box(x0 + pier, y0 + 1.56, z0, x1 - pier, y0 + 1.6, z0 + gh - 0.1, 'cream');
-    b.box(x0 - 0.03, y0 - 0.03, z0 + gh - 0.55, x1 + 0.03, y0 + 0.27, z0 + gh, 'shop_green');
-    for (let k = 0; k < 3; k++) { const x = x0 + pier + (k * (w - 2 * pier)) / 2; b.box(x - 0.03, y0, z0, x + 0.03, y0 + 0.08, z0 + gh - 0.55, 'shop_green'); }
-    b.box(x0 + pier, y0, z0, x1 - pier, y0 + 0.08, z0 + 0.14, 'shop_green');
+    b.cover(part, () => {
+      b.box(x0 - 0.03, y0 - 0.03, z0 + gh - 0.55, x1 + 0.03, y0 + 0.27, z0 + gh, 'shop_green');
+      for (let k = 0; k < 3; k++) { const x = x0 + pier + (k * (w - 2 * pier)) / 2; b.box(x - 0.03, y0, z0, x + 0.03, y0 + 0.08, z0 + gh - 0.55, 'shop_green'); }
+      b.box(x0 + pier, y0, z0, x1 - pier, y0 + 0.08, z0 + 0.14, 'shop_green');
+    });
   });
   const goods = ['product_a', 'product_b', 'product_c', 'product_d', 'product_e'];
   for (const side of [-1, 1]) b.object(() => {
@@ -206,12 +208,14 @@ export function shop(b, ctx, part, x0, y0, w, d, opts = {}) {
   });
   b.object(() => { b.box(cx - 0.7, y0 + 0.98, z0, cx + 0.7, y0 + 1.52, z0 + 0.95, 'shop_green'); b.box(cx - 0.75, y0 + 0.94, z0 + 0.95, cx + 0.75, y0 + 1.56, z0 + 1.0, 'wood_light'); });
   // 开咖啡店的那一处：柜台上一台咖啡机
-  if (hasItem(part, 'espresso_machine')) b.feature(part.items.find(it => it.kind === 'espresso_machine'), 'espresso_machine', () => b.object(() => b.at(cx - 0.25, y0 + 1.25, z0 + 1.0, { scale: 1.5 }, () => L.espresso(b))), { inside: true, angle: -43 });
-  b.object(() => {   // 门头：深绿招牌上一个金色箭头，下面红白条纹雨棚
-    b.box(cx - 0.65, y0 - 0.1, z0 + gh - 0.5, cx + 0.65, y0 - 0.03, z0 + gh - 0.06, 'shop_green');
-    b.extrude([[-0.4, -0.05], [0.15, -0.05], [0.15, -0.14], [0.42, 0.04], [0.15, 0.22], [0.15, 0.13], [-0.4, 0.13]].map(([u, v]) => [cx + u, z0 + gh - 0.32 + v]), 'y', y0 - 0.13, y0 - 0.1, 'gold');
+  if (hasItem(part, 'espresso_machine')) b.feature(part.items.find(it => it.kind === 'espresso_machine'), 'espresso_machine', () => b.object(() => b.at(cx - 0.22, y0 + 1.22, z0 + 1.0, { scale: 1.27 }, () => L.espresso(b))), { inside: part.key || true, angle: -35, elevation: 16 });
+  b.cover(part, () => {
+    b.object(() => {   // 门头：深绿招牌上一个金色箭头，下面红白条纹雨棚
+      b.box(cx - 0.65, y0 - 0.1, z0 + gh - 0.5, cx + 0.65, y0 - 0.03, z0 + gh - 0.06, 'shop_green');
+      b.extrude([[-0.4, -0.05], [0.15, -0.05], [0.15, -0.14], [0.42, 0.04], [0.15, 0.22], [0.15, 0.13], [-0.4, 0.13]].map(([u, v]) => [cx + u, z0 + gh - 0.32 + v]), 'y', y0 - 0.13, y0 - 0.1, 'gold');
+    });
+    b.object(() => b.at(0, y0 - 0.02, 0, () => L.awning(b, x0 + 0.05, x1 - 0.05, z0 + gh - 0.58, 0.95, 0.42, 'red_stripes')));
   });
-  b.object(() => b.at(0, y0 - 0.02, 0, () => L.awning(b, x0 + 0.05, x1 - 0.05, z0 + gh - 0.58, 0.95, 0.42, 'red_stripes')));
   b.object(() => {
     b.box(x0, y0, z0 + gh, x1, y1, z0 + hgt, 'pink');
     b.box(x0 - 0.05, y0 - 0.05, z0 + gh - 0.02, x1 + 0.05, y1 + 0.05, z0 + gh + 0.1, 'cream');

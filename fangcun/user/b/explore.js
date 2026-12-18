@@ -1,0 +1,340 @@
+// 看景时只留操作按钮。碰到真实的三角面才显示提示，选中后在画面外读来源。
+import * as THREE from 'three';
+import { openStories } from '../core/stories.js';
+import { describe, featuresOf } from './features.js';
+import { gestures } from './view.js';
+import { sight } from './sight.js';
+import { icon } from './icons.js';
+import { style } from './exploreStyle.js';
+
+function el(tag, css, text) {
+  const node = document.createElement(tag);
+  if (css) node.className = css;
+  if (text) node.textContent = text;
+  return node;
+}
+function button(label, pic, click, words = false, css = '') {
+  const b = el('button', css);
+  b.type = 'button'; b.title = label; b.setAttribute('aria-label', label);
+  if (pic) b.append(icon(pic));
+  if (words) b.append(el('span', '', label));
+  b.onclick = click;
+  return b;
+}
+const samples = {
+  cafe: '海边咖啡馆', diver: '潜水小岛', ranger: '森林邮站', illustrator: '河畔画室',
+  gardener: '花园小院', newmom: '有宝宝的家', skier: '雪山缆车', runner: '跑道旁',
+};
+const order = ['cat', 'dog', 'bike', 'surfboard', 'boat', 'dive_gear', 'crib', 'ski_lift', 'medals', 'rose', 'greenhouse',
+  'drawing_desk', 'shop', 'camera', 'track', 'vegetable_bed', 'espresso_machine', 'tent', 'cottage', 'landmark'];
+const priority = f => order.includes(f.kind) ? order.indexOf(f.kind) : f.scenery ? order.length + 1 : order.length;
+
+export function explore({ canvas, camera, world, meshes, orbit, reveal, sound, card, who, pair, stories, redraw, art }) {
+  const fictional = !!stories && !pair;
+  const { entries, face } = featuresOf(world);
+  const viewpoint = sight(world);
+  const ordered = [...entries].sort((a, b) => priority(a) - priority(b));
+  const initialName = Object.hasOwn(samples, who) && fictional ? samples[who] : '';
+  let active = null, open = false, previous = null, enabled = true, scroll = 0, caller;
+  let toastTimer, hoverTimer, generation = 0;
+  document.head.append(el('style', '', style));
+  document.body.classList.add('fc');
+  const stage = el('main'), top = el('div', 'fc-ui fc-top'), brand = el('div', 'fc-brand');
+  stage.id = 'fc-stage'; stage.setAttribute('aria-label', '方寸 · 旋转和缩放小世界');
+  stage.append(canvas);
+  canvas.setAttribute('aria-label', '拖动旋转，滚轮或双指缩放。也可用走近看看选择物件。');
+  brand.append(icon('logo'), el('strong', '', '方寸'));
+  if (initialName) {
+    const wrap = el('div', 'fc-samples'), label = el('label', 'fc-select', initialName), select = el('select');
+    select.setAttribute('aria-label', '切换虚构样例');
+    for (const [key, title] of Object.entries(samples)) select.add(new Option(title, key, false, key === who));
+    select.onchange = () => {
+      const url = new URL(location.href);
+      url.search = '?world=' + select.value;
+      if (art?.paper()) url.searchParams.set('style', 'paper');
+      location.href = url.href;
+    };
+    label.append(icon('down'), select);
+    wrap.append(el('small', '', '虚构样例'), label); brand.append(wrap);
+  }
+  const tools = el('div', 'fc-tools'), switches = el('div', 'fc-buttons fc-float');
+  if (art) {
+    const modes = el('div', 'fc-modes fc-float');
+    const clay = button('黏土', '', () => choose(false), true);
+    const paper = button('手绘', '', () => choose(true), true);
+    function choose(on) {
+      if (on !== art.paper()) art.change(on);
+      clay.setAttribute('aria-pressed', !on); paper.setAttribute('aria-pressed', on);
+      document.body.classList.toggle('fc-paper', on);
+    }
+    choose(art.paper());
+    modes.append(clay, paper); tools.append(modes);
+  }
+  const audio = button('开声音', 'muted', () => {
+    const on = sound.toggle(), name = on ? '关声音' : '开声音';
+    audio.replaceChildren(icon(on ? 'sound' : 'muted'), el('span', '', name));
+    audio.title = name; audio.setAttribute('aria-label', name);
+    audio.setAttribute('aria-pressed', on);
+  }, true);
+  const save = button('存图', 'save', async () => {
+    save.disabled = true;
+    try {
+      for (const k of [2, 3]) {
+        const blob = await (await fetch(card(k))).blob(), a = el('a');
+        a.href = URL.createObjectURL(blob); a.download = `fangcun@${k}x.png`;
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      }
+    } catch { notify('存图没有完成。请检查浏览器的下载设置。'); }
+    finally { save.disabled = false; }
+  }, true);
+  save.title = '保存完整正面图，两倍和三倍大小，不含文字';
+  switches.append(audio, save); tools.append(switches); top.append(brand, tools);
+
+  const bottom = el('div', 'fc-ui fc-bottom'), bar = el('div'), zoom = el('div', 'fc-buttons fc-float');
+  const touch = navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;
+  const hint = el('div', 'fc-hint', touch ? '拖动旋转 · 双指缩放 · 轻点物件' : '拖动旋转 · 滚轮缩放 · 点一点房子和小物件');
+  const start = button('走近看看', 'compass', () => index(true), true, 'fc-primary');
+  start.setAttribute('aria-controls', 'fc-panel');
+  const minus = button('缩小', 'minus', () => { orbit.zoom(1 / 1.3); redraw(); });
+  const plus = button('放大', 'plus', () => { orbit.zoom(1.3); redraw(); });
+  const reset = button('回到全景', 'reset', home);
+  zoom.append(minus, plus, reset); bar.append(start, zoom); bottom.append(hint, bar);
+  const panel = el('aside', 'fc-ui'), head = el('div', 'fc-head'), content = el('div', 'fc-scroll'), nav = el('div', 'fc-nav');
+  panel.id = 'fc-panel'; panel.hidden = true; panel.setAttribute('aria-labelledby', 'fc-title');
+  content.tabIndex = 0; panel.append(head, content, nav);
+  const tip = el('div', 'fc-tip'), toast = el('div', 'fc-toast');
+  tip.hidden = toast.hidden = true; toast.setAttribute('role', 'status'); tip.setAttribute('role', 'tooltip');
+  stage.append(bottom);
+  document.body.append(stage, top, panel, tip, toast);
+  function notify(message) {
+    clearTimeout(toastTimer); toast.textContent = message; toast.hidden = false;
+    toastTimer = setTimeout(() => { toast.hidden = true; toast.textContent = ''; }, 4300);
+  }
+  function leave() {
+    clearTimeout(hoverTimer); tip.hidden = true; tip.replaceChildren(); canvas.style.cursor = 'grab';
+  }
+  function tooltip(f, x, y) {
+    const { title, records } = describe(f, stories), first = records[0];
+    tip.replaceChildren(el('b', '', title));
+    if (first) tip.append(el('span', '', first.summary || first.title));
+    tip.hidden = false;
+    tip.style.left = Math.max(10, Math.min(x + 16, innerWidth - tip.offsetWidth - 12)) + 'px';
+    tip.style.top = Math.max(10, Math.min(y - tip.offsetHeight - 12, innerHeight - tip.offsetHeight - 12)) + 'px';
+  }
+  // 只有鼠标停留或点下时才发射线。看不见的部件不会拦住后面的东西，普通墙和树会。
+  const ray = new THREE.Raycaster(), pointer = new THREE.Vector2(), hits = [];
+  const pickable = meshes.filter(m => m.userData.faces);
+  function hit(x, y) {
+    if (!enabled) return;
+    const rect = canvas.getBoundingClientRect();
+    pointer.set((x - rect.left) / rect.width * 2 - 1, 1 - (y - rect.top) / rect.height * 2);
+    ray.setFromCamera(pointer, camera);
+    hits.length = 0;
+    ray.intersectObjects(pickable, false, hits);
+    for (const h of hits) {
+      if (!h.object.visible) continue;
+      const f = entries[face[h.object.userData.faces[h.faceIndex]]];
+      if (f || !h.object.userData.def.water) return f;
+    }
+  }
+  function hover(e) {
+    leave();
+    if (!enabled) return;
+    const { clientX: x, clientY: y } = e;
+    hoverTimer = setTimeout(() => {
+      const f = hit(x, y);
+      if (f && f !== active) { canvas.style.cursor = 'pointer'; tooltip(f, x, y); }
+    }, 170);
+  }
+
+  // 小圆点只在翻目录时出现。按投影避让，挤在一起的物件仍可从目录选。
+  const v = new THREE.Vector3(), pins = [];
+  for (const f of ordered) {
+    const pin = button(f.word, '', () => select(f), false, 'fc-pin' + (f.scenery ? ' landscape' : ''));
+    pin.tabIndex = -1; pin.hidden = true; pin.dataset.kind = f.kind;
+    pin.onpointerenter = e => { if (e.pointerType === 'mouse') tooltip(f, e.clientX, e.clientY); };
+    pin.onpointerleave = leave;
+    stage.append(pin);
+    pins.push({ f, pin, x: 0, y: 0 });
+  }
+  const shown = [];
+  let cx, cy, width, height;
+  function measure() {
+    const rect = canvas.getBoundingClientRect(), parent = stage.getBoundingClientRect();
+    cx = rect.left - parent.left; cy = rect.top - parent.top; width = rect.width; height = rect.height;
+    project();
+  }
+  function project() {
+    if (!open || active || !width || !enabled) return;
+    let n = 0;
+    const compact = innerWidth <= 820 || innerWidth <= innerHeight;
+    for (let i = 0; i < pins.length; i++) {
+      const p = pins[i], f = p.f;
+      v.set(f.center[0], f.center[2], -f.center[1]).project(camera);
+      const x = cx + width * (v.x + 1) * 0.5, y = cy + height * (1 - v.y) * 0.5;
+      let ok = n < (compact ? 5 : 7) && Math.abs(v.x) < 0.93 && Math.abs(v.y) < 0.94 &&
+        y > (compact ? 16 : 72) && y < cy * 2 + height - (compact ? 48 : 78);
+      for (let j = 0; ok && j < n; j++) {
+        const dx = shown[j].x - x, dy = shown[j].y - y;
+        if (dx * dx + dy * dy < (compact ? 44 * 44 : 57 * 57)) ok = false;
+      }
+      if (p.pin.hidden === ok) p.pin.hidden = !ok;
+      if (!ok) continue;
+      shown[n++] = p;
+      if (x !== p.x || y !== p.y) {
+        p.x = x; p.y = y;
+        p.pin.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+      }
+    }
+  }
+  function layout(show, f = null) {
+    leave();
+    open = show; active = f;
+    document.body.classList.toggle('open', open);
+    document.body.classList.toggle('closeup', !!f);
+    panel.hidden = !open;
+    panel.classList.toggle('focused', !!f);
+    start.hidden = hint.hidden = open || !entries.length;
+    start.setAttribute('aria-expanded', open);
+    content.replaceChildren(); head.replaceChildren(); nav.replaceChildren();
+    nav.hidden = !f;
+    for (const p of pins) p.pin.hidden = true;
+    measure();
+  }
+  function title(word, kicker) {
+    if (kicker) content.append(el('div', 'fc-kicker', kicker));
+    const h = el('h2', '', word);
+    h.id = 'fc-title'; h.tabIndex = -1; content.append(h);
+    h.focus({ preventScroll: true });
+  }
+  const exit = button('收起，回到全景', 'close', close);
+  function openPanel(f) {
+    if (!open) { caller = document.activeElement; scroll = 0; }
+    if (!active && open) scroll = content.scrollTop;
+    if (!previous) previous = { ...orbit.pose };
+    layout(true, f);
+    reveal(typeof f?.inside === 'string' ? f.inside : null);
+  }
+  function close() {
+    if (!open) return;
+    generation++;
+    layout(false);
+    reveal(null);
+    if (previous) orbit.go(previous);
+    previous = null;
+    redraw();
+    (caller?.isConnected && caller !== document.body ? caller : start).focus({ preventScroll: true });
+  }
+  function home() {
+    close(); leave(); orbit.go(orbit.front); redraw();
+  }
+  function index(initial = false) {
+    if (!enabled || !entries.length) return;
+    const back = !!active;
+    openPanel(null);
+    if (back) orbit.go(previous);
+    head.append(el('span', 'fc-kicker', fictional ? '虚构样例' : stories ? '本机记录' : '探索方寸'), exit);
+    title(stories ? '藏在这里的事' : '想去哪里看看？');
+    content.append(el('p', '', stories ? '选一处，看看它和哪件事有关。' : '点画面上的圆点，或从下面挑一处。'));
+    if (pair) recordsControl();
+    const list = el('ul', 'fc-index');
+    for (const p of pins) {
+      const { f, pin } = p, { title: name, records } = describe(f, stories);
+      pin.title = name; pin.setAttribute('aria-label', name);
+      const item = el('li'), row = button(name, '', () => select(f));
+      row.dataset.kind = f.kind; row.dataset.id = f.id;
+      const tag = el('i', f.inside || f.scenery ? 'cool' : '');
+      tag.append(icon(f.kind));
+      const copy = el('span'); copy.append(el('b', '', name));
+      const first = records[0];
+      const line = first?.title !== name ? first?.title : first?.summary;
+      if (line) copy.append(el('small', '', line));
+      else if (f.scenery) copy.append(el('small', '', '看风景'));
+      row.removeAttribute('aria-label');
+      row.append(tag, copy, icon('next')); item.append(row); list.append(item);
+    }
+    content.append(list);
+    content.scrollTop = initial ? 0 : scroll;
+    redraw();
+  }
+  function select(f) {
+    if (!enabled || active === f) return;
+    openPanel(f);
+    orbit.focus(viewpoint(f));
+    const { title: name, records } = describe(f, stories);
+    head.append(button('全部地点', 'back', () => index(), true), exit);
+    const source = f.scenery ? '看风景' : records.length ? (fictional ? '虚构样例' : '本机记录') : '走近看看';
+    title(name, name === f.word ? source : source + '  ·  ' + f.word);
+    for (const r of records) {
+      const record = el('section', 'fc-record');
+      if (r.title !== name || !r.summary) record.append(el('h3', '', r.title));
+      if (r.summary) record.append(el('p', '', r.summary));
+      content.append(record);
+    }
+    if (!records.length && !f.scenery) {
+      if (pair && !stories) recordsControl();
+      else if (stories) content.append(el('p', '', '这处没有配套的记录。'));
+    }
+    const companion = f.companion && entries.find(t => t.keys.includes(f.companion));
+    if (companion) content.append(button('转过去看' + describe(companion, stories).title, 'compass', () => select(companion), true, 'fc-link'));
+    const i = ordered.indexOf(f), n = ordered.length;
+    const older = button('上一处', 'back', () => select(ordered[(i + n - 1) % n]), true);
+    const newer = button('下一处', '', () => select(ordered[(i + 1) % n]), true);
+    newer.append(icon('next'));
+    nav.append(older, el('span', 'fc-pager', `${i + 1} / ${n}`), newer);
+    nav.hidden = n < 2;
+    content.scrollTop = 0;
+    redraw();
+  }
+  // 私人的文字只在当前页内存中存在。重新选择、收起或离开时不会存到网址和浏览器存储里。
+  const file = el('input');
+  file.type = 'file'; file.accept = '.json,application/json'; file.hidden = true;
+  if (pair) document.body.append(file);
+  file.onchange = async () => {
+    const selected = file.files?.[0], request = ++generation;
+    file.value = '';
+    if (!selected) return;
+    try {
+      const loaded = openStories(JSON.parse(await selected.text()), pair);
+      if (request !== generation) return;
+      stories = loaded;
+      if (active) { const f = active; active = null; select(f); } else index(true);
+      notify('记录已载入，仅在此页查看。');
+    } catch (err) {
+      if (request === generation) notify(err instanceof SyntaxError ? '无法读取，请选择配套的 .local.json 文件。' : err.message);
+    }
+  };
+  function recordsControl() {
+    const box = el('div', 'fc-source');
+    if (stories) {
+      box.append(button('移除本页记录', 'close', () => {
+        generation++; stories = null; index(true); notify('已从本页移除记录。原文件仍保存在本机。');
+      }, true));
+    } else {
+      box.append(button('载入记录', 'file', () => file.click(), true),
+        el('p', '', '选择与这份方寸一起生成的 .local.json。文件只在本页读取，请勿转发。'));
+    }
+    content.append(box);
+  }
+  if (pair) addEventListener('pagehide', () => {
+    generation++; stories = null; leave(); close();
+    for (const p of pins) { p.pin.title = p.f.word; p.pin.setAttribute('aria-label', p.f.word); }
+  });
+  gestures(canvas, orbit, {
+    pick(e) { const f = hit(e.clientX, e.clientY); if (f) select(f); },
+    hover, leave, home, close, changed: redraw,
+  });
+  new ResizeObserver(measure).observe(canvas);
+  addEventListener('resize', measure);
+  start.hidden = hint.hidden = !entries.length;
+  measure();
+  return {
+    project,
+    ready(ok) {
+      if (enabled === ok) return;
+      enabled = ok; start.disabled = !ok;
+      if (!ok) close();
+    },
+  };
+}

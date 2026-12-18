@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 import { buildWorld, landmarkNames } from '../core/world.js';
 import { drawingWorld, storiesFor } from '../core/stories.js';
 import { deriveWorld } from '../derive.mjs';
+import { batches, describe, featuresOf } from '../b/features.js';
+import { sight } from '../b/sight.js';
 
 for (const name of ['cafe', 'diver', 'ranger', 'newmom', 'illustrator', 'runner', 'skier', 'gardener']) {
   test(name + ' 的物件只指向有来源且画出来的面，纯画面与原场景相同', async () => {
@@ -28,8 +30,28 @@ for (const name of ['cafe', 'diver', 'ranger', 'newmom', 'illustrator', 'runner'
       else assert.ok(f.keys.length && f.keys.every(k => book[k]?.records.length), f.kind);
       if (f.roof) assert.ok(scene.covers.some(c => c.key === f.inside));
     }
+    const { entries, face } = featuresOf(scene), viewpoint = sight(scene);
+    const painted = new Uint8Array(scene.count);
+    for (const batch of batches(scene, true)) for (const i of batch.tris) {
+      assert.equal(painted[i]++, 0);
+      assert.equal(batch.def, scene.materials[scene.mat[i]]);
+      if (batch.boat) assert.equal(entries[face[i]].kind, 'boat');
+    }
+    assert.ok(painted.every(n => n === 1));
+    for (const f of entries) {
+      assert.ok(face.subarray(f.start, f.end).includes(f.id), f.kind);
+      assert.equal(describe(f, null).records.length, 0);
+      assert.equal(describe(f, book).records.length > 0, !f.scenery);
+      const v = viewpoint(f);
+      assert.ok(Number.isFinite(v.angle) && v.elevation > 0 && v.elevation < 80);
+      if (typeof f.inside === 'string' && f.roof) assert.ok(scene.covers.some(c => c.key === f.inside));
+    }
     const of = kind => scene.features.filter(f => f.kind === kind).map(f => book[f.keys[0]]);
     if (name === 'cafe') {
+      assert.equal(entries.filter(e => e.kind === 'shop').length, 1);
+      const machine = entries.find(e => e.kind === 'espresso_machine');
+      assert.equal(face[machine.start], machine.id);
+      assert.ok(scene.covers.some(c => c.key === machine.inside));
       assert.equal(of('camera').length, 2);
       assert.match(of('camera')[0].records[0].title, /求婚/);
       assert.match(of('camera')[1].records[0].title, /冲浪/);

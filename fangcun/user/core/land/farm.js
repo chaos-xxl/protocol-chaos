@@ -128,14 +128,14 @@ export function buildFarm(world, plan, opts) {
       b.object(() => { for (let a = 0; a < rows; a++) for (let c = 0; c < cols; c++) { const bx = r.x0 + 0.3 + (c + 0.5) * ((w - 0.6) / cols), by = r.y0 + 0.5 + (a + 0.5) * ((d - 0.8) / rows); b.at(bx, by, flatZ(bx, by), () => L.vegetableBed(b, (w - 0.6) / cols - 0.4, 0.9, rv)); } });
       const bedEnd = b.M.length;
       if (has(r.p, 'mushrooms')) b.object(() => b.at(r.x1 - 0.5, r.y1 - 0.4, flatZ(r.x1 - 0.5, r.y1 - 0.4), () => { L.mushrooms(b, rv); b.cylX(-0.5, 0.5, 0.2, 0.1, 0.1, 'trunk', { sides: 7 }); }));
-      b.tag(bedEnd, r.p.items.find(it => it.kind === 'mushrooms'), 'mushrooms');
+      b.tag(bedEnd, r.p.items.find(it => it.kind === 'mushrooms'), 'mushrooms', { angle: 107, elevation: 45 });
       lines.push(`田园 · ${label(r.p)}：${r.p.count} 件 → ${rows * cols} 畦菜`);
     } else {
       b.object(() => { for (let yy = r.y0 + 0.45; yy < r.y1 - 0.3; yy += 0.9) for (let xx = r.x0 + 0.4; xx < r.x1 - 0.3; xx += 0.62) { const c = roseCols[Math.floor(rv() * 4)]; b.at(xx, yy, flatZ(xx, yy), () => { L.bush(b, 0.2, 3, rv); for (let q = 0; q < 4; q++) b.sphere((rv() - 0.5) * 0.3, (rv() - 0.5) * 0.3, 0.32 + rv() * 0.1, 0.06, c, { segs: 5, rings: 3 }); }); } });
       lines.push(`田园 · ${label(r.p)}：${r.p.count} 件 → 一行行开花的灌木`);
     }
     const kind = r.kind === 'veg' ? 'vegetable_bed' : r.kind;
-    b.tag(start, r.p.items?.find(it => it.kind === kind) || r.p, kind, { angle: -12 });
+    b.tag(start, r.p.items?.find(it => it.kind === kind) || r.p, kind, kind === 'rose' ? { angle: 60, elevation: 56 } : { angle: -12 });
   }
 
   // ---------------------------------------------------------------- 水

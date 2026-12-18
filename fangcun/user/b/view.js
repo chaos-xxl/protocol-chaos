@@ -1,0 +1,150 @@
+// 相机只在用户操作时移动。场景自己的钟仍然由 life.js 管，截图、录制和交互能看同一时刻。
+import * as THREE from 'three';
+
+const rad = Math.PI / 180;
+const turn = a => Math.atan2(Math.sin(a), Math.cos(a));
+const limit = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+
+export function cameraView({ camera, target, frame, sun, sunlight, renderer, angle, still, onChange }) {
+  const up = new THREE.Vector3(0, 1, 0), look = target.clone();
+  const front = { x: target.x, y: target.y, z: target.z, az: 0, tilt: Math.asin(frame.se), zoom: 1 };
+  const pose = { ...front, az: angle * rad }, from = {}, to = {};
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let duration = 0, age = 0, spin = 0;
+  function place() {
+    const c = Math.cos(pose.tilt) * Math.SQRT1_2;
+    look.set(pose.x, pose.y, pose.z);
+    camera.position.set(c, Math.sin(pose.tilt), c).applyAxisAngle(up, pose.az).multiplyScalar(150).add(look);
+    camera.lookAt(look);
+    if (camera.zoom !== pose.zoom) { camera.zoom = pose.zoom; camera.updateProjectionMatrix(); }
+    camera.updateMatrixWorld();
+    sun.position.copy(sunlight).applyAxisAngle(up, pose.az).multiplyScalar(60).add(target);
+    renderer.shadowMap.needsUpdate = true;
+    onChange?.(look, pose.tilt);
+  }
+  function stop() { duration = spin = 0; }
+  function go(dest, seconds = 0.62) {
+    stop();
+    if (still || reduce.matches || !seconds) { Object.assign(pose, dest); place(); return; }
+    Object.assign(from, pose);
+    Object.assign(to, dest);
+    to.az = pose.az + turn(dest.az - pose.az);
+    duration = seconds;
+    age = 0;
+  }
+  function tick(dt) {
+    if (duration) {
+      age += dt;
+      const p = Math.min(1, age / duration), u = p * p * (3 - 2 * p);
+      pose.x = from.x + (to.x - from.x) * u;
+      pose.y = from.y + (to.y - from.y) * u;
+      pose.z = from.z + (to.z - from.z) * u;
+      pose.az = from.az + (to.az - from.az) * u;
+      pose.tilt = from.tilt + (to.tilt - from.tilt) * u;
+      // 倍率按对数插值。两个远处物件之间切换时先后退一点，免得镜头贴着墙穿过。
+      const back = Math.min(1.7, Math.hypot(from.x - to.x, from.y - to.y, from.z - to.z) * 0.14);
+      pose.zoom = from.zoom * (to.zoom / from.zoom) ** u / (1 + back * limit(Math.min(from.zoom, to.zoom) - 1, 0, 1) * 4 * u * (1 - u));
+      if (p === 1) duration = 0;
+    } else if (Math.abs(spin) > 0.001) {
+      pose.az += spin * dt;
+      spin *= Math.exp(-dt * 5);
+    } else return;
+    place();
+  }
+  function orbit(dx, dy = 0) {
+    stop();
+    pose.az += dx;
+    pose.tilt = limit(pose.tilt + dy, 10 * rad, 74 * rad);
+    place();
+  }
+  function zoom(by) {
+    stop();
+    pose.zoom = limit(pose.zoom * by, 0.9, 21);
+    place();
+  }
+  function focus(f) {
+    const [x, y, z] = f.center, [w, d, h] = f.size;
+    const tilt = f.elevation;
+    const size = Math.max(Math.hypot(w, d) * 0.88, h + d * Math.sin(rad * tilt));
+    const zoom = f.focus ? 4.3 : f.companion ? 8.6 : limit(21 / Math.max(size, 0.4), 1.13, 12.6);
+    go({ x, y: z, z: -y, az: f.angle * rad, tilt: tilt * rad, zoom });
+  }
+  place();
+  return {
+    front, pose, go, focus, tick, orbit, zoom, stop,
+    step(deg) { stop(); pose.az = deg * rad; place(); },
+    release(v) { if (!still && !reduce.matches) spin = limit(v, -3, 3); },
+  };
+}
+
+// 一个手指拖动，两个手指捏合。移动超过阈值或用过第二根手指就不能再触发点选。
+export function gestures(canvas, view, { pick, hover, leave, home, close, changed }) {
+  const pointers = new Map();
+  let moved = false, speed = 0, lastTime = 0, lastDistance = 0;
+  function distance() {
+    let first;
+    for (const p of pointers.values()) {
+      if (first) return Math.hypot(first.x - p.x, first.y - p.y);
+      first = p;
+    }
+    return 0;
+  }
+  canvas.style.touchAction = 'none';
+  canvas.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    leave();
+    view.stop();
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    moved = pointers.size > 1;
+    speed = 0; lastTime = e.timeStamp; lastDistance = distance();
+    canvas.setPointerCapture(e.pointerId);
+    canvas.style.cursor = 'grabbing';
+  });
+  canvas.addEventListener('pointermove', e => {
+    const p = pointers.get(e.pointerId);
+    if (!p) { if (!pointers.size && e.pointerType === 'mouse') hover(e); return; }
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (!moved && dx * dx + dy * dy < 25) return;
+    moved = true;
+    p.x = e.clientX; p.y = e.clientY;
+    if (pointers.size > 1) {
+      const d = distance();
+      if (d > 5 && lastDistance > 5) view.zoom(d / lastDistance);
+      lastDistance = d; speed = 0;
+    } else {
+      const a = -dx * 0.006;
+      view.orbit(a, dy * 0.004);
+      speed = a / Math.max(0.008, (e.timeStamp - lastTime) / 1000);
+      lastTime = e.timeStamp;
+    }
+    changed();
+  });
+  function release(e) {
+    const p = pointers.get(e.pointerId);
+    if (!p) return;
+    pointers.delete(e.pointerId);
+    if (pointers.size) { lastDistance = distance(); return; }
+    canvas.style.cursor = 'grab';
+    if (e.type !== 'pointerup') return;
+    if (!moved && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 5) pick(e);
+    else if (e.timeStamp - lastTime < 80) view.release(speed);
+  }
+  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(name, release);
+  canvas.addEventListener('pointerleave', leave);
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault(); leave();
+    view.zoom(Math.exp(-limit(e.deltaY * (e.deltaMode === 1 ? 0.033 : 0.0016), -0.4, 0.4)));
+    changed();
+  }, { passive: false });
+  canvas.addEventListener('dblclick', home);
+  addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input,select,textarea')) return;
+    if (e.key === 'Escape') { close(); return; }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') view.orbit(e.key === 'ArrowLeft' ? 0.19 : -0.19);
+    else if (e.key === '+' || e.key === '=') view.zoom(1.22);
+    else if (e.key === '-') view.zoom(1 / 1.22);
+    else if (e.key === '0') { home(); return; }
+    else return;
+    leave(); changed(); e.preventDefault();
+  });
+}

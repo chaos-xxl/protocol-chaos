@@ -40,7 +40,10 @@ export function furnish(b, ctx, R, type, items, wallMat) {
   const put = (kind, fn) => {
     const it = take(kind);
     if (!it) return;
-    b.feature(it, kind, () => fn(it), { inside: R.rail || true, angle: -38 });
+    b.feature(it, kind, () => fn(it), {
+      inside: R.rail || true, angle: kind === 'curtains' ? -7 : -38,
+      elevation: kind === 'crib' ? 27 : kind === 'tall_cabinets' ? 11 : 19,
+    });
     placed.push(kind);
   };
   b.object(() => {
@@ -78,16 +81,17 @@ export function furnish(b, ctx, R, type, items, wallMat) {
     at([cx, y0 + 1.6], () => L.bed(b, 1.7, 2.0));
     for (const s of [-1, 1]) at([cx + s * 1.25, y0 + 2.3], () => { b.box(-0.25, -0.2, 0, 0.25, 0.2, 0.5, 'wood_dark'); b.cyl(0, 0, 0.5, 0.1, 0.3, 'lamp', { r2: 0.05, sides: 8 }); });
   } else {
-    at([cx - 0.3, y0 + 2.2], () => L.sofa(b, 2.6));
+    at([cx - 0.35, y0 + 2.2], () => L.sofa(b, items.some(it => it.kind === 'tall_cabinets') ? 1.98 : 2.6));
     at([cx, y0 + 1.1], () => L.rug(b, 3.4, 1.8));
     at([cx, y0 + 1.1], () => L.coffeeTable(b), {});
-    put('tall_cabinets', () => b.object(() => b.at(x1 - 0.5, y1 - 0.1, zf, { rot: -90 }, () => L.tallCabinets(b, 1.6, zc - zf - 0.1, rand))));
-    put('bookshelf', () => at([x1 - 1.0, y0 + 2.5], () => L.bookshelf(b, 1.0, rand), { scale: 1.1 }));
+    put('tall_cabinets', () => b.object(() => b.at(x1 - 1.06, y0 + 2.36, zf, { rot: -90 }, () => L.tallCabinets(b, 1.6, zc - zf - 0.1, rand))));
+    put('bookshelf', () => at([x0 + 0.85, y0 + 1.9], () => L.bookshelf(b, 1.0, rand), { scale: 1.1, rot: 24 }));
     put('curtains', () => { for (const yy of [y0 + 0.6, y0 + 2.4]) b.object(() => b.at(x0 + 0.25, yy, zf, { rot: 90 }, () => L.curtain(b, 0.5, zc - zf - 0.3))); });
-    at([x0 + 0.5, y0 + 1.4], () => L.arcLamp(b), { rot: -20 });
+    if (!placed.includes('bookshelf')) at([x0 + 0.5, y0 + 1.4], () => L.arcLamp(b), { rot: -20 });
   }
   // 小东西：哪间屋都能摆
   const small = [[x0 + 1.25, y0 + 0.65], [cx + 1.2, y0 + 0.55], [x1 - 0.6, y0 + 1.7]];
+  if (type === 'nursery') small.shift();  // 给婴儿床留出正面，脚架站在旁边。
   for (const kind of ['cat', 'dog', 'camera', 'tripod', 'guitar', 'toys', 'laptop', 'network_cabinet']) {
     while (small.length && items.some(it => it.kind === kind)) {
       const [x, y] = small.shift();
@@ -142,7 +146,7 @@ export function buildHouse(world, plan, opts) {
   for (const { slot: s } of used) { cl.add(s.x, s.y, s.w + 0.6, s.d + 0.6, 'landmark'); pads.push(s.key === 'ledge' ? s : { x: s.x, y: s.y, w: s.w + 0.4, d: s.d + 0.4, h: 0.18 }); }
   // 院子里的东西（房子带院子就是因为它们）：推车停在小路边，玩具摊在草地上的一块毯子上，狗在院子里；婴儿床留在婴儿房
   const YARD = [
-    { kind: 'stroller', y: -4.4, dx: 0.85, word: '推车停在院子的小路边', opt: { rot: -60, scale: 1.25 }, draw: () => L.stroller(b) },
+    { kind: 'stroller', y: -4.4, dx: 0.85, word: '推车停在院子的小路边', opt: { rot: -16, scale: 1.25 }, draw: () => L.stroller(b) },
     { kind: 'toys', y: -6.6, dx: 3.0, word: '玩具摊在草地上的一块毯子上', draw: () => {
       b.box(-1.0, -0.75, 0, 1.0, 0.75, 0.04, 'bedding_blue');
       for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) if ((i + k) % 2) b.box(-1.0 + i * 0.5, -0.75 + k * 0.5, 0.04, -0.5 + i * 0.5, -0.25 + k * 0.5, 0.05, 'bedding');

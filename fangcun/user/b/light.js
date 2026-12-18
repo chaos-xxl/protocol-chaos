@@ -85,6 +85,11 @@ export class ClayPass extends ShaderPass {
     this.span = camera.right - camera.left;
   }
 
+  pose(look, tilt, camera) {
+    this.uniforms.metres.value = this.span * this.uniforms.pixel.value.x / camera.zoom;
+    this.uniforms.ground.value.set(150 - camera.near + (look.y + BASE) / Math.sin(tilt), 1 / Math.tan(tilt));
+  }
+
   setSize(width, height) {
     this.uniforms.pixel.value.set(1 / width, 1 / height);
     this.uniforms.metres.value = this.span / width;
