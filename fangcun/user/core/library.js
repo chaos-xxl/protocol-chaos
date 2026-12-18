@@ -498,17 +498,53 @@ export function tallCabinets(b, len, h, rand) {
 
 export function curtain(b, w, h) { b.box(-w / 2, -0.06, 0, w / 2, 0.06, h, 'curtain'); }
 
+// 陶杯，耳朵和杯口留出空隙。咖啡台和野餐都用。
+function cup(b, x, y, z, body, full = false) {
+  b.cyl(x, y, z, 0.046, 0.081, body, { r2: 0.063, sides: 14 });
+  b.cyl(x, y, z + 0.081, 0.057, 0.002, full ? 'wood_dark' : 'metal_light', { sides: 14 });
+  if (full) {
+    b.cyl(x + 0.006, y, z + 0.083, 0.038, 0.002, 'wood_light', { sides: 12 });
+    b.cyl(x + 0.009, y, z + 0.085, 0.022, 0.002, 'cream', { sides: 10 });
+  }
+  let p = [x + 0.047, y, z + 0.015];
+  for (let j = 0; j <= 6; j++) {
+    const a = j * Math.PI / 6, q = [x + 0.058 + 0.032 * Math.sin(a), y, z + 0.043 - 0.027 * Math.cos(a)];
+    rod(b, p, q, 0.007, body);
+    p = q;
+  }
+}
+
 export function espresso(b) {
-  b.box(-0.28, -0.22, 0.04, 0.28, 0.22, 0.54, 'metal_light');
-  b.box(-0.25, -0.2, 0, 0.25, 0.2, 0.04, 'black');
-  b.box(-0.29, -0.23, 0.54, 0.29, 0.23, 0.57, 'black');
-  b.box(-0.22, -0.37, 0.04, 0.22, -0.2, 0.09, 'black');
-  b.cyl(0.02, -0.25, 0.27, 0.075, 0.08, 'metal_light', { sides: 10 });
-  b.box(0.0, -0.5, 0.25, 0.2, -0.26, 0.29, 'black');
-  b.cylY(-0.25, -0.22, -0.15, 0.42, 0.07, 'white', { sides: 10 });
-  b.box(0.22, -0.3, 0.14, 0.26, -0.24, 0.42, 'metal_light');
-  for (const x of [-0.12, 0.1]) b.cyl(x, 0.05, 0.57, 0.05, 0.08, 'ceramic', { r2: 0.055, sides: 8 });
-  b.cyl(0.02, -0.28, 0.09, 0.05, 0.08, 'ceramic', { r2: 0.055, sides: 8 });
+  // 把台下的接水盘和上半截冲煮头分开，杯子放得进去。表盘、手柄和蒸汽管从店外也能认出。
+  b.box(-0.286, -0.356, 0, 0.286, 0.186, 0.047, 'bc_black');
+  b.box(-0.29, -0.357, 0.047, 0.29, 0.184, 0.066, 'metal_light');
+  for (let j = 0; j < 12; j++) {
+    const x = -0.23 + j * 0.04;
+    b.box(x, -0.34, 0.066, x + 0.022, -0.105, 0.072, 'metal_dark');
+  }
+  b.box(-0.274, -0.093, 0.066, 0.274, 0.19, 0.49, 'teal');
+  b.box(-0.243, -0.109, 0.066, 0.243, -0.092, 0.396, 'metal_light');
+  b.box(-0.294, -0.272, 0.346, 0.294, 0.19, 0.544, 'teal');
+  b.box(-0.295, -0.28, 0.347, 0.295, -0.269, 0.372, 'gold');
+  b.box(-0.299, -0.28, 0.543, 0.299, 0.191, 0.565, 'metal_light');
+  for (const [y, r, mat] of [[-0.29, 0.078, 'gold'], [-0.296, 0.065, 'ceramic']])
+    b.cylY(y, -0.264, -0.176, 0.451, r, mat, { sides: 20 });
+  for (let j = -2; j <= 2; j++) {
+    const t = j * 0.8;
+    b.cylY(-0.299, -0.296, -0.176 + 0.052 * Math.sin(t), 0.451 + 0.052 * Math.cos(t), 0.006, 'bc_black', { sides: 6 });
+  }
+  rod(b, [-0.176, -0.3, 0.448], [-0.15, -0.3, 0.48], 0.005, 'surf_stripe');
+  for (const x of [-0.021, 0.059, 0.139]) b.cylY(-0.285, -0.272, x, 0.443, 0.022, x < 0 ? 'surf_stripe' : 'ceramic', { sides: 10 });
+  b.cylY(-0.328, -0.273, 0.234, 0.46, 0.038, 'wood_dark');
+  b.cyl(-0.035, -0.228, 0.285, 0.079, 0.061, 'metal_light');
+  b.cyl(-0.035, -0.228, 0.26, 0.069, 0.026, 'metal_dark');
+  b.cyl(-0.035, -0.228, 0.226, 0.02, 0.035, 'gold');
+  rod(b, [-0.035, -0.255, 0.285], [0.027, -0.351, 0.286], 0.014, 'metal_light');
+  rod(b, [0.022, -0.343, 0.286], [0.105, -0.482, 0.296], 0.025, 'wood_dark');
+  rod(b, [0.205, -0.199, 0.35], [0.25, -0.24, 0.198], 0.012, 'metal_light');
+  rod(b, [0.25, -0.24, 0.2], [0.225, -0.29, 0.128], 0.011, 'metal_dark');
+  for (const x of [-0.152, 0.051]) cup(b, x, -0.091, 0.565, 'ceramic');
+  cup(b, -0.035, -0.228, 0.072, 'ceramic', true);
 }
 
 export function camera(b) {
@@ -884,9 +920,13 @@ export function medals(b) {
   b.box(-0.55, -0.02, 0.75, 0.55, 0.04, 1.65, 'wood');
   for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) {
     const x = -0.36 + c * 0.24, z = 1.5 - r * 0.42;
-    b.box(x - 0.05, -0.05, z - 0.18, x - 0.015, -0.02, z, c % 2 ? 'ribbon_blue' : 'ribbon_red');
-    b.box(x + 0.015, -0.05, z - 0.18, x + 0.05, -0.02, z, c % 2 ? 'ribbon_red' : 'ribbon_blue');
-    b.cylY(-0.07, -0.04, x, z - 0.24, 0.075, (r + c) % 3 ? 'medal_gold' : 'medal_silver', { sides: 12 });
+    for (const s of [-1, 1]) {
+      rod(b, [x + s * 0.056, -0.04, z], [x + s * 0.012, -0.047, z - 0.165],
+        0.018, (c % 2) === (s > 0 ? 1 : 0) ? 'ribbon_red' : 'ribbon_blue');
+    }
+    b.cylY(-0.067, -0.03, x, z - 0.166, 0.026, 'gold', { sides: 8 });
+    b.cylY(-0.07, -0.04, x, z - 0.24, 0.08, (r + c) % 3 ? 'medal_gold' : 'medal_silver', { sides: 14 });
+    b.cylY(-0.073, -0.07, x, z - 0.24, 0.056, (r + c) % 3 ? 'book_yellow' : 'ceramic', { sides: 10 });
   }
 }
 

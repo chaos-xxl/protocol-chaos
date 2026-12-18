@@ -153,7 +153,11 @@ export function buildHarbor(world, plan, opts) {
     for (const [x, y] of scatter(rv, { n: 34, box: [-11.4, -6, 11.4, 11.4], gap: 0.6, taken, ok: (x, y) => okAt(x, y, 0.3) })) b.at(x, y, zAt(x, y) - 0.03, () => (rv() < 0.5 ? L.bush(b, 0.2 + rv() * 0.12, 3, rv) : flowers(b, rv, { n: 5, r: 0.22 })));
     for (const [x, y] of scatter(rv, { n: 8, box: [quayX, -10, 11.4, -2], gap: 1.0, taken, ok: (x, y) => cl.free(x, y, 0.3) && Math.abs(coast.signed(x, y)) < 0.8 })) b.sphere(x, y, zAt(x, y) + 0.05, 0.18 + rv() * 0.2, 'rock_garden', { sx: 1.3, sz: 0.6, segs: 8, rings: 5 });
   });
-  for (const x of [-9.6, -6.2, -2.8]) { const y = rowY - 1.9; b.object(() => b.at(x, y, zAt(x, y), () => L.streetLamp(b, 2.2))); }
+  for (const x of [-9.6, -6.2, -2.8]) {
+    const y = rowY - 1.9;
+    const inFront = cafeBld && x > cafeBld.x0 - 0.6 && x < cafeBld.x1 + 0.6;
+    b.cover(inFront && cafePart, () => b.object(() => b.at(x, y, zAt(x, y), () => L.streetLamp(b, 2.2))));
+  }
   const nEdge = edgeTrees(b, zAt, rv, [[11.55, 1.6, 'palm'], [11.5, 7.0, 'round'], [-11.0, 11.5, 'cypress']], (x, y) => !cl.free(x, y, 0.4) || coast.signed(x, y) < 0.8);
   rim(b, ctx.rand('rim'), zAt, (side, u) => side === 'front' || u < coast.pts[coast.pts.length - 1][1] + 0.9);
   b.actor('birds', { at: [0, -2, 12], r: 7, count: 4 });

@@ -104,11 +104,6 @@ export function buildLake(world, plan, opts) {
   b.object(() => {
     ribbon(b, loop, 1.15, 'track_red', (x, y) => pathZ(x, y));
     for (let k = 0; k < N; k += 2) {
-      const [ax, ay] = loop[k], [bx, by] = loop[k + 1];
-      b.quad([ax, ay, pathZ(ax, ay) + 0.006], [bx, by, pathZ(bx, by) + 0.006], [bx + 0.02, by + 0.02, pathZ(bx, by) + 0.006], [ax + 0.02, ay + 0.02, pathZ(ax, ay) + 0.006], 'lane', [0, 0, 1]);
-    }
-    for (let k = 0; k < N; k++) {
-      if (k % 2) continue;
       const a = loop[k], c = loop[k + 1], dx = c[0] - a[0], dy = c[1] - a[1], l = Math.hypot(dx, dy) || 1;
       b.quad([a[0] - (dy / l) * 0.03, a[1] + (dx / l) * 0.03, pathZ(a[0], a[1]) + 0.008], [c[0] - (dy / l) * 0.03, c[1] + (dx / l) * 0.03, pathZ(c[0], c[1]) + 0.008], [c[0] + (dy / l) * 0.03, c[1] - (dx / l) * 0.03, pathZ(c[0], c[1]) + 0.008], [a[0] + (dy / l) * 0.03, a[1] - (dx / l) * 0.03, pathZ(a[0], a[1]) + 0.008], 'lane', [0, 0, 1]);
     }
@@ -133,7 +128,14 @@ export function buildLake(world, plan, opts) {
     const face = (deg) => Math.sin((deg * Math.PI) / 180) * 0.707 + Math.cos((deg * Math.PI) / 180) * 0.707;   // 横幅朝镜头那一侧
     if (face(a) < 0) a += 180;
     if (hasIt('finish_arch')) { b.feature(hasIt('finish_arch'), 'finish_arch', () => b.object(() => b.at(x, y, pathZ(x, y) - 0.04, { rot: a }, () => L.finishArch(b, 1.9))), { angle: a - 45 }); lines.push(`环湖 · ${label(main)}：终点拱门跨在跑道上`); }
-    if (hasIt('medals')) { const [mx, my] = ringAt(t - 0.22, 1.2); b.feature(hasIt('medals'), 'medals', () => b.object(() => b.at(mx, my, zAt(mx, my) - 0.03, { rot: a }, () => L.medals(b))), { angle: a - 27, elevation: 39 }); lines.push(`环湖 · ${label(main)}：终点旁边一块奖牌墙`); }
+    if (hasIt('medals')) {
+      // 墙沿跑道的切线摆，正面朝跑道。原来与拱门平行，从正面只能看见木板的侧边。
+      const at = t - 0.25, [mx, my] = ringAt(at, 1.2);
+      const rot = 180 + Math.atan2(Math.cos(at) / ring.rx, -Math.sin(at) / ring.ry) * 180 / Math.PI;
+      b.feature(hasIt('medals'), 'medals', () => b.object(() => b.at(mx, my, zAt(mx, my) - 0.03, { rot }, () => L.medals(b))), { angle: rot - 53, elevation: 26 });
+      cl.add(mx, my, 2.45, 2.12, '奖牌墙');
+      lines.push(`环湖 · ${label(main)}：终点旁边一块奖牌墙`);
+    }
   }
   if (hasIt('track')) lines.push(`环湖 · ${label(main)}：跑道就是绕湖这一圈`);
   for (const it of its) if (ROOM_KINDS.has(it.kind) && it.kind !== 'medals') lines.push(`环湖 · ${it.partLabel}：${it.kind} 是屋里的东西，这件大事没有自己的屋子，先不摆`);

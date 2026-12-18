@@ -208,7 +208,7 @@ export function shop(b, ctx, part, x0, y0, w, d, opts = {}) {
   });
   b.object(() => { b.box(cx - 0.7, y0 + 0.98, z0, cx + 0.7, y0 + 1.52, z0 + 0.95, 'shop_green'); b.box(cx - 0.75, y0 + 0.94, z0 + 0.95, cx + 0.75, y0 + 1.56, z0 + 1.0, 'wood_light'); });
   // 开咖啡店的那一处：柜台上一台咖啡机
-  if (hasItem(part, 'espresso_machine')) b.feature(part.items.find(it => it.kind === 'espresso_machine'), 'espresso_machine', () => b.object(() => b.at(cx - 0.22, y0 + 1.22, z0 + 1.0, { scale: 1.27 }, () => L.espresso(b))), { inside: part.key || true, angle: -35, elevation: 16 });
+  if (hasItem(part, 'espresso_machine')) b.feature(part.items.find(it => it.kind === 'espresso_machine'), 'espresso_machine', () => b.object(() => b.at(cx - 0.22, y0 + 1.22, z0 + 1.0, { scale: 1.27 }, () => L.espresso(b))), { inside: part.key || true, angle: -31, elevation: 9 });
   b.cover(part, () => {
     b.object(() => {   // 门头：深绿招牌上一个金色箭头，下面红白条纹雨棚
       b.box(cx - 0.65, y0 - 0.1, z0 + gh - 0.5, cx + 0.65, y0 - 0.03, z0 + gh - 0.06, 'shop_green');
