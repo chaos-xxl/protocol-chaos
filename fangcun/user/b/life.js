@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { miniatures } from './miniatures.js';
 import { flock } from './birds.js';
+import { ocean } from './ocean.js';
 import { H, SEA, T } from '../core/land/kit.js';
 import { LIVE, growWorld } from './grow.js';
 import { chairRoute, surfacing, swimAt } from './paths.js';
@@ -622,6 +623,8 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
       carp(scene, a, updates);
     } else if (a.kind === 'fish') {
       if (a.paths.length) addSchools(scene, meshes, a.paths, updates);
+      ocean(scene, rig, world, updates, () => points(particles(34), () => [0, 0, 0],
+        ['#FFFFFF', '#C9F2EF'], { size: sz(2.2), hd }));
     } else if (a.kind === 'lift' && a.pts?.length > 1) {
       // 吊椅、靠背、护栏和挂钩共用一批方块。挂钩始终在缆绳上，站内圆弧与两侧缆绳相切。
       const n = a.count || 12, route = chairRoute(a), pose = {}, parts = [];
