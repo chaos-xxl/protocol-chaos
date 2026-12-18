@@ -17,9 +17,11 @@ export function skyline(pos) {
   };
 }
 
-// 三种飞法。开阔处滑翔的白鸟、山脊上盘旋的鸢、结伴穿过画面的燕子。
+// 开阔处滑翔的白鸟、山脊上盘旋的鸢、结伴穿过画面的燕子。
 export function flight(a, i, sea, ground) {
   const swift = i >= 3, high = !sea && i === 2, j = i - 3;
+  // 燕子分两拨，一拨飞出去时另一拨折返。不同地形按起飞点错开入画时间。
+  const lead = (18 + a.at[1] * .65 + (i >= 5 ? 5.1 : 0)) % 18;
   const stagger = swift ? [0, .21, .44, .71][j] : i === 2 ? 2.3 : i * .38;
   const offset = (swift ? -.84 : .36) - stagger;
   const span = swift ? 1.05 + .12 * (j % 3) : high ? 2.38 : 1.76 - .11 * i;
@@ -65,7 +67,7 @@ export function flight(a, i, sea, ground) {
     base[k] = sum / 9;
   }
   return (t, out) => {
-    const f = ((t % 18 + 18) % 18) * n / 18, k = Math.floor(f) % n, b = f % 1;
+    const f = ((t % 18 + lead + 18) % 18) * n / 18, k = Math.floor(f) % n, b = f % 1;
     const u = f * TAU / n;
     point(u, out);
     const y0 = base[(k + n - 1) % n], y1 = base[k], y2 = base[(k + 1) % n], y3 = base[(k + 2) % n];
