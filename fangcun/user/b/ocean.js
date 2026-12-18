@@ -27,6 +27,7 @@ function dolphin({ root, body, oval, wing }, lane, updates) {
     fish.scale.setScalar(fade * p.size);
     tail.rotation.z = p.tail;
   });
+  return p;
 }
 
 // 海龟用前鳍划水，后鳍掌舵。甲壳周围留一圈金边，探头换气时背甲也露出水面。
@@ -110,11 +111,31 @@ function spray(scene, lane, updates, drops) {
   });
 }
 
+// 与原来那群小鱼同游。橙白条纹的双锯鱼与背鳍拉长的镰鱼只替换队中几尾，不再叠一群。
+export function reefFish({ root, body, wing, oval }, pennant) {
+  const b = joint(root), tail = joint(b, -.179);
+  const bright = pennant ? 0xffc936 : 0xff7832, dark = 0x253444, light = 0xfff6d9;
+  const hue = pennant ? dark : bright, h = pennant ? .154 : .118;
+  const a = [-.18,0,.039,.03], c = [-.11,0,h*.71,.059], d = [-.063,0,h*.94,.074];
+  const e = [.058,0,h,.082], f = [.105,0,h*.77,.069];
+  body(b, [a,c], bright);
+  body(b, [c,d], light);
+  body(b, [d,e], hue);
+  body(b, [e,f], light);
+  body(b, [f,[.186,-.018,.044,.041],[.224,-.028,.005,.009]], hue);
+  oval(b, pennant ? 0xffd260 : dark, .149,.017,0,.022,.022,.068);
+  if (pennant) wing(b, light, [.052,h-.015,0],[-.011,h+.08,0],[-.193,h+.147,0],[-.083,h+.061,0],[-.05,h-.017,0]);
+  wing(tail, bright, [0,0,0],[-.125,.101,0],[-.097,0,0],[-.125,-.101,0]);
+  return { b, tail };
+}
+
 export function ocean(scene, rig, world, updates, droplets) {
   const { jump, turtle: shelf } = channels(world);
+  let swimmer;
   if (jump) {
-    dolphin(rig, jump, updates);
+    swimmer = dolphin(rig, jump, updates);
     spray(scene, jump, updates, droplets());
   }
   if (shelf) turtle(rig, shelf, updates);
+  return swimmer;
 }

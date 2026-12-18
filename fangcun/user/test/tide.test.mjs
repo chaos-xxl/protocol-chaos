@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildWorld } from '../core/world.js';
-import { channels, paddle, porpoise, seaLevel } from '../b/tide.js';
+import { channels, paddle, porpoise, seaLevel, startle } from '../b/tide.js';
 
 for (const name of ['diver', 'cafe']) test(name + ' 海豚过水两次，海龟划水换气，路线避开浅滩和栈桥', () => {
   const w = JSON.parse(readFileSync(new URL(`../examples/${name}/world.json`, import.meta.url)));
@@ -40,4 +40,23 @@ for (const name of ['diver', 'cafe']) test(name + ' 海豚过水两次，海龟�
 
 test('没有适合的水道时，不把海豚或海龟放上岸', () => {
   assert.deepEqual(channels({ pos: [], materials: [], mat: [], features: [] }), { jump: undefined, turtle: undefined });
+});
+
+test('只有海豚附近的鱼会让路，前侧和右侧的响应相同，绕回原处时归队', () => {
+  const w = JSON.parse(readFileSync(new URL('../examples/cafe/world.json', import.meta.url)));
+  const { jump } = channels(buildWorld(w).scene);
+  const p = porpoise(jump, 12.22, {}), x = p.x;
+  assert.ok(startle(p, false, x) > .9);
+  assert.equal(startle(undefined, false, x), 0);
+  assert.equal(startle(p, false, x + 5), 0);
+  let prev = startle(porpoise(jump, 0, p), false, x);
+  const initial = prev;
+  for (let i = 1; i <= 1080; i++) {
+    porpoise(jump, i / 60, p);
+    const a = startle(p, false, x);
+    assert.equal(startle({ x: p.z, y: p.y, z: -p.x }, true, x), a);
+    assert.ok(a >= 0 && a <= 1 && Math.abs(a - prev) < .12);
+    prev = a;
+  }
+  assert.equal(prev, initial);
 });

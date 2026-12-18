@@ -113,3 +113,14 @@ export function paddle(lane, t, pose) {
   pose.stroke = stroke;
   return pose;
 }
+
+// 海豚接近剖面旁的鱼群时，内侧小鱼先让出一条弧，再跟回原队。按位置算而不累积速度。
+export function startle(p, right, along) {
+  if (!p) return 0;
+  const edge = right ? p.x : p.z;
+  if (edge < H - 4) return 0;
+  const x = (along - (right ? -p.z : p.x)) / 2.76;
+  const high = Math.max(0, p.y - .09) / 1.92;
+  const near = Math.max(0, Math.min(1, (edge - H + 4) * .59 - x * x - high * high));
+  return near * near * (3 - 2 * near);
+}

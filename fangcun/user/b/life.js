@@ -7,7 +7,8 @@
 import * as THREE from 'three';
 import { miniatures } from './miniatures.js';
 import { flock } from './birds.js';
-import { ocean } from './ocean.js';
+import { ocean, reefFish } from './ocean.js';
+import { startle } from './tide.js';
 import { breeze } from './breeze.js';
 import { people } from './people.js';
 import { glade, butterflies } from './woodland.js';
@@ -159,8 +160,9 @@ function swimLane(meshes, right) {
   return { center: (start + (length - 1) / 2) / 4 - H, radius: Math.min(4.2, (length - 1) / 8 - 0.68) };
 }
 
-function addSchools(scene, meshes, paths, updates) {
+function addSchools(scene, meshes, paths, updates, rig, swimmer) {
   const fish = [], tau = Math.PI * 2;
+  let count = 0;
   for (const right of [false, true]) {
     const lane = swimLane(meshes, right);
     if (lane.radius < 0.65) continue;
@@ -171,14 +173,15 @@ function addSchools(scene, meshes, paths, updates) {
     const offset = paths[right && paths.length > 1 ? 1 : 0][3] + (right ? Math.PI : 0);
     for (let row = 0; row < rows; row++) for (let col = -1; col <= 1; col++) {
       const i = fish.length;
-      fish.push({ right, lane, offset, col, lag: row + 0.32 * (col + 1) + 0.18 * R(i, 22),
+      const reef = col === 0 && row % 2 === 0 ? reefFish(rig, (row === 0) !== right) : null;
+      fish.push({ right, lane, offset, col, reef, index: reef ? -1 : count++, lag: row + 0.32 * (col + 1) + 0.18 * R(i, 22),
         size: 0.83 + R(i, 23) * 0.35, phase: R(i, 24) * tau, color: colors[(row + col + 1) % 3] });
     }
   }
   if (!fish.length) return;
   // 身、尾和两眼各合成一次绘制；尾巴的转轴落在身体末端。
   const instance = (geometry, color = 0xffffff) => {
-    const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshBasicMaterial({ color }), fish.length);
+    const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshBasicMaterial({ color }), count);
     mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     scene.add(mesh);
@@ -187,11 +190,12 @@ function addSchools(scene, meshes, paths, updates) {
   const body = instance(new THREE.SphereGeometry(1, 8, 5).scale(0.21, 0.107, 0.086));
   const tail = instance(new THREE.ConeGeometry(0.104, 0.16, 5).rotateZ(-Math.PI / 2).translate(-0.08, 0, 0).scale(1, 1, 0.38));
   const eyes = instance(new THREE.SphereGeometry(1, 5, 4).scale(0.024, 0.025, 0.088).translate(0.116, 0.018, 0), 0x483336);
-  const pose = new THREE.Object3D();
-  fish.forEach((f, i) => {
+  const stamp = new THREE.Object3D();
+  fish.forEach(f => {
+    if (f.reef) return;
     const c = new THREE.Color(f.color);
-    body.setColorAt(i, c);
-    tail.setColorAt(i, c.multiplyScalar(0.81));
+    body.setColorAt(f.index, c);
+    tail.setColorAt(f.index, c.multiplyScalar(0.81));
   });
   updates.push((t, dt, fade = 1) => {
     const phase = (t % 18) * tau / 18;
@@ -205,20 +209,24 @@ function addSchools(scene, meshes, paths, updates) {
       const turn = Math.max(0, u - lane.straight) / 0.64;
       const r = 0.64 + (0.16 + 0.14 * spread) * col + 0.026 * Math.sin(4 * phase + f.phase);
       const along = lane.center + sign * (Math.min(u, lane.straight) - lane.straight / 2 + r * Math.sin(turn));
+      const alarm = startle(swimmer, right, along);
       const edge = H - 1.25 + sign * r * Math.cos(turn);
+      const out = edge + (H - .23 - edge) * .53 * alarm;
       const depth = -0.4 - sign * Math.cos(turn) * 0.087 * col * spread + 0.062 * Math.sin(3 * phase + f.phase);
       const yaw = turn + (sign < 0 ? Math.PI : 0) + (right ? Math.PI / 2 : 0);
-      const wag = Math.sin(phase * 29 + f.phase);
-      pose.position.set(right ? edge : along, depth, right ? -along : edge);
+      const wag = Math.sin(phase * 29 + f.phase + .68 * alarm * Math.sin(phase * 12));
+      const pose = f.reef ? f.reef.b : stamp;
+      pose.position.set(right ? out : along, depth, right ? -along : out);
       pose.rotation.y = yaw + wag * 0.08;
       pose.scale.setScalar(f.size * fade);
+      if (f.reef) { f.reef.tail.rotation.y = .57 * wag; continue; }
       pose.updateMatrix();
-      body.setMatrixAt(i, pose.matrix);
-      eyes.setMatrixAt(i, pose.matrix);
+      body.setMatrixAt(f.index, pose.matrix);
+      eyes.setMatrixAt(f.index, pose.matrix);
       pose.translateX(-0.17 * f.size * fade);
       pose.rotation.y += 0.57 * wag;
       pose.updateMatrix();
-      tail.setMatrixAt(i, pose.matrix);
+      tail.setMatrixAt(f.index, pose.matrix);
     }
     body.instanceMatrix.needsUpdate = tail.instanceMatrix.needsUpdate = eyes.instanceMatrix.needsUpdate = true;
   });
@@ -608,9 +616,9 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
     } else if (a.kind === 'koi') {
       carp(scene, a, updates);
     } else if (a.kind === 'fish') {
-      if (a.paths.length) addSchools(scene, meshes, a.paths, updates);
-      ocean(scene, rig, world, updates, () => points(particles(34), () => [0, 0, 0],
+      const swimmer = ocean(scene, rig, world, updates, () => points(particles(34), () => [0, 0, 0],
         ['#FFFFFF', '#C9F2EF'], { size: sz(2.2), hd }));
+      if (a.paths.length) addSchools(scene, meshes, a.paths, updates, rig, swimmer);
     } else if (a.kind === 'lift' && a.pts?.length > 1) {
       // 吊椅、靠背、护栏和挂钩共用一批方块。挂钩始终在缆绳上，站内圆弧与两侧缆绳相切。
       const n = a.count || 12, route = chairRoute(a), pose = {}, parts = [];
