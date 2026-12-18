@@ -496,7 +496,15 @@ export function tallCabinets(b, len, h, rand) {
   }
 }
 
-export function curtain(b, w, h) { b.box(-w / 2, -0.06, 0, w / 2, 0.06, h, 'curtain'); }
+export function curtain(b, w, h) {
+  b.cylX(-w * 0.61, w * 0.61, 0, h, 0.022, 'wood_dark', { sides: 8 });
+  // 前后错开的褶子，边缘内收，露出窗框。
+  for (let i = 0; i < 5; i++) {
+    const x = w * (i - 2) / 5, y = i % 2 ? 0.027 : -0.027;
+    b.cyl(x, y, 0.048 + (i % 2) * 0.019, w * 0.16, h - 0.103, i % 2 ? 'curtain_fold' : 'curtain', { sides: 8, r2: w * 0.122 });
+    b.box(x - 0.022, -0.023, h - 0.082, x + 0.022, 0.023, h + 0.027, 'cream');
+  }
+}
 
 // 陶杯，耳朵和杯口留出空隙。咖啡台和野餐都用。
 function cup(b, x, y, z, body, full = false) {
@@ -990,13 +998,43 @@ export function medals(b) {
 export function drawingDesk(b) {
   b.box(-0.75, -0.38, 0.72, 0.75, 0.38, 0.77, 'wood_light');
   for (const [x, y] of [[-0.7, -0.33], [0.7, -0.33], [-0.7, 0.33], [0.7, 0.33]]) b.box(x - 0.025, y - 0.025, 0, x + 0.025, y + 0.025, 0.72, 'metal_dark');
-  b.extrude([[-0.2, 0.77], [0.18, 0.77], [0.22, 1.08], [0.18, 1.1]], 'x', -0.38, 0.32, 'black');   // 斜着的画板，沿 x 宽
-  b.extrude([[-0.17, 0.79], [0.17, 0.79], [0.2, 1.06], [0.17, 1.07]], 'x', -0.35, 0.29, 'screen');
-  b.box(0.42, -0.25, 0.77, 0.66, 0.05, 0.775, 'white'); b.box(0.45, -0.2, 0.775, 0.69, 0.1, 0.78, 'bedding');
-  b.cyl(-0.6, 0.25, 0.77, 0.06, 0.03, 'metal_dark', { sides: 8 });
-  b.extrude([[-0.62, 0.8], [-0.58, 0.8], [-0.42, 1.25], [-0.46, 1.27]], 'y', 0.23, 0.27, 'metal_dark');
-  b.sphere(-0.38, 0.2, 1.2, 0.08, 'lamp', { sz: 0.7, segs: 8, rings: 5 });
-  b.at(0, -0.72, 0, () => { b.box(-0.24, -0.22, 0.42, 0.24, 0.22, 0.48, 'black'); b.cyl(0, 0, 0, 0.04, 0.42, 'metal_dark', { sides: 6 }); b.box(-0.24, -0.28, 0.48, 0.24, -0.22, 0.95, 'black'); });
+  // 让屏幕落在画板的斜面上。几块色纸拼成一张小风景，不在屏幕上放字。
+  const point = (x, y, off = 0) => [x, -0.207 + y * 0.35 - off, 0.804 + y * 0.36 + off];
+  const normal = [0, -Math.SQRT1_2, Math.SQRT1_2];
+  b.extrude([[-0.21, 0.79], [-0.172, 0.772], [0.19, 1.13], [0.15, 1.161]], 'x', -0.37, 0.337, 'bc_black');
+  b.extrude([[0.039, 0.77], [0.218, 0.77], [0.117, 1.045]], 'x', -0.192, 0.172, 'metal_dark');
+  b.quad(point(-0.333, 0.067), point(0.299, 0.067), point(0.299, 0.93), point(-0.333, 0.93), 'screen', normal);
+  b.tri(point(-0.333, 0.076, 0.003), point(-0.151, 0.73, 0.003), point(0.179, 0.076, 0.003), 'teal', normal);
+  b.tri(point(-0.103, 0.076, 0.006), point(0.166, 0.5, 0.006), point(0.299, 0.076, 0.006), 'book_green', normal);
+  for (let i = 0; i < 12; i++) {
+    const p = j => point(0.17 + 0.06 * Math.cos(j * Math.PI / 6), 0.714 + 0.12 * Math.sin(j * Math.PI / 6), 0.009);
+    b.tri(point(0.17, 0.714, 0.009), p(i), p(i + 1), 'surf', normal);
+  }
+  b.box(0.42, -0.25, 0.77, 0.66, 0.05, 0.779, 'white');
+  b.at(0.55, -0.069, 0.779, { rot: -12 }, () => {
+    b.box(-0.125, -0.15, 0, 0.125, 0.15, 0.009, 'bedding');
+    rod(b, [-0.086, -0.12, 0.022], [0.019, 0.073, 0.022], 0.012, 'wood_dark');
+  });
+  b.cyl(0.559, 0.223, 0.77, 0.075, 0.144, 'ceramic', { sides: 12 });
+  for (let i = 0; i < 5; i++) {
+    const a = 2 * Math.PI * i / 5;
+    rod(b, [0.559, 0.223, 0.79], [0.56 + Math.sin(a) * 0.093, 0.22 + Math.cos(a) * 0.093, 1.106 - 0.024 * i], 0.013,
+      ['book_red', 'toy_yellow', 'book_blue', 'wood_dark', 'book_green'][i]);
+  }
+  b.cyl(-0.61, 0.19, 0.77, 0.113, 0.033, 'shop_green', { sides: 12 });
+  rod(b, [-0.61, 0.19, 0.79], [-0.687, 0.24, 1.219], 0.019, 'shop_green');
+  rod(b, [-0.687, 0.24, 1.219], [-0.39, -0.055, 1.385], 0.019, 'shop_green');
+  b.sphere(-0.687, 0.24, 1.219, 0.045, 'gold', { segs: 8, rings: 4 });
+  b.cyl(-0.39, -0.055, 1.238, 0.14, 0.155, 'teal', { r2: 0.04, sides: 12 });
+  b.cyl(-0.39, -0.055, 1.218, 0.132, 0.02, 'lamp');
+  b.at(-0.18, -0.731, 0, { rot: -23 }, () => {
+    for (const x of [-0.178, 0.178]) for (const y of [-0.181, 0.181])
+      rod(b, [x * 1.19, y * 1.16, 0], [x, y, 0.441], 0.024, 'wood_dark');
+    b.box(-0.241, -0.222, 0.42, 0.241, 0.222, 0.475, 'wood_light');
+    b.box(-0.219, -0.2, 0.475, 0.219, 0.2, 0.515, 'teal');
+    for (const x of [-0.192, 0.192]) rod(b, [x, -0.21, 0.47], [x, -0.268, 0.837], 0.023, 'wood_dark');
+    b.box(-0.246, -0.285, 0.739, 0.246, -0.239, 0.856, 'wood_light');
+  });
 }
 
 export function bed(b, w = 1.6, d = 2.0) {

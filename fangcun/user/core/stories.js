@@ -25,6 +25,7 @@ export function drawingWorld(world, { report = false, visit = null } = {}) {
         if (it.kind === 'dog' || it.kind === 'cat') {
           if (['tan', 'black', 'grey', 'ginger', 'white'].includes(it.coat)) obj.coat = it.coat;
         }
+        if (it.kind === 'curtains' && ['nursery', 'bedroom'].includes(it.room)) obj.room = it.room;
         if (it.rack === true && (it.kind === 'bike' || it.kind === 'surfboard')) obj.rack = true;
         return entry(it, pid + 'i' + k, obj);
       });

@@ -65,7 +65,7 @@
   { "id": "m054", "title": "新房全屋定制柜子做到顶（2026 年 12 月下单）", "state": "active", "parent": "m049", "progress": "改了三版图，主卧衣柜做不做到顶还在算钱", "items": ["tall_cabinets"] },
   { "id": "m055", "title": "新房厨房给嵌入式烤箱留一个位置", "state": "active", "parent": "m054", "progress": "柜子厂要先拿到烤箱的尺寸" },
   { "id": "m056", "title": "新房里汤圆的房间（朝南那间小卧室）", "state": "emerging", "parent": "m049", "progress": "先放婴儿床，以后换一米二的小床" },
-  { "id": "m057", "title": "新房儿童房的遮光窗帘", "state": "waiting", "parent": "m056", "progress": "汤圆白天睡觉怕亮，等柜子装完再量尺寸", "items": ["curtains"] },
+  { "id": "m057", "title": "新房儿童房的遮光窗帘", "state": "waiting", "parent": "m056", "progress": "汤圆白天睡觉怕亮，等柜子装完再量尺寸", "items": [{ "kind": "curtains", "room": "nursery" }] },
   { "id": "m058", "title": "新房儿童房装吸顶灯还是无主灯", "state": "active", "parent": "m056", "progress": "婆婆要亮堂，她想暗一点", "items": ["ceiling_light"] },
   { "id": "m059", "title": "新房装修完通风多久再搬（她想等到 7 月底，婆婆说两个月够）", "state": "active", "parent": "m049", "progress": "说好先测甲醛再定" },
   { "id": "m060", "title": "2027 年 5 月请人测新房的甲醛", "state": "waiting", "parent": "m059", "progress": "" },

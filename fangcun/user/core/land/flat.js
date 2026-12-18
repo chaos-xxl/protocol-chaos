@@ -116,7 +116,7 @@ export function buildFlat(world, plan, opts) {
   const types = roomTypes(pool, nRooms);
   const roomItems = types.map(() => []);
   const fewest = () => roomItems.reduce((best, list, i) => (list.length < roomItems[best].length ? i : best), 0);
-  for (const it of pool) { const t = homeOf(it.kind, types); let i = t ? types.indexOf(t) : -1; if (i < 0) i = t === 'nursery' || t === 'gym' || t === 'kitchen' ? -1 : types.indexOf('living'); if (i < 0 && !t) i = fewest(); if (i >= 0) roomItems[i].push(it); else lines.push(`城里的一套 · ${it.part}：${it.kind} 在这套房子里没有位置，先不摆`); }
+  for (const it of pool) { const t = homeOf(it, types); let i = t ? types.indexOf(t) : -1; if (i < 0) i = t === 'nursery' || t === 'gym' || t === 'kitchen' ? -1 : types.indexOf('living'); if (i < 0 && !t) i = fewest(); if (i >= 0) roomItems[i].push(it); else lines.push(`城里的一套 · ${it.part}：${it.kind} 在这套房子里没有位置，先不摆`); }
   b.object(() => {
     b.box(bx0, by0, zb - 0.1, bx1, by1, zb + 0.1, 'stone_trim');
     for (let f = 0; f < floorsN; f++) {

@@ -52,6 +52,7 @@ for (const [id, list] of Object.entries(judgement.items || {})) {
     const kind = typeof it === 'string' ? it : it?.kind;
     if (!KINDS.has(kind)) problems.push(`物件：${id} 的「${kind}」不在词表里`);
     if (it?.coat != null && (!['cat', 'dog'].includes(kind) || !['black', 'ginger', 'tan', 'white', 'grey'].includes(it.coat))) problems.push(`物件：${id} 的毛色要写 black、ginger、tan、white 或 grey`);
+    if (it?.room != null && (kind !== 'curtains' || !['nursery', 'bedroom'].includes(it.room))) problems.push(`物件：${id} 的 room 只用于窗帘，填 nursery 或 bedroom`);
     if (it?.rack != null && (!['bike', 'surfboard'].includes(kind) || typeof it.rack !== 'boolean')) problems.push(`物件：${id} 的 rack 只用于侧挂配对的自行车和冲浪板，填 true 或 false`);
     if (kind === 'landmark') {
       if (!/^[a-z0-9_]+$/.test(it.name || '')) problems.push(`物件：${id} 的地标要有英文蛇形的 name`);

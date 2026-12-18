@@ -84,7 +84,7 @@
   { "id": "m071", "title": "布置工作台（2026 年 10 月换了电动升降桌）", "state": "active", "parent": "m064", "progress": "桌子到了，椅子还是旧的", "items": ["drawing_desk"] },
   { "id": "m072", "title": "换一把护腰的工作椅", "state": "active", "parent": "m071", "progress": "试坐了两把，1,800 和 3,200" },
   { "id": "m073", "title": "换一台能校色的显示器（书封印出来偏红以后）", "state": "active", "parent": "m064", "progress": "在 3,000 和 4,800 两台之间犹豫" },
-  { "id": "m074", "title": "卧室装遮光窗帘（白天要睡觉）", "state": "done", "parent": "m064", "progress": "2026 年 5 月装的，下午两点前屋里还是黑的", "items": ["curtains"] },
+  { "id": "m074", "title": "卧室装遮光窗帘（白天要睡觉）", "state": "done", "parent": "m064", "progress": "2026 年 5 月装的，下午两点前屋里还是黑的", "items": [{ "kind": "curtains", "room": "bedroom" }] },
   { "id": "m075", "title": "客厅窗台上的几盆植物（龟背竹、绿萝、薄荷）", "state": "active", "parent": "m064", "progress": "薄荷被年糕啃秃了" },
   { "id": "m076", "title": "2027 年回南天前买一台除湿机（2026 年 3 月画纸发了霉）", "state": "emerging", "parent": "m064", "progress": "想赶在 2 月前买" },
   { "id": "m077", "title": "书架上的画集和漫画放不下了", "state": "active", "parent": "m064", "progress": "挑了三十本旧画集挂二手，卖掉九本", "items": ["bookshelf"] },

@@ -30,7 +30,7 @@ export function normItems(list) {
       // 同一件物品可以有好几段来由。合并物件时保留各自的直接来源。
       const prev = seen.get(k);
       if (o.eventIds) prev.eventIds = [...new Set([...(prev.eventIds || []), ...o.eventIds])];
-      for (const key of ['coat', 'rack', 'label']) if (o[key] != null) prev[key] ??= o[key];
+      for (const key of ['coat', 'rack', 'label', 'room']) if (o[key] != null) prev[key] ??= o[key];
       // 同一个地标可能先在大事里提到，类型和主色后来才在下级或判断里给出。
       if (o.kind === 'landmark') for (const key of ['category', 'color']) {
         if (o[key] != null) seen.get(k)[key] ??= o[key];

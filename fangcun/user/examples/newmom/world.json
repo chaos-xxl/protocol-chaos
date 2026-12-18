@@ -36,6 +36,7 @@
       },
       {
        "kind": "curtains",
+       "room": "nursery",
        "eventIds": [
         "m057"
        ]

@@ -23,7 +23,10 @@ export const IN_ROOM = new Set(['crib', 'toys', 'stroller', 'drawing_desk', 'lap
 export const HOME_OF = { crib: 'nursery', toys: 'nursery', stroller: 'nursery', drawing_desk: 'studio', laptop: 'studio', espresso_machine: 'kitchen', treadmill: 'gym', medals: 'gym', tall_cabinets: 'living', curtains: 'living', window_wall: 'living', bookshelf: 'living' };
 /** 要哪几间屋：物件要的房间按它所在那一处的件数排先后，不够的用客厅、卧室、厨房补上，最多 n 间。 */
 /** 物件进哪种屋：有画室时书架跟着进画室，其余按 HOME_OF。 */
-export const homeOf = (kind, types) => (kind === 'bookshelf' && types.includes('studio') ? 'studio' : HOME_OF[kind]);
+export function homeOf({ kind, room }, types) {
+  if (kind === 'curtains' && ['nursery', 'bedroom'].includes(room) && types.includes(room)) return room;
+  return kind === 'bookshelf' && types.includes('studio') ? 'studio' : HOME_OF[kind];
+}
 export function roomTypes(pool, n) {
   const types = [];
   for (const it of pool) { const t = HOME_OF[it.kind]; if (t && !types.includes(t)) types.push(t); }
@@ -41,8 +44,8 @@ export function furnish(b, ctx, R, type, items, wallMat) {
     const it = take(kind);
     if (!it) return;
     b.feature(it, kind, () => fn(it), {
-      inside: R.rail || true, angle: kind === 'curtains' ? -7 : -38,
-      elevation: kind === 'crib' ? 13 : kind === 'tall_cabinets' ? 11 : 19,
+      inside: R.rail || true, angle: kind === 'curtains' ? -41 : -38,
+      elevation: kind === 'curtains' ? 3 : ['crib', 'drawing_desk'].includes(kind) ? 13 : kind === 'tall_cabinets' ? 11 : 19,
     });
     placed.push(kind);
   };
@@ -58,6 +61,13 @@ export function furnish(b, ctx, R, type, items, wallMat) {
   b.object(() => b.at(x0 + 0.11, y0 + 1.8, zf + 1.1, { rot: 90 }, () => L.wallArt(b, 0.9, 0.7, ['toy_yellow', 'toy_red', 'toy_blue'])));
   const spot = { a: [x0 + 1.6, y0 + 1.6], b: [cx + 0.6, y0 + 1.3], c: [x1 - 1.1, y0 + 1.0], d: [x0 + 1.0, y0 + 0.7], e: [cx - 0.5, y0 + 0.6] };
   const at = ([x, y], fn, opt = {}) => b.object(() => b.at(x, y, zf, opt, fn));
+  put('curtains', () => b.object(() => b.at(cx - 0.35, y1 - 0.171, zf + 1.14, () => {
+    const h = zc - zf - 1.65;
+    b.box(-1.09, -0.034, 0, 1.09, 0.074, h, 'wood_light');
+    for (const x of [-0.68, 0.018]) b.box(x, -0.045, 0.068, x + 0.662, -0.028, h - 0.07, 'glass');
+    b.cylX(-1.26, 1.26, -0.139, h, 0.02, 'wood_dark', { sides: 8 });
+    for (const x of [-0.909, 0.909]) b.at(x, -0.139, -0.061, () => L.curtain(b, 0.523, h + 0.061));
+  })));
   if (type === 'nursery') {
     at([cx, y0 + 1.4], () => L.rug(b, 3.0, 1.8));
     put('crib', () => at(spot.a, () => L.crib(b), { scale: 1.15 }));
@@ -86,7 +96,6 @@ export function furnish(b, ctx, R, type, items, wallMat) {
     at([cx, y0 + 1.1], () => L.coffeeTable(b), {});
     put('tall_cabinets', () => b.object(() => b.at(x1 - 1.06, y0 + 2.36, zf, { rot: -90 }, () => L.tallCabinets(b, 1.6, zc - zf - 0.1, rand))));
     put('bookshelf', () => at([x0 + 0.85, y0 + 1.9], () => L.bookshelf(b, 1.0, rand), { scale: 1.1, rot: 24 }));
-    put('curtains', () => { for (const yy of [y0 + 0.6, y0 + 2.4]) b.object(() => b.at(x0 + 0.25, yy, zf, { rot: 90 }, () => L.curtain(b, 0.5, zc - zf - 0.3))); });
     if (!placed.includes('bookshelf')) at([x0 + 0.5, y0 + 1.4], () => L.arcLamp(b), { rot: -20 });
   }
   // 小东西：哪间屋都能摆
@@ -206,7 +215,7 @@ export function buildHouse(world, plan, opts) {
   // 物件进它那种房间；小东西先跟着它那一处，处没有对应的屋就进第一间
   const roomItems = types.map(() => []);
   for (const it of pool) {
-    const t = homeOf(it.kind, types);
+    const t = homeOf(it, types);
     let i = t ? types.indexOf(t) : -1;
     if (i < 0) i = t ? types.indexOf('living') : (roomItems.findIndex((list) => list.length < 3) + 1 || 1) - 1;
     roomItems[Math.max(0, i)].push(it);
