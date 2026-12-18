@@ -169,6 +169,7 @@ def('palm', '#6AAA4E', { t: 'leaves' }, { sway: true });
 def('palm_trunk', '#9C7B55', { t: 'rows', h: 0.18 });
 def('surf', '#F2C14E', null, { figure: true });
 def('surf_stripe', '#E2553F', null, { figure: true });
+def('gingham', '#EA9B82', null, { figure: true });
 def('tent', '#E9744E', null, { figure: true });
 def('tent_dark', '#B9563A', null, { figure: true });
 def('mushroom', '#D9483A', null, { figure: true });

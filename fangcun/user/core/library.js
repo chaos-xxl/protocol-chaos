@@ -751,8 +751,33 @@ export function surfboard(b) {
 }
 
 export function tent(b) {
-  b.extrude([[-0.9, 0], [0.9, 0], [0, 1.15]], 'y', -0.8, 0.8, 'tent', { cap: 'tent_dark' });
-  b.extrude([[-0.28, 0], [0.28, 0], [0, 0.62]], 'y', -0.82, -0.8, 'black');
+  // 外帐沿中脊向两边垂下。入口留空，里面有铺盖和卷起的睡袋。
+  b.box(-0.804, -0.788, -0.04, 0.804, 0.77, 0.044, 'wood_dark');
+  b.extrude([[-0.84, 0], [0.84, 0], [0, 1.138]], 'y', 0.707, 0.746, 'tent_dark');
+  b.box(-0.45, -0.794, 0.043, 0.39, 0.58, 0.097, 'bedding_blue');
+  b.cylX(-0.342, 0.295, -0.48, 0.191, 0.095, 'teal');
+  for (const x of [-0.23, 0.19]) b.cylX(x, x + 0.04, -0.48, 0.191, 0.101, 'cream');
+  for (const s of [-1, 1]) {
+    const roof = [[0, 1.188], [s * 0.36, 0.657], [s * 0.93, 0.093]];
+    for (let i = 0; i < 2; i++) {
+      const [x, z] = roof[i], [u, v] = roof[i + 1];
+      b.extrude([[x, z], [u, v], [u, v - 0.05], [x, z - 0.05]], 'y', -0.907, 0.879, 'tent');
+      for (const y of [-0.913, 0.885]) rod(b, [x, y, z - 0.015], [u, y, v - 0.015], 0.019, 'cream');
+    }
+    b.extrude([[0, 1.165], [s * 0.87, 0.008], [s * 0.413, 0.008], [s * 0.138, 0.632]], 'y', -0.781, -0.74, 'tent_dark');
+    b.extrude([[0, 1.15], [s * 0.649, 0.329], [s * 0.322, 0.41]], 'y', -0.789, -0.782, 'tent');
+    rod(b, [s * 0.405, -0.797, 0.051], [s * 0.016, -0.797, 1.055], 0.015, 'book_cream');
+    b.cylY(-0.909, 0.874, 0.921 * s, 0.08, 0.03, 'tent_dark', { sides: 8 });
+    for (const y of [-0.724, 0.722]) {
+      rod(b, [0.345 * s, y, 0.675], [1.164 * s, y, 0.048], 0.009, 'cream');
+      b.cyl(1.165 * s, y, -0.042, 0.028, 0.175, 'wood_dark', { sides: 6 });
+    }
+  }
+  b.cylY(-0.968, 0.912, 0, 1.176, 0.032, 'wood_dark', { sides: 8 });
+  rod(b, [0, -0.915, 1.18], [0, -0.915, 0.979], 0.008, 'gold');
+  b.cyl(0, -0.915, 0.832, 0.071, 0.145, 'paper_lamp', { sides: 8 });
+  b.cyl(0, -0.915, 0.971, 0.095, 0.067, 'shop_green', { r2: 0.027, sides: 8 });
+  b.cyl(0, -0.915, 0.815, 0.084, 0.032, 'shop_green', { sides: 8 });
 }
 
 export function tripod(b) {
@@ -767,17 +792,48 @@ export function tripod(b) {
 }
 
 export function picnic(b, rand) {
-  b.box(-0.8, -0.6, 0, 0.8, 0.6, 0.02, 'red_stripes');
-  b.box(-0.3, -0.2, 0.02, 0.1, 0.1, 0.24, 'wicker');
-  b.cyl(0.4, 0.2, 0.02, 0.1, 0.08, 'ceramic', { sides: 8 });
-  for (let k = 0; k < 3; k++) b.sphere(0.35 + rand() * 0.2, -0.25 + k * 0.1, 0.07, 0.05, ['flower_red', 'flower_yellow', 'leaf'][k], { segs: 6, rings: 4 });
+  b.box(-0.814, -0.614, -0.015, 0.814, 0.614, 0.02, 'cream');
+  for (let i = 0; i < 12; i++) for (let j = 0; j < 9; j++) {
+    const x = -0.8 + i * 2 / 15, y = -0.6 + j * 2 / 15;
+    const mat = i % 2 && j % 2 ? 'book_red' : (i + j) % 2 ? 'gingham' : 'cream';
+    b.quad([x,y,0.021], [x+2/15,y,0.021], [x+2/15,y+2/15,0.021], [x,y+2/15,0.021], mat, [0,0,1]);
+  }
+  b.at(-0.332, 0.13, 0.021, { rot: -14 }, () => {
+    b.box(-0.239, -0.16, 0, 0.239, 0.16, 0.21, 'wicker');
+    for (let i = 0; i < 4; i++) {
+      const z = 0.02 + i * 0.061;
+      b.box(-0.25, -0.168, z, 0.25, 0.168, z + 0.018, 'wood_dark');
+    }
+    for (const y of [-0.173, 0.173]) {
+      for (let i = 0; i < 8; i++) {
+        const p = j => [0.217 * Math.cos(j * Math.PI / 8), y, 0.188 + 0.24 * Math.sin(j * Math.PI / 8)];
+        rod(b, p(i), p(i + 1), 0.015, 'wood_dark');
+      }
+    }
+    b.box(-0.237, -0.152, 0.216, 0.237, 0.152, 0.24, 'wood_light');
+  });
+  for (let i = 0; i < 2; i++) b.at(-0.39 + i * 0.34, -0.315, 0.022, { scale: 1.65, rot: 18 - 54 * i },
+    () => cup(b, 0, 0, 0, i ? 'teal' : 'ceramic', true));
+  b.cyl(0.34, 0.081, 0.021, 0.211, 0.037, 'ceramic', { r2: 0.242, sides: 16 });
+  for (let k = 0; k < 3; k++) {
+    const x = 0.24 + k * 0.107, y = k === 1 ? 0.176 : 0.009;
+    b.sphere(x, y, 0.134, 0.085 + 0.013 * rand(), k === 1 ? 'flower_yellow' : 'book_red', { segs: 8, rings: 6 });
+    rod(b, [x, y, 0.21], [x - 0.018, y, 0.253], 0.011, 'wood_dark');
+    b.sphere(x + 0.03, y, 0.224, 0.05, 'leaf', { sy: 0.6, sz: 0.23, segs: 6, rings: 4 });
+  }
 }
 
 export function mushrooms(b, rand) {
   for (let k = 0; k < 3; k++) {
-    const x = (rand() - 0.5) * 0.5, y = (rand() - 0.5) * 0.5, h = 0.12 + rand() * 0.12;
-    b.cyl(x, y, 0, 0.03, h, 'white', { sides: 6 });
-    b.sphere(x, y, h, 0.08 + rand() * 0.04, 'mushroom', { sz: 0.6, segs: 8, rings: 4 });
+    const a = (k + rand() * 0.19) * 2.094, d = 0.135 + 0.061 * rand();
+    const x = d * Math.cos(a), y = d * Math.sin(a), h = 0.12 + rand() * 0.12, r = 0.08 + rand() * 0.04;
+    b.cyl(x, y, 0, 0.044, h, 'cream', { r2: 0.028, sides: 7 });
+    b.sphere(x, y, h, r, 'mushroom', { sz: 0.64, segs: 9, rings: 6 });
+    for (let i = 0; i < 4; i++) {
+      const t = a + i * Math.PI / 2;
+      b.sphere(x + 0.54 * r * Math.sin(t), y + 0.54 * r * Math.cos(t), h + 0.49 * r,
+        0.148 * r, 'cream', { sz: 0.58, segs: 5, rings: 3 });
+    }
   }
 }
 
