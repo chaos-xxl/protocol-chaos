@@ -877,33 +877,97 @@ export function vegetableBed(b, w = 2.4, d = 1.1, rand) {
   }
 }
 
-/** 小船：船头朝 +x，船身白色带一道蓝，船尾一台舷外机。big 是潜水船（带船舱、顶棚）。 */
-export function boat(b, { big = false } = {}) {
-  const L2 = big ? 2.3 : 1.4, W = big ? 0.85 : 0.55, Hh = big ? 0.55 : 0.38;
-  const prof = [[-L2, Hh], [-L2, 0.08], [-L2 * 0.6, 0], [L2 * 0.55, 0], [L2, Hh * 0.9], [L2 * 0.98, Hh]];
-  b.extrude(prof, 'y', -W, W, 'hull');
-  b.extrude([[-L2, Hh - 0.12], [L2 * 0.98, Hh - 0.12], [L2 * 0.99, Hh - 0.04], [-L2, Hh - 0.04]], 'y', -W - 0.01, W + 0.01, 'hull_stripe');
-  b.box(-L2 + 0.08, -W + 0.08, Hh - 0.1, L2 * 0.8, W - 0.08, Hh - 0.06, 'deck');
-  b.box(-L2 - 0.22, -0.1, Hh - 0.3, -L2 - 0.02, 0.1, Hh + 0.25, 'black');
-  if (big) {
-    b.box(-0.6, -0.55, Hh - 0.06, 0.5, 0.55, Hh + 0.75, 'white');
-    b.box(-0.58, -0.56, Hh + 0.3, 0.48, 0.56, Hh + 0.6, 'glass');
-    b.box(-1.9, -0.8, Hh + 1.2, 0.6, 0.8, Hh + 1.27, 'hull_stripe');
-    for (const [x, y] of [[-1.85, -0.75], [-1.85, 0.75]]) b.box(x - 0.03, y - 0.03, Hh - 0.06, x + 0.03, y + 0.03, Hh + 1.2, 'metal_light');
-    for (let k = 0; k < 4; k++) b.cyl(-1.6 + k * 0.28, 0.62, Hh - 0.06, 0.09, 0.55, 'tank_yellow', { sides: 8 });
-  } else for (const x of [-0.5, 0.35]) b.box(x - 0.1, -W + 0.06, Hh - 0.2, x + 0.1, W - 0.06, Hh - 0.14, 'wood_light');
+/** 气瓶有阀门、肩部和两条固定带。架子和潜水船上用同一套。 */
+function tank(b, x, y, z, mat = 'tank_yellow') {
+  b.cyl(x, y, z, 0.105, 0.64, mat, { sides: 10 });
+  b.sphere(x, y, z + 0.64, 0.105, mat, { sz: 0.76, segs: 10, rings: 5 });
+  for (const dz of [0, 0.38, 0.57]) b.cyl(x, y, z + dz, 0.112, 0.042, 'bc_black', { sides: 10 });
+  b.cyl(x, y, z + 0.7, 0.035, 0.084, 'metal_light', { sides: 8 });
+  b.cylX(x - 0.046, x + 0.064, y, z + 0.76, 0.022, 'metal_dark', { sides: 8 });
 }
 
-/** 潜水装备：一个架子，挂着两套浮力背心和气瓶，地上一双脚蹼。 */
-export function diveGear(b) {
-  b.box(-0.6, -0.05, 1.25, 0.6, 0.05, 1.3, 'wood_dark');
-  for (const s of [-1, 1]) b.box(s * 0.58 - 0.03, -0.25, 0, s * 0.58 + 0.03, 0.25, 1.3, 'wood_dark');
-  for (const x of [-0.27, 0.27]) {
-    b.cyl(x, 0.12, 0.18, 0.11, 0.7, 'tank_yellow', { sides: 10 });
-    b.sphere(x, 0.12, 0.88, 0.1, 'tank_yellow', { segs: 8, rings: 5 });
-    b.box(x - 0.2, -0.1, 0.4, x + 0.2, 0.02, 1.15, 'bc_black');
+/** 船头朝 +x。船底收窄，蓝边露在水线上，船尾是舷外机和下水梯。 */
+export function boat(b, { big = false } = {}) {
+  const l = big ? 2.3 : 1.4, w = big ? 0.85 : 0.55, h = big ? 0.55 : 0.38;
+  const rim = [[-1, -0.83], [-0.94, -1], [0.48, -1], [0.7, -0.86], [0.87, -0.56], [1, -0.12]];
+  const outline = [...rim, ...rim.map(([x, y]) => [x, -y]).reverse()];
+  const layer = (k, z, top, mat) => b.extrude(outline.map(([x, y]) => [x * l * k, y * w * k]), 'z', z, top, mat);
+  layer(0.87, 0, h * 0.39, 'hull_stripe');
+  layer(0.95, h * 0.32, h * 0.59, 'hull');
+  layer(0.986, h * 0.59, h * 0.76, 'hull_stripe');
+  layer(1, h * 0.76, h, 'hull');
+  layer(0.926, h, h + 0.018, 'deck');
+  b.box(-l - 0.18, -0.18, 0.08, -l + 0.06, 0.18, h + 0.12, 'metal_dark');
+  b.box(-l - 0.25, -0.16, h + 0.05, -l + 0.04, 0.16, h + 0.26, 'bc_black');
+  b.box(-l - 0.26, -0.17, h + 0.11, -l + 0.04, 0.17, h + 0.15, 'toy_red');
+  if (!big) {
+    for (const x of [-0.5, 0.35]) b.box(x - 0.11, -w + 0.06, h, x + 0.11, w - 0.06, h + 0.09, 'wood_light');
+    return;
   }
-  for (const x of [-0.15, 0.15]) b.at(x, -0.55, 0, () => b.extrude([[-0.08, -0.22], [0.08, -0.22], [0.11, 0.22], [-0.11, 0.22]], 'z', 0, 0.03, 'ribbon_blue'));
+  b.box(-0.6, -0.52, h, 0.6, 0.52, h + 0.47, 'hull');
+  b.extrude([[-0.59, h + 0.45], [0.55, h + 0.45], [0.36, h + 1.02], [-0.59, h + 1.02]],
+    'y', -0.5, 0.5, 'lens');
+  b.box(-0.645, -0.56, h + 1.02, 0.52, 0.56, h + 1.13, 'hull');
+  b.box(-1.95, -0.8, h + 1.13, 0.64, 0.8, h + 1.225, 'hull_stripe');
+  for (const s of [-1, 1]) {
+    for (const x of [-1.82, -0.62]) b.cyl(x, s * 0.72, h, 0.032, 1.13, 'metal_light', { sides: 7 });
+    for (const x of [-0.58, -0.025, 0.5]) rod(b, [x, s * 0.51, h + 0.44],
+      [x > 0.4 ? x - 0.16 : x, s * 0.51, h + 1.03], 0.027, 'hull');
+    for (const x of [-0.32, 0.13]) {
+      b.cylY(s * 0.515, s * 0.545, x, h + 0.235, 0.108, 'metal_light', { sides: 12 });
+      b.cylY(s * 0.545, s * 0.554, x, h + 0.235, 0.08, 'lens', { sides: 12 });
+    }
+    // 船头防护栏跟着收尖的船舷走。
+    let prev;
+    for (const [u, v] of [[0.11, 0.94], [0.49, 0.94], [0.71, 0.78], [0.88, 0.44], [0.967, 0]]) {
+      const x = u * l, y = s * v * w, top = [x, y, h + 0.32 + 0.12 * u];
+      if (y || s === 1) rod(b, [x, y, h], top, 0.022, 'metal_light');
+      if (prev) rod(b, prev, top, 0.023, 'hull');
+      prev = top;
+    }
+  }
+  for (let k = 0; k < 4; k++) tank(b, -1.66 + k * 0.255, 0.56, h + 0.018, k % 2 ? 'metal_light' : 'tank_yellow');
+  hoop(b, -0.615, -0.786, h + 0.605, 0.277, 0.09, 0.054, i => i % 6 < 2 ? 'hull' : 'surf_stripe');
+  for (const y of [-0.63, -0.31]) {
+    b.cyl(-l - 0.1, y, 0.07, 0.024, h + 0.18, 'metal_light', { sides: 6 });
+    rod(b, [-l - 0.1, y, h + 0.25], [-l + 0.12, y, h], 0.022, 'metal_light');
+  }
+  for (let k = 0; k < 3; k++) b.cylY(-0.64, -0.30, -l - 0.10, 0.14 + k * 0.17, 0.026, 'metal_light', { sides: 6 });
+  b.cyl(-0.23, 0, h + 1.22, 0.025, 0.61, 'metal_dark', { sides: 6 });
+  b.extrude([[-0.23, h + 1.8], [-0.63, h + 1.70], [-0.23, h + 1.60]], 'y', -0.012, 0.012, 'surf_stripe');
+  b.sphere(-0.23, 0, h + 1.84, 0.047, 'hull', { segs: 6, rings: 4 });
+}
+
+/** 店里一排待检气瓶和软管，码头上晾的是自己的湿衣。 */
+export function diveGear(b, personal = false) {
+  const w = personal ? 0.54 : 0.62, h = personal ? 1.52 : 1.15;
+  for (const x of [-w, w]) {
+    b.box(x - 0.04, -0.21, 0, x + 0.04, 0.21, 0.077, 'wood_dark');
+    b.cyl(x, 0, 0.03, 0.037, h, 'metal_light', { sides: 7 });
+  }
+  b.cylX(-w - 0.055, w + 0.055, 0, h, 0.038, 'wood_dark', { sides: 8 });
+  if (personal) {
+    b.cyl(0, 0, h - 0.21, 0.018, 0.23, 'metal_dark', { sides: 6 });
+    for (const s of [-1, 1]) {
+      rod(b, [0, 0, h - 0.058], [s * 0.27, 0, h - 0.23], 0.022, 'wood_light');
+      rod(b, [s * 0.23, 0, 1.24], [s * 0.41, 0, 0.78], 0.069, 'bc_black');
+      rod(b, [s * 0.18, -0.08, 1.26], [s * 0.275, -0.073, 1.15], 0.045, 'teal');
+      rod(b, [s * 0.086, 0, 0.81], [s * 0.14, 0, 0.16], 0.084, 'bc_black');
+      b.box(s * 0.116 - 0.063, -0.092, 0.33, s * 0.116 + 0.063, -0.082, 0.49, 'metal_dark');
+    }
+    b.extrude([[-0.245, 1.285], [0.245, 1.285], [0.162, 0.96], [0.177, 0.74], [-0.177, 0.74], [-0.162, 0.96]], 'y', -0.09, 0.09, 'bc_black');
+    b.box(-0.011, -0.098, 0.9, 0.011, -0.09, 1.28, 'metal_light');
+    b.box(-0.085, -0.092, 1.283, 0.085, 0.09, 1.335, 'teal');
+  } else {
+    b.box(-w, -0.21, 0, w, 0.21, 0.16, 'wood_dark');
+    for (let i = 0; i < 4; i++) tank(b, -0.435 + 0.29 * i, -0.042, 0.16, i === 2 ? 'metal_light' : 'tank_yellow');
+    hoop(b, w - 0.04, -0.23, 0.91, 0.212, 0.032, 0.025, 'black');
+    b.cylY(-0.292, -0.216, w - 0.066, 0.71, 0.061, 'bc_black', { sides: 8 });
+  }
+  for (const s of [-1, 1]) b.at(s * 0.13, -0.37, 0, s * 9, () => {
+    b.extrude([[-0.1, -0.24], [0.1, -0.24], [0.069, 0.218], [-0.069, 0.218]], 'z', 0, 0.037, personal ? 'surf' : 'teal');
+    b.sphere(0, 0.117, 0.045, 0.066, 'bc_black', { sy: 1.45, sz: 0.78, segs: 8, rings: 4 });
+  });
 }
 
 /** 终点拱门：两根圆柱撑一道横幅，横幅两色。w 是两柱之间的宽，正面朝 -y。 */

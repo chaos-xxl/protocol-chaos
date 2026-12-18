@@ -44,7 +44,10 @@ export function settlement(b, ctx, region, slot, { gh = 1.7, fh = 1.25, lines = 
     x += (w + gap) * k;
   }
   // 楼前一条铺地
-  if (out.length) b.object(() => b.box(slot.x0 - 0.2, slot.y0 - 1.3, slot.z - 0.02, x - gap * k + 0.2, slot.y0, slot.z + 0.04, 'paving_plaza'));
+  if (out.length) b.object(() => {
+    b.box(slot.x0 - 0.15, slot.y0 - 1.25, slot.z - 0.48, x - gap * k + 0.15, slot.y0, slot.z - 0.02, 'stone_wall');
+    b.box(slot.x0 - 0.2, slot.y0 - 1.3, slot.z - 0.02, x - gap * k + 0.2, slot.y0, slot.z + 0.04, 'paving_plaza');
+  });
   return out;
 }
 

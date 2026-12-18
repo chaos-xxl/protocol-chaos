@@ -43,6 +43,12 @@ for (const name of ['cafe', 'diver', 'ranger', 'newmom', 'illustrator', 'runner'
       for (const r of single.regions) for (const p of r.parts) for (const it of p.items) if (it.kind === 'bike') delete it.rack;
       assert.ok(!buildWorld(single, { items }).scene.features.some(f => f.companion));
     }
+    if (name === 'diver') {
+      const gear = of('dive_gear');
+      assert.equal(gear.length, 2);
+      assert.match(gear[0].records[0].title, /自己/);
+      assert.match(gear[1].records[0].title, /气瓶/);
+    }
     if (name === 'illustrator') assert.deepEqual(of('cat').map(o => o.label), ['黑猫墨鱼', '橘白猫年糕']);
     if (name === 'newmom') assert.equal(of('crib')[0].records.length, 2);
     if (name === 'ranger') assert.match(of('dog')[0].records[0].title, /饭团/);

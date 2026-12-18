@@ -118,8 +118,22 @@ export function buildIsland(world, plan, opts) {
   });
 
   // ---------------------------------------------------------------- 户外物件
+  // 栈桥和店门口各自有一块空地，个人湿衣与店里气瓶可以同时画，来源也各自保留。
+  const personal = itemsOf(main).find(it => it.kind === 'dive_gear');
+  const rental = townSlot && itemsOf(town).find(it => it.kind === 'dive_gear');
+  if (personal) {
+    const x = Math.max(pierX0 + 0.75, endX0 - 4.16);
+    b.feature(personal, 'dive_gear', () => b.object(() => b.at(x, PIER_Y + 0.33, deckZ, () => L.diveGear(b, true))), { angle: -41, elevation: 37 });
+    lines.push('岛上 · 潜水装备在栈桥边');
+  }
+  if (rental) {
+    b.feature(rental, 'dive_gear', () => b.object(() => b.at(townSlot.x - 2.23, townSlot.y - 2.42,
+      T + townSlot.h + 0.04, { scale: 0.8 }, () => L.diveGear(b))), { angle: -27 });
+    lines.push('岛上 · 气瓶架在店铺前');
+  }
   const out = [], seen = new Set();
   for (const r of [main, ...Object.values(extras)]) for (const it of itemsOf(r)) {
+    if (it.key && (it.key === personal?.key || it.key === rental?.key)) continue;
     if (r === home && ROOM_KINDS.has(it.kind)) continue;
     if (r === town && ['logo_sign', 'mini_pc', 'tiny_cube', 'espresso_machine', 'laptop'].includes(it.kind)) continue;
     if (it.kind === 'ski_mountain' || seen.has(it.kind)) continue;
