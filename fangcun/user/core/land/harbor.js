@@ -138,7 +138,7 @@ export function buildHarbor(world, plan, opts) {
   const spots = [[0.15, 'small'], [0.4, 'big'], [0.62, 'small'], [0.85, 'tall'], [0.28, 'small']].map(([t, size]) => { const x = bx(t), y = coast.yAt(x) + 1.3; return { x, y, size }; }).filter((s) => cl.free(s.x, s.y, 0.3));
   spots.push({ x: pierX - 1.6, y: pierY1 + 1.4, z: T + SEA - 0.12, size: 'water' }, { x: -9.4, y: 6.6, size: 'big' });
   placeOutdoor(b, ctx, out, spots, zAt, lines, '海边', { OUTDOOR, FIT });
-  for (const s of spots) if (s.used) cl.add(s.x, s.y, 1.4, 1.4, s.used);
+  for (const s of spots) if (s.used) cl.add(s.x, s.y, s.clearance || 1.4, s.clearance || 1.4, s.used);
 
   // ---------------------------------------------------------------- 树：沙滩上棕榈，坡上一片，礁石上一棵
   const rv = ctx.rand('harbor-veg'), taken = [];

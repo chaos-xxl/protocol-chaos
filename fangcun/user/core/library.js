@@ -265,13 +265,78 @@ export function bollard(b) {
   b.cyl(0, 0, 0.5, 0.09, 0.05, 'metal_light', { sides: 8 });
 }
 
-export function bike(b) {
-  for (const x of [-0.42, 0.42]) { b.cylY(-0.03, 0.03, x, 0.3, 0.3, 'black', { sides: 14 }); b.cylY(-0.035, 0.035, x, 0.3, 0.06, 'metal_light', { sides: 6 }); }
-  b.extrude([[-0.42, 0.3], [-0.05, 0.32], [0.3, 0.62], [0.26, 0.66], [-0.08, 0.38], [-0.4, 0.36]], 'y', -0.025, 0.025, 'bike');
-  b.extrude([[-0.05, 0.32], [0.42, 0.3], [0.38, 0.36], [0.0, 0.62], [-0.06, 0.6]], 'y', -0.025, 0.025, 'bike');
-  b.box(-0.16, -0.06, 0.66, 0.02, 0.06, 0.71, 'black');
-  b.box(0.27, -0.22, 0.78, 0.33, 0.22, 0.82, 'black');
-  b.box(0.27, -0.02, 0.6, 0.31, 0.02, 0.8, 'metal_dark');
+// 两端落在指定的三维点上，给车架、脚架和船上的栏杆用。
+function rod(b, [x, y, z], [u, v, h], w, mat) {
+  const d = Math.hypot(u - x, v - y), len = Math.hypot(d, h - z);
+  if (len < 0.0001) return;
+  const a = (h - z) * w / len, s = d * w / len;
+  b.at(x, y, z, Math.atan2(v - y, u - x) * 180 / Math.PI, () => {
+    b.extrude([[-a, s], [a, -s], [d + a, h - z - s], [d - a, h - z + s]], 'y', -w, w, mat);
+  });
+}
+
+// 从侧面看见的空心圈。轮胎、轮辋和救生圈共用。
+function hoop(b, x, y, z, r, w, depth, mat) {
+  const point = (i, radius) => [x + radius * Math.cos(i * Math.PI / 12), z + radius * Math.sin(i * Math.PI / 12)];
+  for (let i = 0; i < 24; i++) b.extrude([point(i, r - w), point(i, r), point(i + 1, r), point(i + 1, r - w)],
+    'y', y - depth, y + depth, typeof mat === 'string' ? mat : mat(i));
+}
+
+export function bike(b, rack = false) {
+  const frame = rack ? 'teal' : 'bike';
+  for (const x of [-0.54, 0.54]) {
+    hoop(b, x, 0, 0.35, 0.353, 0.048, 0.035, 'bc_black');
+    hoop(b, x, 0, 0.35, 0.31, 0.025, 0.032, 'cream');
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6;
+      rod(b, [x, 0, 0.35], [x + 0.29 * Math.cos(a), 0, 0.35 + 0.29 * Math.sin(a)], 0.007, 'metal_light');
+    }
+    b.cylY(-0.066, 0.066, x, 0.35, 0.043, 'metal_dark', { sides: 8 });
+  }
+  const tube = (x, z, u, v, y = 0, w = 0.027, m = frame) => rod(b, [x, y, z], [u, y, v], w, m);
+  for (const y of [-0.057, 0.057]) {
+    tube(-0.54, 0.35, -0.21, 0.83, y, 0.02);
+    tube(-0.54, 0.35, -0.02, 0.29, y, 0.021);
+    tube(0.54, 0.35, 0.34, 0.98, y);
+  }
+  tube(-0.02, 0.29, -0.26, 0.91);
+  tube(-0.02, 0.29, 0.39, 0.81);
+  tube(-0.22, 0.81, 0.38, 0.81);
+  tube(-0.24, 0.86, -0.29, 1, 0, 0.026, 'metal_light');
+  tube(0.34, 0.91, 0.30, 1.08, 0, 0.024, 'metal_light');
+  b.sphere(-0.3, 0, 1.01, 0.128, 'wood_dark', { sx: 1.16, sy: 0.68, sz: 0.37, segs: 10, rings: 4 });
+  b.cylY(-0.246, 0.246, 0.30, 1.08, 0.025, 'metal_dark', { sides: 7 });
+  for (const y of [-0.27, 0.27]) b.cylY(y - 0.075, y + 0.075, 0.30, 1.08, 0.033, 'wood_dark', { sides: 7 });
+  b.sphere(0.33, -0.145, 1.105, 0.048, 'gold', { segs: 7, rings: 4 });
+  b.cylY(-0.105, 0.075, -0.02, 0.29, 0.087, 'metal_dark', { sides: 12 });
+  tube(-0.02, 0.29, 0.12, 0.20, -0.10, 0.018, 'metal_light');
+  b.box(0.06, -0.18, 0.17, 0.18, -0.09, 0.20, 'metal_dark');
+  rod(b, [-0.02, 0, 0.3], [-0.25, 0.18, -0.01], 0.019, 'metal_dark');
+  if (rack) for (const x of [-0.51, 0.52]) {
+    b.box(x - 0.024, -0.39, 0.41 + x * 0.054, x + 0.024, 0.022, 0.45 + x * 0.054, 'metal_dark');
+    b.box(x - 0.024, -0.25, 0.425 + x * 0.054, x + 0.024, -0.216, 0.925, 'metal_dark');
+  }
+}
+
+// 保持车和板各自的来源。板竖在车左侧，扣带绕过板底的两个托架。
+export function rackedBoard(b) {
+  const shape = [[-1.35, -0.14], [-1.3, -0.21], [-0.89, -0.25], [-0.3, -0.277], [0.36, -0.27],
+    [0.89, -0.23], [1.14, -0.18], [1.3, -0.105], [1.366, -0.044], [1.38, 0]];
+  const points = arr => arr.map(([x, h]) => [x, 0.696 + h + x * 0.054]);
+  b.extrude(points([...shape, ...shape.slice(0, -1).reverse().map(([x, h]) => [x, -h])]),
+    'y', -0.37, -0.266, 'surf', { side: 'teal' });
+  const stripe = (arr, mat, y = -0.374) => b.extrude(points(arr), 'y', y, y + 0.004, mat);
+  stripe([[-1.31, -0.01], [1.35, -0.01], [1.35, 0.01], [-1.31, 0.01]], 'wood_dark');
+  stripe([[-1.34, -0.114], [-1.3, -0.201], [-1.16, -0.21], [-1.01, 0.232], [-1.31, 0.2], [-1.34, 0.12]], 'surf_stripe', -0.379);
+  stripe([[-1.08, -0.216], [-1, -0.223], [-0.84, 0.237], [-0.927, 0.239]], 'surf_stripe', -0.379);
+  stripe([[-0.948, -0.229], [-0.891, -0.23], [-0.728, 0.239], [-0.79, 0.239]], 'teal', -0.379);
+  stripe([[0.854, 0.058], [1.13, 0.081], [0.82, 0.136]], 'teal');
+  for (const x of [-0.51, 0.52]) {
+    const z = 0.696 + x * 0.054;
+    b.box(x - 0.024, -0.403, z - 0.287, x + 0.024, -0.382, z + 0.288, 'metal_dark');
+    for (const u of [z - 0.29, z + 0.27]) b.box(x - 0.024, -0.403, u, x + 0.024, -0.25, u + 0.03, 'metal_dark');
+    b.box(x - 0.03, -0.412, z - 0.172, x + 0.03, -0.396, z - 0.094, 'cream');
+  }
 }
 
 export function scooter(b) {
@@ -447,13 +512,22 @@ export function espresso(b) {
 }
 
 export function camera(b) {
-  b.box(-0.21, -0.08, 0, 0.21, 0.08, 0.26, 'black');
-  b.box(0.11, -0.13, 0, 0.23, 0.08, 0.26, 'black');
-  b.box(-0.09, -0.07, 0.26, 0.05, 0.07, 0.35, 'black');
-  b.cylY(-0.29, -0.08, -0.03, 0.13, 0.1, 'black', { sides: 12 });
-  b.cylY(-0.23, -0.19, -0.03, 0.13, 0.106, 'metal_light', { sides: 12 });
-  b.cylY(-0.3, -0.29, -0.03, 0.13, 0.075, 'lens', { sides: 12 });
-  b.cyl(0.12, 0.02, 0.26, 0.035, 0.03, 'metal_light', { sides: 8 });
+  // 银顶、取景器、两道调焦环和偏心的镜面反光，桌上和脚架上用同一台机身。
+  b.box(-0.21, -0.08, 0, 0.21, 0.08, 0.225, 'bc_black');
+  b.box(-0.21, -0.08, 0.225, 0.21, 0.08, 0.264, 'metal_light');
+  b.box(0.12, -0.132, 0.008, 0.225, 0.08, 0.24, 'wood_dark');
+  b.extrude([[-0.124, 0.255], [0.055, 0.255], [0.014, 0.324], [-0.087, 0.324]], 'y', -0.067, 0.088, 'metal_light');
+  b.box(-0.085, -0.075, 0.275, 0.016, -0.066, 0.303, 'black');
+  b.box(-0.18, 0.08, 0.035, 0.085, 0.09, 0.196, 'lens');
+  b.cylY(-0.30, -0.08, -0.03, 0.13, 0.10, 'black', { sides: 16 });
+  for (const [y, r, m] of [[-0.117, 0.112, 'metal_light'], [-0.195, 0.108, 'bc_black'], [-0.238, 0.106, 'metal_light'], [-0.287, 0.105, 'bc_black']])
+    b.cylY(y, y + 0.018, -0.03, 0.13, r, m, { sides: 16 });
+  b.cylY(-0.306, -0.30, -0.03, 0.13, 0.078, 'lens', { sides: 16 });
+  b.cylY(-0.309, -0.306, -0.033, 0.13, 0.047, 'black');
+  b.cylY(-0.31, -0.306, -0.068, 0.167, 0.015, 'metal_light', { sides: 8 });
+  b.cylY(-0.096, -0.08, 0.092, 0.191, 0.016, 'toy_red', { sides: 8 });
+  for (const x of [-0.157, 0.12]) b.cyl(x, 0.01, 0.264, 0.04, 0.022, 'metal_dark', { sides: 12 });
+  b.cyl(0.12, 0.01, 0.286, 0.025, 0.012, 'surf_stripe', { sides: 8 });
 }
 
 // 两只宠物都朝 +x。近看时留出眼睛里的高光、趾头、软垫和脸颊。只认明确给出的毛色。
@@ -646,7 +720,13 @@ export function tent(b) {
 }
 
 export function tripod(b) {
-  for (const [dx, dy] of [[-0.3, -0.2], [0.3, -0.2], [0, 0.32]]) b.extrude([[dx, 0], [dx + 0.04, 0], [0.02, 1.2], [-0.02, 1.2]], dy > 0 ? 'x' : 'y', dy - 0.02, dy + 0.02, 'metal_dark');
+  for (const [x, y] of [[-0.32, -0.20], [0.32, -0.20], [0, 0.38]]) {
+    rod(b, [x, y, 0], [0, 0, 1.07], 0.024, 'metal_dark');
+    rod(b, [x * 0.58, y * 0.58, 0.45], [0, 0, 1.07], 0.032, 'metal_light');
+    b.cyl(x, y, 0, 0.044, 0.046, 'bc_black', { sides: 6 });
+  }
+  b.cyl(0, 0, 0.94, 0.052, 0.22, 'metal_dark', { sides: 8 });
+  b.cyl(0, 0, 1.16, 0.12, 0.04, 'bc_black', { sides: 8 });
   b.at(0, 0, 1.2, { scale: 1.3 }, () => camera(b));
 }
 

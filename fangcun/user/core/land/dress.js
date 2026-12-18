@@ -99,7 +99,10 @@ export function cottage(b, ctx, region, slot, { roof = 'roof_red', wall = 'cream
  * list = [{ kind, part }]。认不出来的、放不下的报出来。
  */
 export function placeOutdoor(b, ctx, list, spots, zAt, lines, where, { OUTDOOR, FIT }) {
+  const paired = parkBike(b, list, spots, zAt);
+  if (paired) lines.push(`${where} · 冲浪板放在自行车的侧挂架上`);
   for (const it of list) {
+    if (paired?.includes(it)) continue;
     const o = OUTDOOR[it.kind];
     if (!o) { lines.push(`${where} · ${it.partLabel || it.part}：不认识 ${it.kind}，先不摆`); continue; }
     if (it.kind === 'tripod' && list.some((x) => x.kind === 'camera')) { lines.push(`${where} · ${it.partLabel || it.part}：tripod 就是 camera 脚下那个三脚架，不另摆`); continue; }
@@ -114,10 +117,34 @@ export function placeOutdoor(b, ctx, list, spots, zAt, lines, where, { OUTDOOR, 
   }
 }
 
+// 只在同一件大事明确给车和板都标了侧挂架时合摆。要有两个相邻、地面够平的空位。
+function parkBike(b, list, spots, zAt) {
+  const bike = list.find(it => it.kind === 'bike' && it.rack && it.region);
+  if (!bike) return;
+  const board = list.find(it => it.kind === 'surfboard' && it.rack && it.region === bike.region);
+  if (!board) return;
+  const free = spots.filter(s => !s.used && s.size === 'small' && s.z == null).sort((a, c) => a.x - c.x);
+  for (let i = 0; i < free.length; i++) for (let j = i + 1; j < free.length; j++) {
+    const a = free[i], d = free[j], dx = d.x - a.x, dy = d.y - a.y, len = Math.hypot(dx, dy);
+    if (len < 0.85 || len > 2.7) continue;
+    const x = (a.x + d.x) / 2, y = (a.y + d.y) / 2, rot = Math.atan2(dy, dx) * 180 / Math.PI;
+    const h = s => zAt(x + s * dx / len, y + s * dy / len);
+    const za = h(-0.54), zd = h(0.54);
+    if (Math.abs(za - zd) > 0.095) continue;
+    a.used = 'bike'; d.used = 'surfboard';
+    a.clearance = d.clearance = 3.4;
+    b.object(() => b.at(x, y, (za + zd) / 2 - 0.016, { rot }, () => {
+      b.feature(bike, 'bike', () => L.bike(b, true), { angle: rot + 149, elevation: 41, companion: board.key });
+      b.feature(board, 'surfboard', () => L.rackedBoard(b), { angle: rot - 51, elevation: 24, companion: bike.key });
+    }));
+    return [bike, board];
+  }
+}
+
 /** 一件大事里所有的物件（不含地标），记着来自哪一处。 */
 export function itemsOf(region) {
   const out = [];
-  for (const p of region?.parts || []) for (const it of p.items || []) if (it.kind !== 'landmark') out.push({ ...it, part: p.key, partLabel: label(p) });
+  for (const p of region?.parts || []) for (const it of p.items || []) if (it.kind !== 'landmark') out.push({ ...it, region: region.key, part: p.key, partLabel: label(p) });
   return out;
 }
 /** 一件大事里所有的地标，按处的件数从多到少。 */

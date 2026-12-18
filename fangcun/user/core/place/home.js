@@ -79,7 +79,7 @@ export function homeRoom(b, ctx, region, R, rand, { report = true, roof = false 
     s.taken = true;
     placed.add('cat');
     b.feature(it, 'cat', () => b.object(() => b.at(s.x, s.y, zf + 0.033,
-      { rot: -49, scale: 1.46 }, () => L.cat(b, it.coat))), { inside: region.key, roof, angle: -18 });
+      { rot: -49, scale: 1.46 }, () => L.cat(b, it.coat))), { inside: region.key, roof, angle: -30, elevation: 27 });
   }
   const NEW = [
     ['crib', 'big', (b) => b.at(0, 0, 0, { scale: 1.2 }, () => L.crib(b))],

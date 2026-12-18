@@ -34,6 +34,14 @@ for (const name of ['cafe', 'diver', 'ranger', 'newmom', 'illustrator', 'runner'
       assert.match(of('camera')[0].records[0].title, /求婚/);
       assert.match(of('camera')[1].records[0].title, /冲浪/);
       assert.match(of('bike')[0].records[0].title, /侧挂/);
+      const bike = scene.features.find(f => f.kind === 'bike');
+      const board = scene.features.find(f => f.kind === 'surfboard');
+      assert.equal(bike.companion, board.keys[0]);
+      assert.equal(board.companion, bike.keys[0]);
+      assert.notEqual(of('bike')[0].records[0].title, of('surfboard')[0].records[0].title);
+      const single = drawingWorld(world);
+      for (const r of single.regions) for (const p of r.parts) for (const it of p.items) if (it.kind === 'bike') delete it.rack;
+      assert.ok(!buildWorld(single, { items }).scene.features.some(f => f.companion));
     }
     if (name === 'illustrator') assert.deepEqual(of('cat').map(o => o.label), ['黑猫墨鱼', '橘白猫年糕']);
     if (name === 'newmom') assert.equal(of('crib')[0].records.length, 2);
