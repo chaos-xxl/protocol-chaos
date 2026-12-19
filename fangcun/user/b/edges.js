@@ -55,7 +55,7 @@ export function edges(scene, rim, clock, lite, fictional, meteo) {
     }
   }
   group.add(stone.mesh('stone-cut'), ...stream.finish());
-  const lamp = light.mesh('amber', true);
+  const lamp = light.mesh('amber', clock);
   if (lamp) group.add(lamp);
   let den;
   if (opts.fox) {

@@ -176,7 +176,7 @@ export class Brush {
       prev = row;
     }
   }
-  mesh(id, makeLight = false) {
+  mesh(id, lampClock = null) {
     if (!this.p.length) return;
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3));
@@ -190,16 +190,26 @@ export class Brush {
       side: T.DoubleSide,
       shadowSide: T.DoubleSide,
     });
-    if (makeLight) {
+    if (lampClock) {
       m.customProgramCacheKey = () => 'lit-rock';
+      // 灯芯微微明暗，晶石上的反光缓缓上移。沿用灯和晶石的合批，只在顶点取一次相位。
       m.onBeforeCompile = (s) => {
-        s.fragmentShader = s.fragmentShader.replace(
+        s.uniforms.uTime = lampClock;
+        s.vertexShader = 'uniform float uTime; varying float vGlow;\n' + s.vertexShader.replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+           float cycle = PI2 * uTime / 18.;
+           float offset = dot(position.xz, vec2(1.7, 1.31));
+           float wick = .126*sin(5.*cycle+offset) + .051*cos(11.*cycle-offset);
+           float glint = .31*sin(3.*cycle + offset - position.y*5.2);
+           vGlow = 1.52 + mix(wick, glint, step(color.r, color.b));`
+        );
+        s.fragmentShader = 'varying float vGlow;\n' + s.fragmentShader.replace(
           '#include <emissivemap_fragment>',
-          '#include <emissivemap_fragment>\ntotalEmissiveRadiance=diffuseColor.rgb*1.52;'
+          '#include <emissivemap_fragment>\ntotalEmissiveRadiance=diffuseColor.rgb*vGlow;'
         );
       };
-    }
-    if (!makeLight) {
+    } else {
       m.customProgramCacheKey = () => 'warm-grit';
       m.onBeforeCompile = (s) => {
         s.vertexShader =
@@ -219,8 +229,8 @@ export class Brush {
     }
     const o = new T.Mesh(g, m);
     o.userData.def = { id };
-    o.castShadow = !makeLight;
-    o.receiveShadow = !makeLight;
+    o.castShadow = !lampClock;
+    o.receiveShadow = !lampClock;
     return o;
   }
 }

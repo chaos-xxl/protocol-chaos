@@ -309,7 +309,7 @@ export function deepCut(o, group, sink) {
       for (const r of row) decorate(opts, side, r, rng(seed + 715 * side.s + level * 142));
     }
     // 各层使用同一套岩壁、灯光材质，后造的地层也继承当前画风。
-    for (const m of [stone.mesh('in-the-hill'), light.mesh('amber-lantern', true)]) {
+    for (const m of [stone.mesh('in-the-hill'), light.mesh('amber-lantern', o.clock)]) {
       if (!m) continue;
       const key = m.userData.def.id;
       if (surfaces.has(key)) m.material = surfaces.get(key);
