@@ -297,6 +297,14 @@ function changeStyle(on, soft = false) {
 }
 // 交互页铺到视口边缘，静帧/分享卡仍使用既定的取景与像素数。超宽屏限制总像素。
 let vpW = W * PX, vpH = H * PX, vpRatio = dpr;
+// 只给原生手机里的窄画布多留一点细节。低内存或持续掉帧就沿用网页轻量档。
+let density = desktop?.phone && lite && (navigator.deviceMemory || 4) >= 4
+  ? Math.min(1.5, window.devicePixelRatio || 1) : dpr;
+let slow = 0;
+function screenRatio(w, h) {
+  const budget = !lite ? 3300000 : desktop?.phone ? 900000 : 1250000;
+  return Math.min(density, Math.sqrt(budget / (w * h)));
+}
 function filmSize(w, h, ratio) {
   if (renderer.getPixelRatio() !== ratio) {
     renderer.setPixelRatio(ratio); composer.setPixelRatio(ratio);
@@ -308,7 +316,7 @@ function compose(w, h, x, y, s) {
   if (compact) return;
   if (w !== vpW || h !== vpH) {
     vpW = w; vpH = h;
-    vpRatio = Math.min(dpr, Math.sqrt((lite ? 1250000 : 3300000) / (w * h)));
+    vpRatio = screenRatio(w, h);
     filmSize(w, h, vpRatio);
   }
   orbit.compose(w, h, x, y, s);
@@ -374,14 +382,32 @@ if (!still && !canLodge) {
   };
   requestAnimationFrame(loop);
 }
+function deskAlpha(on) {
+  const alpha = on && desktop ? 1 : 0;
+  finish.uniforms.uDesk.value = alpha;
+  if (paper) paper.uniforms.uDesk.value = alpha;
+  scene.traverse(m => { if (m.userData.desk) m.userData.desk.value = alpha; });
+}
 // 分享卡只拍正面的完整世界。无论顺利存图与否，原来的取景、屋顶、动画、像素比都要恢复。
-const card = (scale = 2) => {
+const card = (scale = 2, widget = false) => {
   const keep = { ...orbit.pose }, room = hidden, deep = cliffs?.expanded;
   try {
     // 存图固定物件和水面的相位，保留按下按钮时的天气，不让转场和阵风跟着倒回去。
     sky.capturing = true;
     if (deep) cliffs.deepen(false);
     filmSize(W * PX, H * PX, scale); reveal(null); orbit.frameAt(orbit.front, true);
+    if (widget && desktop) {
+      deskAlpha(true);
+      try {
+        return sky.snapshots(() => {
+          life(grow ? LIVE + .5 : tStart, 0);
+          const bg = scene.background;
+          scene.background = null;
+          try { composer.render(); } finally { scene.background = bg; }
+          return renderer.domElement.toDataURL('image/png').split(',')[1];
+        });
+      } finally { deskAlpha(compact); }
+    }
     life(grow ? LIVE + 0.5 : tStart, 0);
     composer.render();
     return renderer.domElement.toDataURL('image/png');
@@ -404,7 +430,10 @@ if (interactive) {
     english: params.get('lang') === 'en',
     redraw(weatherChanged) {
       if (still && !compact) {
-        if (weatherChanged === true) update(currentTime, 0);
+        if (weatherChanged === true) {
+          renderer.shadowMap.needsUpdate = true;
+          update(currentTime, 0);
+        }
         composer.render();
       }
     },
@@ -444,6 +473,13 @@ if (canLodge) {
     canvas: renderer.domElement, ui: ui.desk, native: desktop, sky, still, time: tStart,
     touch: previewTouch(camera, meshes), paper: art.paper, soft: art.soft,
     paint(t, dt) {
+      if (density > dpr) {
+        slow = dt > .024 ? slow + dt : Math.max(0, slow - 2 * dt);
+        if (slow > 2) {
+          density = dpr;
+          vpRatio = screenRatio(vpW, vpH); filmSize(vpW, vpH, vpRatio);
+        }
+      }
       update(t, dt);
       if (!compact) orbit.tick(dt);
       if (!compact || !desktop) { composer.render(); return; }
@@ -454,10 +490,7 @@ if (canLodge) {
     compact(on) {
       if (compact === on) return;
       compact = on;
-      const alpha = on && desktop ? 1 : 0;
-      finish.uniforms.uDesk.value = alpha;
-      if (paper) paper.uniforms.uDesk.value = alpha;
-      scene.traverse(m => { if (m.userData.desk) m.userData.desk.value = alpha; });
+      deskAlpha(on);
       vpW = vpH = -1;
       if (on) {
         ui.desk.park(true);

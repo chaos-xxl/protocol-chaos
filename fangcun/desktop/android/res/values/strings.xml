@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">方寸小岛</string>
+    <string name="hint">点一下岛回去，轻触太阳、雨滴或雪花换天气。</string>
+    <string name="open">打开方寸小岛</string>
+    <string name="place">选一座岛</string>
+    <string name="sun">放晴</string>
+    <string name="rain">下雨</string>
+    <string name="snow">下雪</string>
+    <style name="App" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#215246</item>
+        <item name="android:windowBackground">#EFE9E1</item>
+        <item name="android:statusBarColor">#EFE9E1</item>
+        <item name="android:navigationBarColor">#EFE9E1</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+    <style name="Pick">
+        <item name="android:layout_width">44dp</item>
+        <item name="android:layout_height">38dp</item>
+        <item name="android:padding">8dp</item>
+        <item name="android:scaleType">fitCenter</item>
+    </style>
+</resources>

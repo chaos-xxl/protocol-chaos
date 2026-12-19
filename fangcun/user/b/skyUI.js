@@ -66,7 +66,10 @@ export function skyUI({ sky, still, tr, el, button, redraw }) {
     panel.hidden = !on;
     menu.setAttribute('aria-expanded', on);
   }
-  function close() { if (!panel.hidden) open(false); }
+  function close() {
+    if (panel.hidden) return false;
+    open(false); return true;
+  }
   addEventListener('pointerdown', e => { if (!row.contains(e.target)) close(); }, true);
   addEventListener('focusin', e => { if (!row.contains(e.target)) close(); });
   addEventListener('keydown', e => {

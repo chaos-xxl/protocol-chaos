@@ -294,7 +294,7 @@ body.fc { --ink: #243e38; --warm: #b44b2c; --soft: #716c62; --line: #77694527; -
   .fc .fc-bottom { bottom:5px; }
   .fc.open .fc-bottom { left:var(--gap); transform:none; }
   .fc .fc-nav { padding:2px 8px }
-  .fc .fc-hint { display:none }
+  .fc .fc-bottom > .fc-hint { display:none }
 }
 @media(max-height:670px) and (orientation:portrait) {
   .fc #fc-panel.focused { top:61px; max-height:calc(50dvh - 60px); }

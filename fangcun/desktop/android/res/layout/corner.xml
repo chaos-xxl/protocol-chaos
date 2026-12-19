@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center"
+    android:orientation="vertical">
+    <ImageView android:id="@+id/island" android:contentDescription="@string/open"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:src="@drawable/preview" android:scaleType="fitCenter"/>
+    <TextView android:id="@+id/choose" android:text="@string/place" android:visibility="gone"
+        android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center"
+        android:paddingHorizontal="16dp" android:paddingVertical="8dp" android:textStyle="bold"
+        android:background="@drawable/pill" android:textColor="#174C41" android:textSize="13sp"/>
+    <LinearLayout android:id="@+id/weather" android:background="@drawable/pill" android:gravity="center"
+        android:orientation="horizontal" android:padding="2dp" android:layout_width="wrap_content" android:layout_height="wrap_content">
+        <ImageView android:id="@+id/sun" style="@style/Pick" android:src="@drawable/sun"
+            android:contentDescription="@string/sun" android:background="@drawable/active"/>
+        <ImageView android:id="@+id/rain" style="@style/Pick" android:src="@drawable/rain" android:contentDescription="@string/rain"/>
+        <ImageView android:id="@+id/snow" style="@style/Pick" android:src="@drawable/snow" android:contentDescription="@string/snow"/>
+    </LinearLayout>
+</LinearLayout>

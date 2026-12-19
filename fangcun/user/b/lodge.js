@@ -32,10 +32,15 @@ function menu(ui, native, pop, phone, pack) {
     box.append(button(title, symbol, () => { show(false); toggle.focus(); action(); }, true, name));
   }
   if (native) {
-    if (!phone) add(tr('收回桌角', 'Return to desktop'), 'desk', () => native.send('fold'), 'fc-fold');
+    if (phone) {
+      add(tr('放到手机桌面', 'Add to home screen'), 'desk', () => native.send('widget'), 'fc-widget');
+      toggle.classList.add('fc-my-island');
+    } else add(tr('收回桌角', 'Return to desktop'), 'desk', () => native.send('fold'), 'fc-fold');
     add(tr('打开小岛文件', 'Open an island file'), 'file', () => native.send('choose'), 'fc-open-island');
-    if (phone) add(tr('更新桌面组件', 'Update widget'), 'desk', () => native.receive('pin'), 'fc-widget');
-    else add(tr('下次还看这座岛', 'Remember this view'), 'star', () => native.receive('pin'), 'fc-remember');
+    if (phone) {
+      add(tr('去海湾', 'Visit the bay'), 'sun', () => native.receive('bay'), 'fc-bay');
+      add(tr('去林谷', 'Visit the valley'), 'wind', () => native.receive('forest'), 'fc-valley');
+    } else add(tr('下次还看这座岛', 'Remember this view'), 'star', () => native.receive('pin'), 'fc-remember');
   } else if (pop) add(tr('浮在桌面', 'Open floating view'), 'desk', pop, 'fc-float-island');
   add(tr('另存桌角文件', 'Save an .island file'), 'save', async () => {
     try {
@@ -47,8 +52,11 @@ function menu(ui, native, pop, phone, pack) {
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     } catch { ui.notify(tr('无法导出，请检查风景和物件。', 'Check the scenery and objects before exporting.')); }
   }, 'fc-export-island');
+  if (phone) add(tr('清除桌面风景', 'Clear widget scenery'), 'back', () => native.send('forget'), 'fc-forget');
   const tip = document.createElement('p');
-  tip.textContent = tr('桌角文件只带风景和物件。想带走文字，请单独保管本机记录或小清单。', 'The .island file carries scenery and objects only. Keep your local notes separately.');
+  tip.textContent = phone
+    ? tr('组件只显示风景和物件。点岛回来，点天气换景。想留住文字，请另存小清单。', 'Tap your island to return or a weather icon to change the scene. Save your notes separately.')
+    : tr('桌角文件只带风景和物件。想带走文字，请单独保管本机记录或小清单。', 'The .island file carries scenery and objects only. Keep your local notes separately.');
   box.append(tip);
   document.addEventListener('pointerdown', e => {
     if (!box.hidden && !toggle.contains(e.target) && !box.contains(e.target)) show(false);
@@ -61,7 +69,10 @@ function menu(ui, native, pop, phone, pack) {
       e.stopImmediatePropagation(); show(false); toggle.focus();
     }
   }, true);
-  return () => show(false);
+  return () => {
+    if (box.hidden) return false;
+    show(false); toggle.focus({ preventScroll: true }); return true;
+  };
 }
 
 // 浏览器的画中画和系统小窗共用一个渲染器与时钟。没有第二张岛、后台轮询或定时刷新。
@@ -69,7 +80,7 @@ function menu(ui, native, pop, phone, pack) {
 export function lodge({ canvas, ui, native, sky, still, paint, time, compact, resize, touch, paper, soft }) {
   const pack = () => exportData(ui, paper() ? 'paper' : soft() ? 'soft' : 'clay');
   const { tr } = ui;
-  const phone = native?.platform === 'android';
+  const phone = !!native?.phone;
   const base = canvas.parentNode, next = canvas.nextSibling;
   const label = canvas.getAttribute('aria-label');
   const style = document.createElement('style'); style.textContent = lodgeStyle; document.head.append(style);
@@ -193,6 +204,7 @@ export function lodge({ canvas, ui, native, sky, still, paint, time, compact, re
   deck.onpointerenter = () => wake();
   addEventListener('resize', size);
   document.addEventListener('visibilitychange', () => {
+    if (phone && document.hidden) ui.mute();
     if (!pip && !still) { if (document.hidden) halt(); else wake(); }
   });
   motion.addEventListener('change', () => wake());
@@ -220,8 +232,17 @@ export function lodge({ canvas, ui, native, sky, still, paint, time, compact, re
   return {
     action, resize: size, records: ui.records, saved: ui.saved, unsaved: ui.unsaved,
     small(on) { setSmall(!!on); },
+    back(discard) {
+      if (closeMenu()) return 'handled';
+      return ui.back(discard) || (ui.unsaved() ? 'dirty' : 'closed');
+    },
     exportData: pack,
-    active(on) { hidden = !on; if (hidden) halt(); else { size(); wake(); } },
+    weather(key) { ui.weather(key, 1); wake(); },
+    active(on) {
+      hidden = !on;
+      if (hidden) { halt(); if (phone) ui.mute(); }
+      else { size(); wake(); }
+    },
     shot() { return canvas.toDataURL('image/png'); },
     stats() {
       return { small, hidden, frames, awake: !!slot, seconds: time, paper: paper(), soft: soft(), weather: sky.state.target,

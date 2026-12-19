@@ -150,7 +150,8 @@ export function explore({ canvas, camera, world, meshes, moving, swap, landing, 
     } catch { notify(tr('存图没有完成。请检查浏览器的下载设置。', 'Check your browser’s download settings and try again.')); }
     finally { save.disabled = false; }
   }, true);
-  save.title = tr('保存完整正面图，两倍和三倍大小，不含文字', 'Save two front views at 2× and 3×, without text');
+  save.title = window.__fcDesk ? tr('保存两倍大小的正面图，不含文字', 'Save a 2× front view without text') :
+    tr('保存完整正面图，两倍和三倍大小，不含文字', 'Save two front views at 2× and 3×, without text');
   const immerse = button(tr('沉浸', 'Hide UI'), 'immerse', toggleQuiet, true, 'fc-immerse');
   immerse.setAttribute('aria-label', tr('沉浸预览', 'Hide controls and markers'));
   immerse.setAttribute('aria-pressed', 'false');
@@ -857,6 +858,15 @@ export function explore({ canvas, camera, world, meshes, moving, swap, landing, 
     project,
     desk: {
       button, switches, notify, tr, weather: weather.choose,
+      // 手机系统返回键优先合起最上层。确认放弃草稿后才销毁输入框。
+      back(discard) {
+        if (weather.close()) return 'handled';
+        if (quiet) { toggleQuiet(); return 'handled'; }
+        if (!open) return null;
+        if (!discard && content.querySelector('.fc-write input')?.value.trim()) return 'draft';
+        close(); return 'handled';
+      },
+      mute() { if (sound.on) audio.click(); },
       files: () => journal?.keys(),
       saved: text => journal?.saved(text),
       unsaved: () => !!journal?.unsaved || !!content.querySelector('.fc-write input')?.value.trim(),

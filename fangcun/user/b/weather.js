@@ -85,7 +85,7 @@ export function weather({ scene, world, sun, clock, lite, options, skip, sound }
     scene.fog.far = initial.far - 31*wet - 21*frost;
     scene.background.copy(initial.bg).lerp(grey, wet).lerp(wind, blow*(1-wet)*(1-frost)*(1-cloud))
       .lerp(ice, frost).lerp(grey, .437*cloud);
-    sound.setWeather(wet, blow, frost);
+    if (!sky.capturing) sound.setWeather(wet, blow, frost);
   }
   function update(t, fade) {
     if (sky.capturing) return;
@@ -110,6 +110,24 @@ export function weather({ scene, world, sun, clock, lite, options, skip, sound }
     params, state, update, capturing: false,
     prepare(meshes) { for (const mesh of meshes) exposed(mesh, uniforms); },
     warm() { warm = 2; },
+    // 组件只在本人要求时拍照。不触碰正在过渡的天气、强度、阵风、声音或时钟。
+    snapshots(shoot) {
+      const keep = state.value.slice();
+      const show = [clouds.visible, leaves.visible, stream.visible, rain.visible];
+      try {
+        clouds.visible = leaves.visible = stream.visible = false;
+        return ['sun', 'rain', 'snow'].map(mode => {
+          state.value.set([mode === 'rain' ? 1 : 0, 0, 0, mode === 'snow' ? 1 : 0]);
+          rain.visible = mode !== 'sun';
+          light(...state.value);
+          return shoot();
+        });
+      } finally {
+        state.value.set(keep);
+        [clouds.visible, leaves.visible, stream.visible, rain.visible] = show;
+        light(...keep);
+      }
+    },
   };
   return sky;
 }

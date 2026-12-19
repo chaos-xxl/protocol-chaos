@@ -37,9 +37,22 @@ export async function prepare(exhibits) {
       case 'sleep': host.active(false); break;
       case 'wake': host.active(true); break;
       case 'rain': case 'gust': host.action(job); break;
+      case 'weather':
+        if (['sun', 'rain', 'snow'].includes(text)) host.weather(text);
+        break;
+      case 'widget':
+        if (platform !== 'android') break;
+        host.exportData().then(island => {
+          const weather = host.stats().weather;
+          const pictures = window.__fcB.card(.5, true);
+          send('snapshot', JSON.stringify({ island, weather, pictures }));
+        }).catch(() => send('invalid'));
+        break;
       case 'records': host.records(text); break;
       case 'saved': host.saved(text); break;
       case 'size': host.resize(); break;
+      case 'back': send(host.back(false)); break;
+      case 'discard': host.back(true); break;
       case 'closing': send(host.unsaved() ? 'dirty' : 'closed'); break;
     }
   }
@@ -49,7 +62,7 @@ export async function prepare(exhibits) {
     receive(i === -1 ? event.data : event.data.slice(0, i), i < 0 ? '' : event.data.slice(i + 1));
   });
   const library = new Map();
-  window.__fcDesk = { platform, send, receive, library };
+  window.__fcDesk = { platform, phone: platform === 'android', send, receive, library };
   if (bridge) send('ready');
   else receive('start', await starter(new URLSearchParams(location.search).get('world') === 'ranger' ? 'forest' : 'bay'));
   const data = await opened;

@@ -51,6 +51,9 @@ export function caption(stage, panel, compose) {
     } else if (width < height) {
       size = Math.min(width, (height - 112) * 1.16);
       centerY -= Math.min(20, height * .024);
+    } else if (height <= 520 && !document.body.classList.contains('immersed')) {
+      // 横屏时灯塔、风车和瀑布需要避开上下两排按钮。
+      size = Math.min(size, (height - 100) * 1.25);
     }
     compose(width, height, centerX, centerY, Math.max(100, size));
   }

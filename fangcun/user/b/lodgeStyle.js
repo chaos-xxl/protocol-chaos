@@ -35,6 +35,10 @@ html.pip,html.pip body { margin:0; overflow:hidden; background:#efe9e1 }
   .fc:has(.fc-desk) .fc-tools .fc-buttons button.fc-immerse span { display:none }
   .fc:has(.fc-desk) .fc-tools { gap:4px }
 }
+@media(min-width:380px) {
+  html:not([lang=en]) .fc .fc-tools .fc-buttons button.fc-my-island span { display:inline }
+}
+@media(min-width:460px) { .fc .fc-tools .fc-buttons button.fc-my-island span { display:inline } }
 @media(max-width:230px){ #raft nav button { font-size:11px; padding:5px 6px } }
 @media(prefers-reduced-motion:reduce){ #raft nav { transition:none } }
 `;
