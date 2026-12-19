@@ -72,7 +72,7 @@ function points(count, place, colors, { size, opacity = 1, hd, blending = THREE.
 }
 
 // 底座外的水帘。用落差的平方根当作飞行时间，同一根亮纹越往下越长。
-function fallingWater(meshes, time, a) {
+function fallingWater(meshes, time, meteo, a) {
   const impact = new THREE.Vector3(...toThree(...a.at));
   const sea = meshes.some(m => m.userData.def?.id === 'sea');
   for (const mesh of meshes) {
@@ -83,6 +83,7 @@ function fallingWater(meshes, time, a) {
     m.customProgramCacheKey = () => id + (sea ? '-sea' : '');
     m.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = time;
+      shader.uniforms.uMeteo = meteo;
       shader.uniforms.uImpact = { value: impact };
       shader.uniforms.uTop = { value: a.zTop };
       shader.uniforms.uAcross = { value: new THREE.Vector2(a.front ? 1 : 0, a.front ? 0 : -1) };
@@ -300,8 +301,9 @@ function drift(points, box, snow) {
   };
 }
 
-export function addLife(scene, meshes, world, { hd = false, lights = [], grow = false, lite = false, normalMaterial, time = { value: 0 }, cliffs } = {}) {
+export function addLife(scene, meshes, world, { hd = false, lights = [], grow = false, lite = false, normalMaterial, time = { value: 0 }, cliffs, sky } = {}) {
   const updates = [];
+  const meteo = sky?.params || { value: new Float32Array(4) };
   // 整条船跟随船底处的长涌，吃水、前后俯仰和左右轻晃都取自海面相同的三道波。
   // 网格仍在世界坐标里。绕水线转动后反向平移，让浮心留在原地，也让点选跟着走。
   const boats = new Map();
@@ -316,9 +318,16 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
     updates.push(t => {
       const p = (t % 18) * Math.PI / 9;
       const a = x * 0.32 + z * 0.61 + p * 2, d = -x * 0.78 + z * 0.46 + p * 3, c = x * 0.42 - z * 0.18 - p;
-      const dy = 0.034 * Math.sin(a) + 0.019 * Math.sin(d) + 0.012 * Math.sin(c);
+      let dy = 0.034 * Math.sin(a) + 0.019 * Math.sin(d) + 0.012 * Math.sin(c);
+      // 船身跟随风浪升降，短浪只轻轻带动船头，避免小艇剧烈翻转。
+      const wind = meteo.value[1];
+      const chop = x * .84 + z * 1.35 - 5 * p;
+      if (wind) dy += wind * (.096 * Math.sin(chop) + .055 * Math.sin(x * 2.26 + z * .88 - 9 * p)
+        + .032 * Math.sin(x * 1.37 - z * .63 - 7 * p));
       const u = 0.034 * Math.cos(a), v = 0.019 * Math.cos(d), w = 0.012 * Math.cos(c);
       tilt.set(-(0.61 * u + 0.46 * v - 0.18 * w), 0, 0.32 * u - 0.78 * v + 0.42 * w);
+      tilt.x -= .042 * wind * Math.cos(chop);
+      tilt.z += .029 * wind * Math.cos(chop);
       rotation.setFromEuler(tilt);
       offset.copy(origin).applyQuaternion(rotation).negate().add(origin);
       offset.y += dy;
@@ -331,13 +340,14 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
   const sz = (px) => (hd ? px * 2 : px);
   // 飘散的粒子保留相同种子的前半组。飞鸟、行人和蝴蝶在各自的路线中减量。
   const particles = n => lite ? Math.ceil(n / 2) : n;
-  breeze(meshes, time);
+  breeze(meshes, time, meteo);
   // ---------------------------------------------------------------- 海面：上沿跟着涌，剖面往下渐渐收住。只让朝上的面反光。
   for (const mesh of meshes) {
     if (mesh.userData.def?.id !== 'sea') continue;
     const m = mesh.material;
     m.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = time;
+      shader.uniforms.uMeteo = meteo;
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>
           ${seaWaves}
@@ -367,6 +377,7 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
     const m = mesh.material;
     m.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = time;
+      shader.uniforms.uMeteo = meteo;
       // xy 是投影坐标，z 是材质强度，w 是水深。按插值后的水深收住岸边跨过水线的三角形。
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>\n${seaWaves}\nvarying vec4 vCaustics;`)
@@ -411,14 +422,15 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
     if (mesh.userData.def?.id !== 'foam') continue;
     const m = mesh.material;
     m.onBeforeCompile = (shader) => {
+      shader.uniforms.uMeteo = meteo;
       shader.uniforms.uTime = time;
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>\n${seaWaves}\nvarying vec3 vSurf;`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
-          transformed.y += seaWave(position.xz).x;
+          transformed.y += seaWave(position.xz).x + uMeteo.y * (.022 + .049 * (1.-uv.x));
           vSurf = vec3(position.xz, uv.x);`);
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying vec3 vSurf;')
+        .replace('#include <common>', '#include <common>\nuniform float uTime; uniform vec4 uMeteo;\nvarying vec3 vSurf;')
         .replace('#include <color_fragment>', `#include <color_fragment>
           vec2 p = vSurf.xy;
           if (max(abs(p.x), abs(p.y)) > ${H.toFixed(1)}) discard;
@@ -427,9 +439,12 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
           float lag = 1.1 * cos(dot(p, vec2(0.72, 0.41)))
                     + 0.55 * sin(dot(p, vec2(-0.48, 1.05)) - phase);
           float swell = 0.5 - 0.5 * cos(3.0 * phase + lag);
+          float rush = .5 - .5 * cos(9. * phase + 1.74 * lag);
+          swell = mix(swell, rush, min(1., uMeteo.y));
           float ripple = sin(p.x * 3.1 + p.y * 2.3 + phase) * sin(p.y * 4.7 - p.x * 1.9 - phase);
           float crest = mix(0.74, 0.34, swell) + 0.075 * ripple;
-          float width = mix(0.14, 0.30, swell);
+          crest -= uMeteo.y * .102 * swell;
+          float width = mix(0.14, 0.30, swell) + uMeteo.y * (.103 + .164 * swell);
           float d = vSurf.z - crest;
           // 泡沫近岸一侧厚，往海里散成细碎的泡点。
           vec2 q = p * 13.0 + 1.4 * sin(p.yx * 6.2 + p * 3.3 + phase);
@@ -437,9 +452,13 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
           float foam = 1.0 - smoothstep(0.025, width, abs(d) + 0.09 * bubbles);
           float flecks = smoothstep(0.15, 0.85, bubbles) * (1.0 - smoothstep(0.0, 0.2, abs(d - width)));
           float patches = sin(2.6 * p.x - 1.7 * p.y + phase) + sin(3.8 * p.y + p.x - phase);
+          foam = max(foam, uMeteo.y * (.21 + .41 * swell) * (1. - smoothstep(.069,.22,abs(d-.365)-.068*bubbles)));
+          patches += uMeteo.y * .67;
+          diffuseColor.a *= 1. + uMeteo.y * .27;
           float fade = smoothstep(0.0, 0.1, min(vSurf.z, 1.0 - vSurf.z));
           diffuseColor.rgb *= vec3(1.1, 1.12, 1.15);
-          diffuseColor.a *= max(foam, 0.58 * flecks) * fade * smoothstep(-1.55, 0.15, patches) * mix(0.55, 0.93, swell);`);
+          diffuseColor.a *= max(foam, 0.58 * flecks) * fade * smoothstep(-1.55, 0.15, patches) * mix(0.55, 0.93, swell);
+          diffuseColor.a = min(1., diffuseColor.a);`);
     };
     m.customProgramCacheKey = () => 'surf';
   }
@@ -553,6 +572,7 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
   const first = scene.children.length, rig = miniatures();
   for (const a of world.actors || []) {
     if (a.kind === 'snow') {
+      if (sky) continue;
       const [x0, y0, z0, x1, y1, z1] = a.box, n = particles(a.count || 200);
       const p = points(n, (i) => toThree(x0 + R(i, 1) * (x1 - x0), y0 + R(i, 2) * (y1 - y0), z0 + R(i, 3) * (z1 - z0)), ['#FFFFFF', '#EEF4FF'], { size: sz(2), opacity: 0.95, hd });
       scene.add(p);
@@ -567,7 +587,7 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
       if (cliffs && a.kind === 'spray' && a.at[2] < -3) continue;
       const smoke = a.kind === 'smoke', n = particles(a.count || 20), [cx, cy, cz] = toThree(...a.at), life = smoke ? 3 : 0.9;
       if (a.zTop != null) {
-        fallingWater(meshes, time, a);
+        fallingWater(meshes, time, meteo, a);
         const mist = points(particles(9), () => [cx, cy, cz], ['#ECFAFF'], { size: sz(8), opacity: 0.12, hd: true });
         mist.renderOrder = 4;
         scene.add(mist);
@@ -665,6 +685,7 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
   // 在传到显卡的单精度时钟之前就折回周期。开场的淡入只做一次，不跟着环境重播。
   function animate(t, dt, fade) {
     time.value = (t % 18 + 18) % 18;
+    sky?.update(t, fade);
     for (let i = 0; i < updates.length; i++) updates[i](time.value, dt, fade);
   }
   // ---------------------------------------------------------------- 灯微微闪

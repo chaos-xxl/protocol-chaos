@@ -147,6 +147,7 @@ const water = `
   }
 `;
 export function makeRills(time, opts) {
+  const { meteo } = opts;
   const p = [],
     run = [],
     fall = [],
@@ -271,6 +272,7 @@ export function makeRills(time, opts) {
     m.customProgramCacheKey = () => 'full-rim-water';
     m.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = time;
+      shader.uniforms.uMeteo = meteo;
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\n' + common)
         .replace('#include <begin_vertex>', motion);

@@ -9,6 +9,14 @@ export function makeSound(actors = [], { seed = 1 } = {}) {
   const has = { water: kinds.has('spray') || kinds.has('koi'), sea: kinds.has('fish'), birds: kinds.has('birds'), snow: kinds.has('snow') };
   let ac = null, master = null, timer = null, on = false, ready = true;
 
+  let shower, breeze, wet = 0, blow = 0, frost = 0;
+  function setWeather(rain, wind, snow) {
+    wet = rain; blow = wind; frost = snow;
+    if (!ac) return;
+    shower.gain.value = .085 * wet;
+    breeze.gain.value = 1 + 1.13 * blow + .16 * frost;
+  }
+
   // 一段 4 秒、首尾相接的噪声（种子定好，每次一样）；color：white 白噪声，brown 低沉的布朗噪声
   const noise = (color) => {
     const rand = rng(seed + (color === 'brown' ? 7 : 3)), n = ac.sampleRate * 4, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
@@ -29,11 +37,18 @@ export function makeSound(actors = [], { seed = 1 } = {}) {
     ac = new (window.AudioContext || window.webkitAudioContext)();
     master = gain(0); master.connect(ac.destination);
     // 风
-    const wind = gain(0); noise('brown').connect(filter('lowpass', has.snow ? 620 : 420)).connect(wind).connect(master);
+    const wind = gain(0);
+    breeze = gain(1);
+    noise('brown').connect(filter('lowpass', has.snow ? 620 : 420)).connect(wind).connect(breeze).connect(master);
     swell(wind, has.snow ? 0.16 : 0.09, has.snow ? 0.07 : 0.04, 13);
+    // 同一段白噪声分出轻细的雨声，只在手动开启环境声后建立。
+    const white = noise('white');
+    shower = gain(0);
+    white.connect(filter('bandpass', 4400, 0.54)).connect(shower).connect(master);
+    setWeather(wet, blow, frost);
     // 水：两道带通的白噪声，一道细碎、一道低一点，像溪水和跌水
     if (has.water) {
-      const w1 = gain(0.035), w2 = gain(0.05), src = noise('white');
+      const w1 = gain(0.035), w2 = gain(0.05), src = white;
       src.connect(filter('bandpass', 2400, 0.9)).connect(w1).connect(master);
       src.connect(filter('bandpass', 900, 0.6)).connect(w2).connect(master);
       swell(w1, 0.035, 0.012, 2.3);
@@ -70,6 +85,7 @@ export function makeSound(actors = [], { seed = 1 } = {}) {
   }
   return {
     get on() { return on; },
+    setWeather,
     // 生长时可以预先点「开声音」，只在长成后淡入。跳回开场时立即静音。
     setReady(value) {
       if (ready === value) return;

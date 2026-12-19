@@ -8,6 +8,7 @@ import { gestures } from './view.js';
 import { sight, blocks } from './sight.js';
 import { groupPins, surfaceLocator } from './pins.js';
 import { icon } from './icons.js';
+import { skyUI } from './skyUI.js';
 import { caption } from './caption.js';
 import { style } from './exploreStyle.js';
 
@@ -57,7 +58,7 @@ export function previewPins(world, camera, width, height) {
   };
 }
 
-export function explore({ canvas, camera, world, meshes, moving, visit, orbit, compose, reveal, sound, card, who, pair, stories: book, past, cliffs, redraw, art, english = false }) {
+export function explore({ canvas, camera, world, meshes, moving, visit, orbit, compose, reveal, sound, card, who, pair, stories: book, past, cliffs, redraw, art, sky, still, english = false }) {
   const tr = (zh, en) => english ? en : zh;
   if (english) {
     document.documentElement.lang = 'en';
@@ -85,6 +86,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   stage.append(canvas);
   canvas.setAttribute('aria-label', tr('拖动旋转，滚轮或双指缩放。也可用走近看看选择物件。', 'Drag to rotate, scroll or pinch to zoom, or choose Explore to find an object.'));
   brand.append(icon('logo'), el('strong', '', tr('方寸', 'OpenWorld')));
+  const weather = skyUI({ sky, still, tr, el, button, redraw });
   if (initialName) {
     const wrap = el('div', 'fc-samples'), label = el('label', 'fc-select', initialName), select = el('select');
     select.setAttribute('aria-label', tr('切换虚构样例', 'Switch fictional worlds'));
@@ -95,6 +97,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
       if (new URL(location.href).searchParams.get('grow') === '1') url.searchParams.set('grow', '1');
       if (english) url.searchParams.set('lang', 'en');
       if (art?.paper()) url.searchParams.set('style', 'paper');
+      weather.carry(url.searchParams);
       location.href = url.href;
     };
     label.append(icon('down'), select);
@@ -137,7 +140,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   immerse.setAttribute('aria-label', tr('沉浸预览', 'Hide controls and markers'));
   immerse.setAttribute('aria-pressed', 'false');
   immerse.title = tr('沉浸预览，隐藏圆点和文字', 'Hide controls, markers and captions');
-  switches.append(immerse, audio, save); tools.append(switches); top.append(brand, tools);
+  switches.append(immerse, audio, save); tools.append(switches); top.append(brand, weather.row, tools);
 
   const bottom = el('div', 'fc-ui fc-bottom'), bar = el('div'), zoom = el('div', 'fc-buttons fc-float');
   const touch = navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;
@@ -170,6 +173,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   document.body.append(stage, top, panel, tip, toast);
   const note = caption(stage, panel, compose);
   function toggleQuiet() {
+    weather.close();
     quiet = !quiet;
     leave(); toast.hidden = true;
     document.body.classList.toggle('immersed', quiet);
@@ -361,6 +365,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   }
   function layout(show, f = null) {
     leave(); toast.hidden = true;
+    weather.close();
     open = show; active = f;
     document.body.classList.toggle('open', open);
     document.body.classList.toggle('closeup', !!f);
@@ -692,6 +697,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     project,
     ready(ok) {
       if (enabled === ok) return;
+      weather.enabled(ok);
       enabled = ok; start.disabled = below.disabled = !ok;
       if (!ok) close();
       project();

@@ -23,14 +23,15 @@ export function crownFlex({ obj, pos }) {
   };
 }
 
-export function breeze(meshes, time) {
+export function breeze(meshes, time, meteo) {
   function sway(m, shadow) {
     m.customProgramCacheKey = () => shadow ? 'sway-depth' : 'sway';
     m.onBeforeCompile = shader => {
       shader.uniforms.uTime = time;
+      shader.uniforms.uMeteo = meteo;
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>
-          uniform float uTime; attribute float flex; varying float vSun;
+          uniform float uTime; uniform vec4 uMeteo; attribute float flex; varying float vSun;
           ${windField}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           float phase = mod(uTime, 18.) * (PI2 / 18.);
@@ -38,7 +39,10 @@ export function breeze(meshes, time) {
           float wave = field - 2. * phase + .46 * flex;
           float gust = smoothstep(-.08, 1., cos(wave));
           float rustle = sin(phase * 8. - field * 2. + position.y);
-          float bend = (.068 + .26 * gust) * flex;
+          float strength = uMeteo.y + .18 * uMeteo.x;
+          float push = .48 + .52 * sin(field * 1.27 - 5. * phase);
+          float bend = (.068 + .26 * gust + strength * (.494 + .62 * gust + .29 * push)) * flex;
+          transformed.y -= .15 * strength * flex * flex * (.5 + gust);
           transformed.x += bend * (.67 + .42 * rustle) + .056 * flex * sin(wave * 2.);
           transformed.z += bend * (.42 + .33 * cos(phase * 5. - field));
           transformed.y -= .084 * gust * flex * flex;

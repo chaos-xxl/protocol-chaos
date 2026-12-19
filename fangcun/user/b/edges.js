@@ -21,7 +21,7 @@ const props = {
   archive: ['books', 'map', 'folio'],
 };
 
-export function edges(scene, rim, clock, lite, fictional) {
+export function edges(scene, rim, clock, lite, fictional, meteo) {
   const { map, seed, form } = rim;
   const group = new T.Group(),
     stone = new Brush(),
@@ -35,6 +35,7 @@ export function edges(scene, rim, clock, lite, fictional) {
     light,
     lite,
     clock,
+    meteo,
     island,
     doors: [],
     items: (fictional && props[form]) || props.archive,
@@ -83,7 +84,7 @@ export function edges(scene, rim, clock, lite, fictional) {
   const sink = { value: 0 };
   // 后续的惰性生成只保留地形参数，释放首层合批前的顶点数组。
   const { rooms, deepen } = deepCut(
-    { map, seed, form, island, lite, clock, doors: opts.doors, items: opts.items, sky: opts.sky },
+    { map, seed, form, island, lite, clock, meteo, doors: opts.doors, items: opts.items, sky: opts.sky },
     group,
     sink
   );

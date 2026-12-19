@@ -106,7 +106,7 @@ function brush(mesh, shared) {
 }
 
 export class PaperPass extends ShaderPass {
-  constructor(scene, camera, sun, world, sink) {
+  constructor(scene, camera, sun, world, sink, meteo) {
     super({
       name: 'FangcunLittleCity',
       uniforms: {
@@ -123,6 +123,7 @@ export class PaperPass extends ShaderPass {
     }, 'tColor');
     this.camera = camera;
     this.uniforms.uSink = sink;
+    this.uniforms.uMeteo = meteo;
     this.sun = sun;
     this.scene = scene;
     this.clear = new THREE.Color();

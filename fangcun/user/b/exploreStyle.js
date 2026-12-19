@@ -46,6 +46,57 @@ body.fc { --ink: #243e38; --warm: #b44b2c; --soft: #716c62; --line: #77694527; -
 .fc .fc-tools button,.fc .fc-buttons button { height:36px; min-width:36px; padding:0 8px; font-size:13px; }
 .fc .fc-modes button { padding:0 13px; }
 .fc .fc-modes button[aria-pressed="true"],.fc .fc-modes button[aria-pressed="true"]:hover { background:#e0ecdf; color:#164c3f }
+.fc[data-weather] { --clear:#efe9e1; --tint:var(--clear); --paper:color-mix(in srgb-linear,var(--tint) var(--amount,100%),var(--clear)); }
+.fc.fc-paper[data-weather] { --clear:#faf3e1; }
+.fc[data-weather=rain] { --tint:#b1c8d5 }
+.fc[data-weather=cloud] { --tint:#d6dbde }
+.fc[data-weather=wind] { --tint:#e2eadf }
+.fc[data-weather=snow] { --tint:#c6d8eb }
+.fc.fc-paper[data-weather=rain] { --tint:#d8e9ea }
+.fc.fc-paper[data-weather=cloud] { --tint:#e9eede }
+.fc.fc-paper[data-weather=wind] { --tint:#edf1de }
+.fc.fc-paper[data-weather=snow] { --tint:#e0eaee }
+.fc .fc-top { z-index:3 }
+.fc .fc-sky { margin-left:10px; margin-right:auto; position:relative; display:flex; align-items:center;
+  padding:4px; border-radius:26px; white-space:nowrap; font-size:13px; }
+.fc.immersed .fc-sky { display:none }
+.fc .fc-sky button { min-height:36px; padding:0 10px; gap:6px; }
+.fc .fc-sky .fc-weather svg:last-child { width:13px; }
+.fc .fc-weather[aria-expanded=true] { background:#e2ecdf; color:#195745 }
+.fc .fc-skies [data-mode=sun] svg,.fc[data-weather=sun] .fc-weather svg:first-child { color:#bf701f }
+.fc .fc-skies [data-mode=rain] svg,.fc[data-weather=rain] .fc-weather svg:first-child { color:#246b94 }
+.fc .fc-skies [data-mode=snow] svg,.fc[data-weather=snow] .fc-weather svg:first-child { color:#4b7da0 }
+.fc .fc-sky .fc-quick { color:#255d51; background:#deede5; padding-inline:12px; margin-left:3px; }
+.fc[data-weather=sun] .fc-quick { color:#265e7d; background:#deecf1; }
+.fc .fc-sky .fc-quick:hover:not(:disabled) { background:#c9e3df; color:#17473b }
+.fc .fc-forecast { position:absolute; top:calc(100% + 9px); left:0; width:min(318px,100vw - 2 * var(--gap));
+  border-radius:20px; padding:12px; box-shadow:0 8px 24px #54493320; background:#fffcf5f7; }
+.fc .fc-skies,.fc .fc-spells,.fc .fc-strength { display:flex; align-items:center; gap:3px; }
+.fc .fc-skies button { font-size:12px; flex:1; padding:9px 0 7px; gap:4px; border-radius:13px; flex-direction:column; }
+.fc .fc-skies svg { width:24px; height:24px; }
+.fc .fc-skies button[aria-pressed=true] { background:#dfebdf; color:#184838; font-weight:650 }
+.fc .fc-strength { padding:9px 6px 2px; gap:9px; font-size:12px; }
+.fc .fc-strength input { flex:1; min-width:0; height:30px; margin:0; cursor:pointer; accent-color:#24695a; }
+.fc .fc-strength span:last-child { min-width:36px; text-align:right; font-variant-numeric:tabular-nums }
+.fc .fc-spells { border-top:1px solid var(--line); margin-top:8px; padding-top:9px; gap:6px; }
+.fc .fc-spells button { flex:1; background:#edf2e9; color:#29584d; font-size:12px; padding:0 5px; }
+.fc .fc-spells .fc-compare { color:#82501a; background:#fff1d6; touch-action:none; user-select:none; -webkit-touch-callout:none; }
+.fc .fc-spells .fc-compare[aria-pressed=true] { background:#ffdc91; }
+.fc .blowing .fc-spells button:first-child,.fc:not([data-weather=sun]) .blowing .fc-quick { color:white; background:#24695a; }
+@media(max-width:930px) {
+  .fc .fc-sky { position:absolute; top:calc(100% + 8px); left:0; margin:0; font-size:12px; padding:3px; }
+  .fc .fc-sky button { min-height:34px; }
+  .fc .fc-sky .fc-quick { padding-inline:10px; }
+  .fc.open .fc-sky .fc-quick,.fc.open .fc-weather span,.fc.open .fc-weather svg:last-child { display:none }
+  .fc.open .fc-sky .fc-weather { padding-inline:7px; }
+}
+@media(max-width:360px) {
+  .fc.open .fc-sky { left:-6px; }
+}
+@media(max-height:450px) {
+  .fc .fc-forecast { top:0; left:calc(100% + 8px); max-width:calc(100vw - 2 * var(--gap) - 56px); }
+  .fc .fc-sky .fc-quick,.fc .fc-weather span,.fc .fc-weather svg:last-child { display:none }
+}
 .fc .fc-bottom { position:absolute; bottom:max(var(--gap),env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
   display:flex; flex-direction:column; align-items:center; gap:10px; width:max-content; max-width:98%; }
 .fc .fc-bottom>div { display:flex; align-items:center; gap:10px }

@@ -7,6 +7,7 @@ const vs = `
   attribute vec4 strand;
   attribute vec4 course;
   uniform float uTime,uSink;
+  uniform vec4 uMeteo;
   varying vec4 vStrand;
   varying vec3 vCourse;
 `;
@@ -20,6 +21,7 @@ const move = `
   float curl=(sin(2.17*q-4.*phi+3.47*age)+.66*sin(4.52*q+phi*5.-age*4.56))*age;
   vec2 d=course.xy;
   transformed.xz+=d*age*(1.28-.481*age+.116*curl)+vec2(-d.y,d.x)*curl*.086;
+  transformed.xz+=vec2(1.,.48)*uMeteo.y*age*age*(.78+.23*curl);
   transformed.y+=min(0.,(uSink-.77)*age*age)+.029*curl;
 `;
 const fs = `
@@ -78,7 +80,7 @@ const fs = `
  }
 `;
 export function streamOut(o, rooms, sink) {
-  const { map, seed, clock } = o;
+  const { map, seed, clock, meteo } = o;
   const pts = [],
     strands = [],
     courses = [],
@@ -166,6 +168,7 @@ export function streamOut(o, rooms, sink) {
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = clock;
     shader.uniforms.uSink = sink;
+    shader.uniforms.uMeteo = meteo;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\n' + vs)
       .replace('#include <begin_vertex>', move);
@@ -188,14 +191,15 @@ export function streamOut(o, rooms, sink) {
     md.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = clock;
       shader.uniforms.uSink = sink;
+      shader.uniforms.uMeteo = meteo;
       shader.vertexShader =
-        'uniform float uTime,uSink;attribute vec4 drip, dive; varying float spray;\n' +
+        'uniform float uTime,uSink;uniform vec4 uMeteo;attribute vec4 drip, dive; varying float spray;\n' +
         shader.vertexShader
           .replace(
             '#include <begin_vertex>',
             `vec3 transformed=position;
        float a=fract(dive.x+uTime*dive.y/18.);
-       transformed.xz+=drip.xy*(a*.91+.085);
+       transformed.xz+=drip.xy*(a*.91+.085)+vec2(1.,.48)*uMeteo.y*a*a;
        transformed.y+=(uSink-.7)*a*a*dive.w;
        spray=sin(a*PI)*drip.w*smoothstep(.11,.58,a);`
           )

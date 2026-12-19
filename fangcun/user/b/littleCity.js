@@ -130,6 +130,7 @@ vec3 watercolour(vec3 vW, vec3 n, vec3 base, float crest) {
 export const composite = `
 varying vec2 vUv;
 uniform float uSink;
+uniform vec4 uMeteo;
 uniform sampler2D tColor, tId;
 uniform highp sampler2D tDepth;
 uniform highp sampler3D tNoise;
@@ -243,6 +244,8 @@ void main() {
   float fleck = step(0.9965, h1(floor(fc * 0.5) + 3.1));
   float grain = speck * 0.05 + fibre * 0.04 + mott * 0.05 - fleck * 0.06;
   g += grain * mix(0.36, 1.0, bg);
+  float damp = uMeteo.x + .28*uMeteo.y + .46*uMeteo.z + .6*uMeteo.w;
+  g = mix(g, g*vec3(.791,.886,.964)+vec3(.032,.052,.059), damp*(.53+.47*bg));
   gl_FragColor = vec4(g, 1.0);
 }`;
 

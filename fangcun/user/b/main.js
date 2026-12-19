@@ -22,6 +22,7 @@ import { makeSound } from './sound.js';
 import { batches } from './features.js';
 import { survey, rimView } from './edgeMap.js';
 import { edges } from './edges.js';
+import { weather } from './weather.js';
 import { cameraView, gestures } from './view.js';
 import { explore, previewPins } from './explore.js';
 
@@ -208,8 +209,6 @@ scene.fog = new THREE.Fog(0xf3e7d9, 148, 236);
 const rim = survey(world);
 const { meshes, hits } = toMeshes(world);
 const time = { value: 0 };
-const cliffs = rim && edges(scene, rim, time, lite, fictional);
-const motion = grow && { hits, cliffs, feedback: !matchMedia('(prefers-reduced-motion: reduce)').matches };
 for (const m of meshes) scene.add(m);
 const target = new THREE.Vector3(...toThree(...F.target));
 const sun = new THREE.DirectionalLight(0xffd9ac, Number(params.get('sun') || 2.65));
@@ -227,6 +226,10 @@ for (const l of world.lights || []) {
   p.position.set(...toThree(...l.p));
   scene.add(p); lamps.push(p);
 }
+const sound = makeSound(world.actors || [], { seed: hashString((world.actors || []).map((a) => a.kind).join(',')) });
+const sky = weather({ scene, world, sun, clock: time, lite, options: params, skip: rim?.skip, sound });
+const cliffs = rim && edges(scene, rim, time, lite, fictional, sky.params);
+const motion = grow && { hits, cliffs, feedback: !matchMedia('(prefers-reduced-motion: reduce)').matches };
 const camera = new THREE.OrthographicCamera(-W / (2 * S), W / (2 * S), H / (2 * S), -H / (2 * S), 0.1, 400);
 camera.up.set(0, 1, 0);
 // 转动（D-233）：拖动绕着底座转，松手有一点惯性，双击回到正面，左右方向键也能转；?az=<度> 从某个角度开始。
@@ -266,11 +269,12 @@ composer.addPass(finish);
 let paper;
 function changeStyle(on) {
   if (on && !paper) {
-    paper = new PaperPass(scene, camera, sun, world, sink);
+    paper = new PaperPass(scene, camera, sun, world, sink, sky.params);
     composer.addPass(paper);
   }
   renderPass.enabled = finish.enabled = !on;
   paper?.switchStyle(on);
+  sky.warm();
 }
 // 交互页铺到视口边缘，静帧/分享卡仍使用既定的取景与像素数。超宽屏限制总像素。
 let vpW = W * PX, vpH = H * PX, vpRatio = dpr;
@@ -292,8 +296,8 @@ function compose(w, h, x, y, s) {
 }
 const art = HD ? { paper: () => !finish.enabled, change(on) { changeStyle(on); firstFrame(currentTime); } } : null;
 // 动态：?still=1 不动（截图、分享卡用），?t= 从某个时刻开始
-const sound = makeSound(world.actors || [], { seed: hashString((world.actors || []).map((a) => a.kind).join(',')) });
-const life = addLife(scene, meshes, world, { hd: HD, lights: lamps, grow: motion, lite, time, cliffs, normalMaterial: renderPass._normalMaterial });
+const life = addLife(scene, meshes, world, { hd: HD, lights: lamps, grow: motion, lite, time, cliffs, sky, normalMaterial: renderPass._normalMaterial });
+sky.prepare(meshes);
 if (HD && startOnPaper) changeStyle(true);
 // 一次只让开目标所在的屋顶或栏杆。烟也跟着对应的烟囱收起。
 const covers = scene.children.filter(m => m.userData.cover);
@@ -344,12 +348,15 @@ if (!still) {
 const card = (scale = 2) => {
   const keep = { ...orbit.pose }, room = hidden, deep = cliffs?.expanded;
   try {
+    // 存图固定物件和水面的相位，保留按下按钮时的天气，不让转场和阵风跟着倒回去。
+    sky.capturing = true;
     if (deep) cliffs.deepen(false);
     filmSize(W * PX, H * PX, scale); reveal(null); orbit.frameAt(orbit.front, true);
     life(grow ? LIVE + 0.5 : tStart, 0);
     composer.render();
     return renderer.domElement.toDataURL('image/png');
   } finally {
+    sky.capturing = false;
     if (deep) cliffs.deepen(true);
     filmSize(vpW, vpH, vpRatio); reveal(room); orbit.frameAt(keep);
     update(currentTime, 0); composer.render();
@@ -359,11 +366,16 @@ const card = (scale = 2) => {
 const hash = () => { let h = 2166136261 >>> 0; const u8 = new Uint8Array(Float32Array.from(world.pos).buffer); for (let i = 0; i < u8.length; i++) { h ^= u8[i]; h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); };
 if (interactive) {
   ui = explore({
-    canvas: renderer.domElement, camera, world, meshes, orbit, compose, reveal, sound, card, who, pair, stories, past, cliffs, art,
+    canvas: renderer.domElement, camera, world, meshes, orbit, compose, reveal, sound, card, who, pair, stories, past, cliffs, art, sky, still,
     moving: scene.children.filter(m => m.userData.ownerFace != null),
     visit: !grow && params.get('visit'),
     english: params.get('lang') === 'en',
-    redraw() { if (still) composer.render(); },
+    redraw(weatherChanged) {
+      if (still) {
+        if (weatherChanged === true) update(currentTime, 0);
+        composer.render();
+      }
+    },
   });
   ui.ready(!grow || currentTime >= LIVE);
 } else {
