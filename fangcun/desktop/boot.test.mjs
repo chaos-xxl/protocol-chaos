@@ -16,12 +16,12 @@ async function shell(t, platform, input = '') {
   };
   globalThis.document = { getElementById(name) { assert.equal(name, 'fangcun-data'); return script; } };
   globalThis.window = platform === 'android' ? { Fangcun: port } :
-    platform === 'windows' ? { chrome: { webview: port } } : { webkit: { messageHandlers: { harbor: port } } };
+    platform === 'windows' ? { chrome: { webview: port } } : { webkit: { messageHandlers: { [platform === 'ios' ? 'corner' : 'harbor']: port } } };
   t.after(() => { delete globalThis.window; delete globalThis.document; });
   await prepare([]);
   const { receive, phone } = window.__fcDesk;
   assert.equal(window.__fcDesk.platform, platform);
-  assert.equal(phone, platform === 'android');
+  assert.equal(phone, platform === 'android' || platform === 'ios');
   const dispatch = (job, value) => port.notify ? port.notify(value ? job + '\n' + value : job) : receive(job, value);
   const host = window.islandHost = {
     weather(value) { calls.push(value); },
@@ -38,7 +38,7 @@ async function shell(t, platform, input = '') {
   return { script, dispatch, calls, messages, host };
 }
 
-for (const platform of ['mac', 'windows', 'android']) {
+for (const platform of ['mac', 'windows', 'android', 'ios']) {
   test(platform + ' · 换岛先核对绘图数据，保护本次编辑', async t => {
     const { script, dispatch, calls, messages, host } = await shell(t, platform, '{"format":"made-up","title":"草稿"}');
     assert.deepEqual(messages.splice(0), ['invalid']);
@@ -63,7 +63,7 @@ for (const platform of ['mac', 'windows', 'android']) {
     dispatch('records', '只在当前窗口出现的文字');
     dispatch('widget');
     await new Promise(resolve => setImmediate(resolve));
-    if (platform !== 'android') return assert.deepEqual(messages, []);
+    if (platform !== 'android' && platform !== 'ios') return assert.deepEqual(messages, []);
     const [packet] = messages;
     assert.ok(packet.startsWith('snapshot\n'));
     assert.deepEqual(JSON.parse(packet.slice(9)), { island: script.textContent, weather: 'rain', pictures: ['one', 'two', 'three'] });

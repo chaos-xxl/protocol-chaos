@@ -8,10 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { vector } from '../badge.mjs';
-import { buildWorld } from '../../user/core/world.js';
-import { firstWorld } from '../../user/core/first.js';
-import { renderA } from '../../user/a/render.js';
-import { encodePng } from '../../user/a/png.js';
+import { widgetPreview } from '../preview.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const sdk = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT;
@@ -29,12 +26,7 @@ try {
   run(process.execPath, [path.join(here, '../build.mjs'), local('assets')]);
   fs.cpSync(path.join(here, 'res'), local('res'), { recursive: true });
   fs.writeFileSync(local('res/drawable/badge.xml'), vector());
-  // 组件选择器只显示预置海湾，和本人在应用里选择的风景无关。
-  const { scene, occluders } = buildWorld(firstWorld([]));
-  const W = 480, H = 400, ids = new Int32Array(W * H);
-  const { pixels } = renderA(scene, occluders, { W, H, S: 13.6, triangleIds: ids });
-  for (let i = 0; i < ids.length; i++) if (ids[i] < 0 || scene.materials[scene.mat[ids[i]]].bg) pixels[i] = 0;
-  fs.writeFileSync(local('res/drawable-nodpi/preview.png'), encodePng(pixels, W, H));
+  fs.writeFileSync(local('res/drawable-nodpi/preview.png'), widgetPreview());
   run(android('aapt2'), ['compile', '--dir', 'res', '-o', 'resources.zip']);
   run(android('aapt2'), ['link', '-o', 'base.apk', '-I', platform, '--manifest', path.join(here, 'AndroidManifest.xml'),
     '--java', 'java', '-A', 'assets', 'resources.zip']);

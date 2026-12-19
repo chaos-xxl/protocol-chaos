@@ -3,10 +3,11 @@ import { firstWorld } from '../user/core/first.js';
 import { packIsland, readIsland } from '../user/core/island.js';
 
 export async function prepare(exhibits) {
-  const mac = window.webkit?.messageHandlers?.harbor;
-  const win = window.chrome?.webview, phone = window.Fangcun;
-  const platform = mac ? 'mac' : win ? 'windows' : phone ? 'android' : 'test';
-  const bridge = mac || win || phone;
+  const apple = window.webkit?.messageHandlers;
+  const win = window.chrome?.webview, android = window.Fangcun;
+  const platform = apple?.harbor ? 'mac' : apple?.corner ? 'ios' : win ? 'windows' : android ? 'android' : 'test';
+  const phone = platform === 'android' || platform === 'ios';
+  const bridge = apple?.harbor || apple?.corner || win || android;
   const send = (job, data = '') => bridge?.postMessage(data === '' ? job : job + '\n' + data);
   const starter = theme => packIsland(firstWorld([], { theme }));
   const fallback = await starter('bay');
@@ -41,7 +42,7 @@ export async function prepare(exhibits) {
         if (['sun', 'rain', 'snow'].includes(text)) host.weather(text);
         break;
       case 'widget':
-        if (platform !== 'android') break;
+        if (!phone) break;
         host.exportData().then(island => {
           const weather = host.stats().weather;
           const pictures = window.__fcB.card(.5, true);
@@ -62,7 +63,7 @@ export async function prepare(exhibits) {
     receive(i === -1 ? event.data : event.data.slice(0, i), i < 0 ? '' : event.data.slice(i + 1));
   });
   const library = new Map();
-  window.__fcDesk = { platform, phone: platform === 'android', send, receive, library };
+  window.__fcDesk = { platform, phone, send, receive, library };
   if (bridge) send('ready');
   else receive('start', await starter(new URLSearchParams(location.search).get('world') === 'ranger' ? 'forest' : 'bay'));
   const data = await opened;

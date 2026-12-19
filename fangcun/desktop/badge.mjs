@@ -1,4 +1,4 @@
-// 和 Mac 菜单栏版本同一座灯塔。按像素尺寸生成 Windows 图标，Android 复用这组路径。
+// 和 Mac 菜单栏版本同一座灯塔。按像素尺寸生成电脑和手机图标，Android 复用这组路径。
 import { encodePng } from '../user/a/png.js';
 
 const loop = (x, y, r) => Array.from({ length: 32 }, (_, i) => {
@@ -42,7 +42,7 @@ function inside(x, y, poly) {
   return odd;
 }
 
-function badge(size) {
+function badge(size, square = false) {
   const points = new Uint32Array(size * size), samples = size < 48 ? 5 : 2;
   const front = [...layers].reverse().map(([c, p]) => [Number.parseInt(c, 16), p]);
   for (let i = 0; i < points.length; i++) {
@@ -50,15 +50,17 @@ function badge(size) {
     for (let j = 0; j < samples; j++) for (let k = 0; k < samples; k++) {
       const x = (i % size + (j + .5) / samples) * 128 / size;
       const y = (Math.floor(i / size) + (k + .5) / samples) * 128 / size;
-      if (Math.hypot(Math.max(0, Math.abs(x - 64) - 34), Math.max(0, Math.abs(y - 64) - 34)) > 26) continue;
+      if (!square && Math.hypot(Math.max(0, Math.abs(x - 64) - 34), Math.max(0, Math.abs(y - 64) - 34)) > 26) continue;
       let color = 0x184339;
       for (const [c, p] of front) if (inside(x, y, p)) { color = c; break; }
       r += color >>> 16; g += (color >>> 8) & 255; b += color & 255; n++;
     }
     if (n) points[i] = Math.round(r / n) | Math.round(g / n) << 8 | Math.round(b / n) << 16 | Math.round(n * 255 / samples ** 2) << 24;
   }
-  return encodePng(points, size, size);
+  return encodePng(points, size, size, 1, square);
 }
+
+export function iosIcon() { return badge(1024, true); }
 
 export function windowsIcon() {
   const sizes = [16, 20, 24, 32, 48, 64, 128, 256];

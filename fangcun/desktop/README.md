@@ -68,6 +68,26 @@ node fangcun/desktop/android/build.mjs out/android
 
 只构建本机试用的 `OpenWorld.apk`。每次都会重新生成签名，不能覆盖上一份试用包。试用数据另存后再卸载旧包。公开分发需要单独安排持续签名和设备验证。构建使用仓库的绘图代码生成组件预览图，源码里不附带图片。
 
+## iPhone 与 iPad
+
+从当前源码生成 iOS 17 起的 Xcode 工程。输出目录需为空。真机请将示例应用标识换成自己的，应用和扩展用同一开发团队，并检查两边的 [App Groups 配置](https://developer.apple.com/documentation/xcode/configuring-app-groups)。生成工程不接入开发者账号，不会签名或发布。
+
+```sh
+node fangcun/desktop/ios/build.mjs out/ios dev.example.OpenWorld
+open out/ios/OpenWorld.xcodeproj
+```
+
+- App 里点「我的岛 → 放到手机桌面」，确认后在主屏幕添加「方寸小岛」小组件。只有选定的风景和物件会进入共享目录。应用切入后台时暂停绘制，用一层纯色遮住原页面。退出前请保存小清单，选取存储位置时留意云盘与设备本地的区别。
+- [点天气按钮](https://developer.apple.com/documentation/widgetkit/adding-interactivity-to-widgets-and-live-activities)切换三张图片。[轻点岛](https://developer.apple.com/documentation/widgetkit/linking-to-specific-app-scenes-from-your-widget-or-live-activity)回到应用。若还在看同一座岛就保留所在位置，已经换岛时先检查未保存内容。小、中两种尺寸共用风景和天气。清除桌面风景后，上次画面的按钮失效。
+- 应用目标包含离线页，WidgetKit 扩展只带预置海湾图和本地读图功能。需要独立测设备上的签名、共享目录权限、组件点击、文件选取、旋转与系统回收后返回。
+
+在有 Swift 和 macOS 14 以上 SDK 的 Mac 上，可以先检查工程、风景读写和两端共享的 Swift 代码。加上 `--simulator` 才会使用完整 Xcode 和 iOS SDK 构建模拟器目标。
+
+```sh
+node fangcun/desktop/ios/verify.mjs out/ios
+node fangcun/desktop/ios/verify.mjs out/ios --simulator
+```
+
 ## 在对话中看一眼
 
 本机跑一次 `node fangcun/user/build.mjs`。在支持本地 MCP 标准输入输出和图片的助手中，把命令设成 `node`，参数依次填仓库中 `fangcun/user/fangcun.mjs` 的绝对路径、`mcp`。例如下面这份通用配置。请将示例路径替换成实际路径。不同客户端的外层配置名可能不同。
