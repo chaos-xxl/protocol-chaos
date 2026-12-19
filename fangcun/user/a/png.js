@@ -1,6 +1,16 @@
 // 最小的 PNG 编码器（只在 Node 里用）：RGBA，整数倍放大，不依赖任何库。
 import zlib from 'node:zlib';
 
+// Node 20 的早期版本尚无 zlib.crc32。小图只在导出时算一次校验。
+const crc32 = zlib.crc32 || (bytes => {
+  let crc = -1;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let j = 0; j < 8; j++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+  }
+  return ~crc >>> 0;
+});
+
 export function encodePng(pixels, w, h, scale = 1) {
   const W = w * scale, H = h * scale, row = W * 4 + 1, raw = Buffer.alloc(row * H);
   for (let y = 0; y < H; y++) {
@@ -9,7 +19,7 @@ export function encodePng(pixels, w, h, scale = 1) {
   }
   const chunk = (type, data) => {
     const len = Buffer.alloc(4), crc = Buffer.alloc(4), td = Buffer.concat([Buffer.from(type), data]);
-    len.writeUInt32BE(data.length); crc.writeUInt32BE(zlib.crc32(td) >>> 0);
+    len.writeUInt32BE(data.length); crc.writeUInt32BE(crc32(td) >>> 0);
     return Buffer.concat([len, td, crc]);
   };
   const ihdr = Buffer.alloc(13);

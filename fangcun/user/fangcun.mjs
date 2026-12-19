@@ -9,6 +9,7 @@
 //   fangcun --records <文件>  使用 --world 时为 --explore 指定同一次生成的记录
 //   fangcun --desktop        另写同名 .island，只带桌面画法和配对码，不含文字、标志或脚本
 //   fangcun --open           打完用默认浏览器打开
+//   fangcun mcp              仅在对话中看虚构风景。启动时可用 --island <文件> 选一座岛
 //   fangcun guide            打出给助手的说明（JUDGE.md）
 //   fangcun --world <文件>    直接用指定的 world.json，不长（物件和公司标志从它旁边的 user/items/、assets/logos/ 找）
 //   fangcun --out <文件>      写到别处
@@ -40,6 +41,14 @@ function opt(name) {
 }
 // fangcun item <文件> …：检查一个地标物件文件；fangcun materials：看调色板（都转给 a/cli.mjs，见 ITEMS.md）
 // fangcun guide：把给助手的说明（JUDGE.md）打出来，助手照着导快照、做判断
+if (args[0] === 'mcp') {
+  // 在构建检查和读取快照之前分流。标准输出只允许协议消息。
+  const { serve } = await import('./core/mcp.mjs');
+  try { await serve(args.slice(1)); }
+  catch (err) { console.error(err.message); process.exitCode = 1; }
+  await new Promise(resolve => process.stdout.end(resolve));
+  process.exit(process.exitCode || 0);
+}
 if (args[0] === 'guide') { process.stdout.write(fs.readFileSync(path.join(here, 'JUDGE.md'), 'utf8')); process.exit(0); }
 if (args[0] === 'item' || args[0] === 'materials') process.exit(spawnSync(process.execPath, [path.join(here, 'a/cli.mjs'), ...args], { stdio: 'inherit' }).status ?? 1);
 const dist = path.join(here, 'dist/fangcun.js');

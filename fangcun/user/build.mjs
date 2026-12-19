@@ -4,6 +4,7 @@
 //   node fangcun/user/build.mjs
 // esbuild 和 three 用宣传版查看器装好的那一份（fangcun/viewer/node_modules）。
 import fs from 'node:fs';
+import { stockSource } from './exhibit-build.mjs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -21,6 +22,15 @@ const result = await build({
   bundle: true, format: 'esm', target: 'es2022', minify: true,
   nodePaths: [modules], outfile, legalComments: 'eof', logLevel: 'error', metafile: true,
   banner: { js: `/* 方寸 B 的画法，含 three.js ${three}（MIT，Copyright 2010-2026 Three.js Authors），见 NOTICE */` },
+});
+// 对话小图独立带走公开地标和避开遮挡的取景算法，不给双击网页增加体积。
+await build({
+  stdin: { contents: stockSource('./') + `
+    export { stock };
+    export { sight } from './b/sight.js';
+    export { featuresOf } from './b/features.js';`, resolveDir: here },
+  bundle: true, format: 'esm', target: 'es2022', minify: true, logLevel: 'error',
+  outfile: path.join(here, 'dist/exhibits.mjs'),
 });
 const kb = (n) => `${Math.round(n / 1024)} KB`;
 const inputs = Object.entries(result.metafile.outputs[path.relative(process.cwd(), outfile)]?.inputs || {});

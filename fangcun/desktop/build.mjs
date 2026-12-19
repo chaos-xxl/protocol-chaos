@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createHash } from 'node:crypto';
+import { stockSource } from '../user/exhibit-build.mjs';
 import { exhibits } from '../user/core/exhibits.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -12,16 +12,9 @@ const out = path.resolve(process.argv[2]);
 fs.mkdirSync(out, { recursive: true });
 const modules = path.resolve(here, '../viewer/node_modules');
 const { build } = await import(pathToFileURL(path.join(modules, 'esbuild/lib/main.js')).href);
-const imports = exhibits.map(([key, digest], i) => {
-  const [person, name] = key.split('/');
-  const file = '../user/examples/' + person + '/user/items/' + name + '.js';
-  const src = fs.readFileSync(path.join(here, file), 'utf8').replaceAll('\r\n', '\n');
-  if (createHash('sha256').update(src).digest('hex') !== digest) throw new Error('请核对公开地标和编号表：' + key);
-  return `import * as m${i} from '${file}';`;
-});
-const source = `${imports.join('\n')}
+const source = `${stockSource('../user/')}
 import { prepare } from './boot.js';
-await prepare([${imports.map((_, i) => 'm' + i).join(',')}]);
+await prepare(stock);
 await import('../user/b/main.js');
 document.getElementById('opening')?.remove();
 window.__fcDesk.send('painted');`;

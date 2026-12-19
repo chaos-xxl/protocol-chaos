@@ -19,7 +19,8 @@ export const VIEW = { elev: 30, sun: norm([-0.522, -0.668, 0.53]) };
 export const pack = (r, g, b) => ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
 
 /** 屏幕正中对应的世界点和像素原点。A、B 用同一套，两边每个点落在同一个像素上。 */
-export function frame(scene, occluders, W, H, S, elev = VIEW.elev) {
+export function frame(scene, occluders, W, H, S, elev = VIEW.elev, angle = 0, center = null) {
+  const c = Math.cos(angle * Math.PI / 180), s = Math.sin(angle * Math.PI / 180);
   const se = Math.sin((elev * Math.PI) / 180), ce = Math.cos((elev * Math.PI) / 180);
   let u0 = Infinity, u1 = -Infinity, q0 = Infinity, q1 = -Infinity;
   const { pos, mat, materials } = scene;
@@ -27,14 +28,22 @@ export function frame(scene, occluders, W, H, S, elev = VIEW.elev) {
     if (materials[mat[t]].bg) continue;
     for (let v = 0; v < 3; v++) {
       const i = (t * 3 + v) * 3, x = pos[i], y = pos[i + 1], z = pos[i + 2];
-      const u = (x + y) * SQ, q = (x - y) * SQ * se - z * ce;
+      const a = (x + y) * SQ, b = (x - y) * SQ;
+      const u = a * c - b * s, q = (a * s + b * c) * se - z * ce;
       if (u < u0) u0 = u; if (u > u1) u1 = u; if (q < q0) q0 = q; if (q > q1) q1 = q;
     }
   }
-  const OX = Math.round(W / 2 - ((u0 + u1) / 2) * S), OY = Math.round(H / 2 - ((q0 + q1) / 2) * S);
+  // 对话小图可以直接取物件的正面，不改变模型坐标、纹理方向和场景指纹。
+  let u = (u0 + u1) / 2, q = (q0 + q1) / 2;
+  if (center) {
+    const [x, y, z] = center, a = (x + y) * SQ, b = (x - y) * SQ;
+    u = a * c - b * s; q = (a * s + b * c) * se - z * ce;
+  }
+  const OX = Math.round(W / 2 - u * S), OY = Math.round(H / 2 - q * S);
   // 屏幕正中那条视线上、深度为 0 的世界点（给 B 的镜头对准用）
   const uc = (W / 2 - OX) / S, qc = (H / 2 - OY) / S, vd = qc * se, z = -qc * ce;
-  return { OX, OY, S, W, H, se, ce, target: [(uc + vd) * SQ, (uc - vd) * SQ, z], extent: [u1 - u0, q1 - q0] };
+  const a = uc * c + vd * s, b = vd * c - uc * s;
+  return { OX, OY, S, W, H, se, ce, target: [(a + b) * SQ, (a - b) * SQ, z], extent: [u1 - u0, q1 - q0] };
 }
 
 function raster(n, X, Y, D, W, H, depth, ids, skip) {
@@ -69,9 +78,10 @@ function raster(n, X, Y, D, W, H, depth, ids, skip) {
  * scene：Builder.finish() 的结果；occluders：投影物的包围盒。
  * 返回 { pixels: Uint32Array（RGBA），W, H, frame, ms }。
  */
-export function renderA(scene, occluders, { W = 480, H = 400, S = 12, sun = VIEW.sun, triangleIds = null } = {}) {
+export function renderA(scene, occluders, { W = 480, H = 400, S = 12, sun = VIEW.sun, triangleIds = null, angle = 0, elev, center } = {}) {
   const t0 = performance.now(), ms = {};
-  const F = frame(scene, occluders, W, H, S);
+  const F = frame(scene, occluders, W, H, S, elev, angle, center);
+  const cos = Math.cos(angle * Math.PI / 180), sin = Math.sin(angle * Math.PI / 180);
   const { OX, OY, se, ce } = F;
   const { pos, nrm, mat, obj, materials, count } = scene;
   const nV = count * 3;
@@ -95,8 +105,8 @@ export function renderA(scene, occluders, { W = 480, H = 400, S = 12, sun = VIEW
   const X = new Float32Array(nV), Y = new Float32Array(nV), Dp = new Float32Array(nV);
   for (let v = 0; v < nV; v++) {
     const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2];
-    const vd = (x - y) * SQ;
-    X[v] = OX + (x + y) * SQ * S; Y[v] = OY + (vd * se - z * ce) * S; Dp[v] = vd * ce + z * se;
+    const a = (x + y) * SQ, b = (x - y) * SQ, vd = a * sin + b * cos;
+    X[v] = OX + (a * cos - b * sin) * S; Y[v] = OY + (vd * se - z * ce) * S; Dp[v] = vd * ce + z * se;
   }
   // ---------------------------------------------------------------- 阴影图（从太阳看过去的深度）
   const f = sun, r = norm([-f[1], f[0], 0]), up = [f[1] * r[2] - f[2] * r[1], f[2] * r[0] - f[0] * r[2], f[0] * r[1] - f[1] * r[0]];

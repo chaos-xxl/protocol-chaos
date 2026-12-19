@@ -94,7 +94,7 @@ export function bayGarden(b, ctx, first, { deckZ, ledge, bar, townSlot, homeSlot
   const sx = -4.06, sy = -2.72;
   seat('surfboard', sx, sy, zAt(sx, sy) - .045, 29, () => flora(2, 1.24), () => L.surfboard(b), { angle: 22 }, 1.14);
   seat('dog', homeSlot.x + .86, homeSlot.y - 2.36, T+homeSlot.h + .125, 15,
-    () => flora(3, .88), () => L.dog(b, 'tan'), { angle: 31, elevation: 25 }, 1.35);
+    () => flora(3, .88), () => L.dog(b, 'tan'), { angle: 2, elevation: 33 }, 1.35);
   const tx = bar.cx + .19, ty = bar.cy - .13;
   seat('tent', tx, ty, zAt(tx, ty) - .048, 23, () => L.bush(b, .5, 5, ctx.rand('islet:shrubs')), () => L.tent(b), { angle: -7 }, 1.02);
   const bx = -8.05, by = -.10;
