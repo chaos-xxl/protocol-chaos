@@ -25,11 +25,47 @@ export function exported(file) {
   } catch { return null; }
 }
 
-export function saveLocal(file, contents) {
-  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-  const tmp = file + '.' + randomUUID() + '.tmp';
+// 先完整写齐，再换入同一组网页、记录和桌面数据。换入中途失败可恢复原来的一组。
+// null 只用于撤回已经配对的旧记录。文件之间不共享权限，也不跟随输出符号链接。
+export function saveGroup(entries) {
+  if (new Set(entries.map(([f]) => path.resolve(f))).size !== entries.length) throw new Error('输出文件重名。');
+  const key = randomUUID(), work = [];
   try {
-    fs.writeFileSync(tmp, contents, { flag: 'wx', mode: 0o600 });
-    fs.renameSync(tmp, file);
-  } finally { fs.rmSync(tmp, { force: true }); }
+    for (const [file, contents] of entries) {
+      fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+      const stat = fs.lstatSync(file, { throwIfNoEntry: false });
+      if (stat && !stat.isFile()) throw new Error('请另选普通文件：' + path.basename(file));
+      const tmp = file + '.' + key + '.tmp', backup = file + '.' + key + '.old';
+      const entry = { file, tmp, backup, removal: contents === null, existed: !!stat };
+      work.push(entry);
+      if (contents !== null) fs.writeFileSync(tmp, contents, { flag: 'wx', mode: 0o600 });
+    }
+    for (const entry of work) {
+      if (entry.existed && (work.length > 1 || entry.removal)) {
+        fs.renameSync(entry.file, entry.backup);
+        entry.moved = true;
+      }
+      if (!entry.removal) {
+        fs.renameSync(entry.tmp, entry.file);
+        entry.written = true;
+      }
+    }
+  } catch (error) {
+    let recover = false;
+    for (const entry of work.reverse()) {
+      try {
+        if (entry.written) fs.rmSync(entry.file, { force: true });
+        if (entry.moved) fs.renameSync(entry.backup, entry.file);
+      } catch { recover = true; }
+    }
+    if (recover) throw new Error('无法复原全部输出。请保管同目录中以 .' + key + '.old 结尾的备份。');
+    throw error;
+  } finally {
+    for (const entry of work) fs.rmSync(entry.tmp, { force: true });
+  }
+  for (const entry of work) if (entry.moved) fs.unlinkSync(entry.backup);
+}
+
+export function saveLocal(file, contents) {
+  saveGroup([[file, contents]]);
 }

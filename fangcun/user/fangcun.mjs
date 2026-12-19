@@ -7,6 +7,7 @@
 //   fangcun --explore        另写一份仅留在本机的 .local.json，主动选中后能看物件的来由
 //   fangcun --summaries       与 --explore 一起用，记录里额外带快照已有的近况
 //   fangcun --records <文件>  使用 --world 时为 --explore 指定同一次生成的记录
+//   fangcun --desktop        另写同名 .island，只带桌面画法和配对码，不含文字、标志或脚本
 //   fangcun --open           打完用默认浏览器打开
 //   fangcun guide            打出给助手的说明（JUDGE.md）
 //   fangcun --world <文件>    直接用指定的 world.json，不长（物件和公司标志从它旁边的 user/items/、assets/logos/ 找）
@@ -22,7 +23,8 @@ import { fileURLToPath } from 'node:url';
 import { checkItemSource } from './core/check.js';
 import { randomUUID } from 'node:crypto';
 import { firstRecords, firstWorld, THEMES } from './core/first.js';
-import { exported, present, readJSON, saveLocal } from './core/local.mjs';
+import { exported, present, readJSON, saveGroup } from './core/local.mjs';
+import { packIsland, readIsland, MAX_ISLAND } from './core/island.js';
 import { drawingWorld, storiesFor } from './core/stories.js';
 import { buildWorld, landmarks } from './core/world.js';
 import { fallbackName } from './core/landmarks.js';
@@ -59,9 +61,16 @@ if ((theme && !THEMES.includes(theme)) || [independent, !!worldFile, preview, fu
   throw new Error('请选择一份来源。--first 或 --input 文件 可配 --theme bay 或 forest。');
 const filename = independent ? 'fangcun.first.html' : preview ? 'fangcun.preview.html' : 'fangcun.html';
 const out = path.resolve(opt('--out') || path.join(DATA, filename));
-const local = out.replace(/\.html?$/i, '') + '.local.json';
+const stem = out.replace(/\.html?$/i, ''), local = stem + '.local.json';
+const desktop = args.includes('--desktop') ? stem + '.island' : null;
+if (desktop && present(desktop)) {
+  if (fs.statSync(desktop).size > MAX_ISLAND) throw new Error('请用 --out 另起文件名。');
+  readIsland(fs.readFileSync(desktop, 'utf8'));
+}
+if (preview && [path.resolve(DATA, 'fangcun.html'), path.resolve(DATA, 'fangcun.first.html')].includes(out))
+  throw new Error('预览请另存，不要覆盖原来的岛。');
 for (const source of [input, worldFile, opt('--records'), ...['snapshot.json', 'judgement.json', 'world.auto.json', 'world.json'].map(f => path.join(DATA, f))]) {
-  if (source && [out, local].includes(path.resolve(source))) throw new Error('请将输出另存，不要覆盖输入文件。');
+  if (source && [out, local, desktop].includes(path.resolve(source))) throw new Error('请将输出另存，不要覆盖输入文件。');
 }
 if (independent) {
   const source = input ? readJSON(input) : [];
@@ -188,12 +197,16 @@ if (present(local)) {
 }
 if (companion && present(local) && !matched)
   throw new Error('旁边已有不配套的同名记录。请用 --out 指定一个新文件名。');
+const files = [[out, html]];
+if (companion || matched) files.push([local, companion || null]);
+if (desktop) files.push([desktop, await packIsland(clean, { pair, items: shapes })]);
+saveGroup(files);
 if (companion) {
-  saveLocal(local, companion);
   console.log(`仅供本人查看：${local}（包含事情，请勿转发）。打开网页后点「载入记录」选择它。`);
 }
-saveLocal(out, html);
-if (matched && !companion) fs.unlinkSync(local);
+if (desktop) {
+  console.log('桌角小岛：' + desktop + '（不含标题。自定义地标使用模板，标志留白）。');
+}
 console.log(`写好了：${out}（${Math.round(Buffer.byteLength(html) / 1024)} KB）。双击就能打开，不用联网。`);
 if (args.includes('--open')) {
   const [cmd, ...rest] = process.platform === 'darwin' ? ['open', out] : process.platform === 'win32' ? ['cmd', '/c', 'start', '', out] : ['xdg-open', out];

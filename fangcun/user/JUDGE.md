@@ -16,6 +16,8 @@
 
 运行 `node fangcun/user/fangcun.mjs --input notes.json --explore --open`。它生成 `fangcun.first.html` 和本人手动选取的 `fangcun.first.local.json`。没有给出物件的记录去信箱。只想要画面就去掉 `--explore`。保留每一件事的稳定编号，用原话，只有明确对应时才写物件。来源不完整或权限失效时不要拿空数组冒充读取成功。
 
+用户希望把这座岛放到桌面时，加 `--desktop` 另存同名 `.island`，在方寸小岛里选择它。文件含地形、物件、位置和可选的配对码，不带记录标题、标志和物件脚本。公开样例地标用内置画法，其他自定义物件使用模板。画面本身也可能透露生活细节，别替人转发。需要文字时，展开后由本人另选 `.local.json`。网页写下的新内容要在离开前点「保存小清单」，再用 `--input` 读取该清单即可保留起步风景。
+
 两处共用 `camera`、`bike`、`dog`、`cat`、`tent`、`guitar`、`bookshelf`、`post`。海湾另有 `surfboard`，林谷另有 `mushrooms`。同一个物件可以带多条记录。未知物件先放信箱。风车、灯塔等预置风景没有个人来由。
 
 ## 已有完整的 Protocol Chaos 记忆
