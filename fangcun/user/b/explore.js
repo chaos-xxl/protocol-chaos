@@ -61,7 +61,7 @@ export function previewPins(world, camera, width, height) {
   };
 }
 
-export function explore({ canvas, camera, world, meshes, moving, swap, visit, orbit, compose, reveal, sound, card, who, pair, stories: book, past, cliffs, redraw, art, sky, still, english = false }) {
+export function explore({ canvas, camera, world, meshes, moving, swap, landing, visit, orbit, compose, reveal, sound, card, who, pair, stories: book, past, cliffs, redraw, art, sky, still, english = false }) {
   const tr = (zh, en) => english ? en : zh;
   if (english) {
     document.documentElement.lang = 'en';
@@ -398,8 +398,12 @@ export function explore({ canvas, camera, world, meshes, moving, swap, visit, or
     }
     locator.frame(camera, width, height, cut);
     if (selected) {
-      if (locate(selected, true)) note.trace(selected.x, selected.y);
-      else note.hide();
+      if (locate(selected, true)) {
+        const dy = landing?.lift(active.kind) || 0;
+        const rise = dy * Math.cos(orbit.pose.tilt) * camera.zoom * height / (camera.top - camera.bottom);
+        if (!dy || selected.y - rise > topLimit) note.trace(selected.x, selected.y - rise);
+        else note.hide();
+      } else note.hide();
     }
     let n = 0;
     const compact = width < 700, near = camera.zoom > 1.44;
@@ -707,7 +711,8 @@ export function explore({ canvas, camera, world, meshes, moving, swap, visit, or
   // 首次上岛的风景始终在原处。只有确认过的物件才进入圆点、搜索、目录和前后翻阅。
   const journal = first ? notebook({ first, entries, tr, el, button, pair, notify, close,
     sync: synchronize, load: loadBook,
-    show(kind, record) {
+    show(kind, record, fresh) {
+      if (fresh) landing?.place(kind);
       const f = ordered.find(p => p.kind === kind);
       if (f) select(f, paths.records(f).find(n => n.record === record));
     },

@@ -21,7 +21,7 @@ function press(batch, world, trees, flex) {
     array.set(src.array);
     g.setAttribute(key, new THREE.BufferAttribute(array, src.itemSize, src.normalized));
   }
-  const { position, normal, uv, dropPlan } = g.attributes;
+  const { position, normal, uv, dropPlan, slotId } = g.attributes;
   const put = (a, p, i, j) => {
     a[j] = p[i]; a[j + 1] = p[i + 2]; a[j + 2] = -p[i + 1];
   };
@@ -38,6 +38,7 @@ function press(batch, world, trees, flex) {
       triangle(shape, q, dest);
       if (q >= 10) {
         ids[dest] = faces[n];
+        if (slotId) slotId.array.fill(slotId.array[n * 3], dest * 3, dest * 3 + 3);
         if (dropPlan) dropPlan.array.set(dropPlan.array.subarray(n * 9, n * 9 + 9), dest * 9);
       }
       for (let c = 0; c < 3; c++) {

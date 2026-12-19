@@ -169,3 +169,15 @@ function flight(g) {
   if (g.leaves) return drop(1.04 + .84 * row);
   return drop((z1 - z0 > 2.6 ? .88 : 1.16) + .71 * row);
 }
+
+// 新的一件事随 .62 秒的走近镜头落定。最后一次小幅回弹在镜头停下前结束。
+export const ARRIVAL = .61;
+export function arrivalHeight(age) {
+  if (age < 0 || age >= ARRIVAL) return 0;
+  if (age <= .46) {
+    const u = age / .46;
+    return 3.1 * (1 - u * u);
+  }
+  const contact = (age - .46) / (ARRIVAL - .46);
+  return .094 * 4 * contact * (1 - contact);
+}

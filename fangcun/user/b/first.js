@@ -124,13 +124,14 @@ export function notebook({ first, entries, tr, el, button, show, notify, sync, c
       e.preventDefault();
       const title = input.value.trim();
       if (!title) return;
+      const fresh = !keys().has(keyOf(selected));
       const next = oldRecord ? drop(oldKind, oldRecord) : { ...notes };
       const key = keyOf(selected), records = next[key]?.records || [];
       const item = oldRecord && oldRecord.title === title ? oldRecord : { title };
       next[key] = { ...next[key], records: [...records, item] };
       replace(next);
       unsaved = true;
-      show(selected, item);
+      show(selected, item, fresh);
     };
     return box;
   }

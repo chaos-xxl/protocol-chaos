@@ -14,6 +14,7 @@ import { VIEW, frame } from '../a/render.js';
 import { loadWorld } from '../web/load.js';
 import { addLife } from './life.js';
 import { exchange } from './first.js';
+import { arrival } from './arrival.js';
 import { lodge } from './lodge.js';
 import { pottery } from './pottery.js';
 import { previewTouch } from './touch.js';
@@ -319,8 +320,10 @@ const art = HD ? {
   change(on, soft = false) { changeStyle(on, soft); firstFrame(currentTime); },
 } : null;
 // 动态：?still=1 不动（截图、分享卡用），?t= 从某个时刻开始
-const life = addLife(scene, meshes, world, { hd: HD, lights: lamps, grow: motion, lite, time, cliffs, sky, normalMaterial: renderPass._normalMaterial });
+const landing = HD && world.first?.editable && !still ? arrival(world, renderer, () => ui?.project()) : null;
+const life = addLife(scene, meshes, world, { landing, hd: HD, lights: lamps, grow: motion, lite, time, cliffs, sky, normalMaterial: renderPass._normalMaterial });
 sky.prepare(meshes);
+landing?.bind(meshes);
 const exchangeSlots = world.first?.editable ? exchange(world, meshes, renderer) : null;
 if (HD) {
   clay = pottery(world, meshes, sun, renderer, lite, finish.uniforms.uSculpt, cliffs?.group);
@@ -394,7 +397,8 @@ const hash = () => { let h = 2166136261 >>> 0; const u8 = new Uint8Array(Float32
 if (interactive) {
   ui = explore({
     canvas: renderer.domElement, camera, world, meshes, orbit, compose, reveal, sound, card, who, pair, stories, past, cliffs, art, sky, still,
-    swap(keys) { exchangeSlots(keys); clay?.refresh(); },
+    landing,
+    swap(keys) { landing?.cancel(); exchangeSlots(keys); clay?.refresh(); },
     moving: scene.children.filter(m => m.userData.ownerFace != null),
     visit: !grow && params.get('visit'),
     english: params.get('lang') === 'en',

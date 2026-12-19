@@ -306,7 +306,7 @@ function drift(points, box, snow) {
   };
 }
 
-export function addLife(scene, meshes, world, { hd = false, lights = [], grow = false, lite = false, normalMaterial, time = { value: 0 }, cliffs, sky } = {}) {
+export function addLife(scene, meshes, world, { landing, hd = false, lights = [], grow = false, lite = false, normalMaterial, time = { value: 0 }, cliffs, sky } = {}) {
   const updates = [];
   const meteo = sky?.params || { value: new Float32Array(4) };
   registerTouches(world, meteo);
@@ -732,6 +732,7 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
   function animate(t, dt, fade) {
     time.value = (t % 18 + 18) % 18;
     tickTouch(t, sky?.capturing);
+    landing?.step(t, sky?.capturing);
     sky?.update(t, fade);
     for (let i = 0; i < updates.length; i++) updates[i](time.value, dt, fade);
   }

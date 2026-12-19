@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildWorld, landmarkNames } from '../core/world.js';
-import { boardAt, growthPlan, LIVE } from '../b/assembly.js';
+import { ARRIVAL, arrivalHeight, boardAt, growthPlan, LIVE } from '../b/assembly.js';
 
 for (const name of ['diver', 'cafe', 'ranger', 'illustrator', 'gardener', 'newmom', 'skier', 'runner']) {
   test(name + ' 从正上方落定，重播不改变原场景', async () => {
@@ -125,4 +125,14 @@ test('同一位置的大件比小件重，细碎的花叶不单独震动底板',
   assert.equal(small.at, large.at);
   assert.ok(small.load < large.load && small.x < large.x);
   assert.deepEqual(hits(.1, true), []);
+});
+test('手放的物件竖直落下，触地后只回弹一次，早于镜头停稳', () => {
+  assert.ok(ARRIVAL < .62);
+  assert.equal(arrivalHeight(0), 3.1);
+  for (let i = 1; i <= 460; i++) assert.ok(arrivalHeight(i / 1000) < arrivalHeight((i - 1) / 1000));
+  assert.equal(arrivalHeight(.46), 0);
+  const peak = arrivalHeight(.535);
+  assert.ok(peak > .09 && peak < .1);
+  assert.ok(arrivalHeight(.5) < peak && arrivalHeight(.56) < peak);
+  for (const age of [-1, ARRIVAL, .62, 18, 180]) assert.equal(arrivalHeight(age), 0);
 });
