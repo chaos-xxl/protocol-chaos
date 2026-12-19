@@ -51,6 +51,7 @@ function brush(mesh, shared) {
       shader.uniforms.uDye = { value: tint };
     }
     if (!drawing) return;
+    if (def?.id === 'deep-bed') shader.defines.HILLCUT_INK = 1;
     let vertex = '', fragment = '', ink = 'vec4(0.)';
     if (paint || sea) {
       vertex = 'varying vec3 vWorldInk;';
@@ -69,6 +70,7 @@ function brush(mesh, shared) {
         prepare += 'vInk = inkId;';
         fragment += 'uniform vec3 uDye; varying vec2 vInk;' + pencil;
         ink = 'vec4(normalize(normal).xy * .5 + .5, vInk)';
+        if (def.id === 'deep-bed') ink = 'vDirt.y < -.73 ? vec4(.5,.5,.33,1.) : ' + ink;
         stroke = `
           vec3 nInk = inverseTransformDirection(normal, viewMatrix);
           float level = toneOf(nInk);
@@ -82,6 +84,8 @@ function brush(mesh, shared) {
       shader.vertexShader = vertex + '\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + prepare);
       shader.fragmentShader = shader.fragmentShader.replace('#include <tonemapping_fragment>', stroke + '\n#include <tonemapping_fragment>');
     } else if (water) {
+      if (def.id === 'beyond') ink = 'gl_FragColor.a > .003 ? vec4(.5,.5,.33,1.) : vec4(0.)';
+      if (def.id === 'water-over') ink = 'vFall.x < 3.5 && gl_FragColor.a > .16 ? vec4(.5,.5,1.,1.) : vec4(0.)';
       shader.fragmentShader = shader.fragmentShader.replace('#include <tonemapping_fragment>',
         'gl_FragColor.rgb = .72 * gl_FragColor.rgb + vec3(.076, .165, .25);\n#include <tonemapping_fragment>');
     } else if (!m.transparent) {
@@ -100,7 +104,7 @@ function brush(mesh, shared) {
 }
 
 export class PaperPass extends ShaderPass {
-  constructor(scene, camera, sun, world) {
+  constructor(scene, camera, sun, world, sink) {
     super({
       name: 'FangcunLittleCity',
       uniforms: {
@@ -116,6 +120,7 @@ export class PaperPass extends ShaderPass {
       fragmentShader: composite,
     }, 'tColor');
     this.camera = camera;
+    this.uniforms.uSink = sink;
     this.sun = sun;
     this.scene = scene;
     this.clear = new THREE.Color();
@@ -134,7 +139,7 @@ export class PaperPass extends ShaderPass {
     scene.traverse(mesh => {
       const m = mesh.material;
       if (!m || seen.has(m)) return;
-      if (mesh.userData.def && !m.transparent) inkIds(mesh, world, ids);
+      if (mesh.userData.def && !m.transparent && !mesh.geometry.attributes.inkId) inkIds(mesh, world, ids);
       this.brushes.push(brush(mesh, shared));
       seen.add(m);
     });

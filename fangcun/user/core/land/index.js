@@ -52,5 +52,7 @@ export function buildLand(world, opts = {}) {
     if (plan.main && TONE_WORD[plan.main.tone] && plan.main.tone !== 'street') out.lines.unshift(`（${TONE_WORD[plan.main.tone]}最大的地形还没做，先用山城）`);
     return out;
   }
-  return build(world, plan, opts);
+  const out = build(world, plan, opts);
+  out.scene.rim.form = plan.form;
+  return out;
 }

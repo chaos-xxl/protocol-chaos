@@ -49,7 +49,7 @@ export function caption(stage, panel, compose) {
         size = Math.min(1130, (rect.left - 10) * 1.04, height * 1.1);
       }
     } else if (width < height) {
-      size = Math.min(width * 1.105, (height - 112) * 1.16);
+      size = Math.min(width, (height - 112) * 1.16);
       centerY -= Math.min(20, height * .024);
     }
     compose(width, height, centerX, centerY, Math.max(100, size));

@@ -21,17 +21,7 @@ const toThree = (x, y, z) => [x, z, -y];
 const fract = (v) => v - Math.floor(v);
 const R = (i, k) => fract(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453);   // 粒子的初始位置，只为好看，不进世界的数据
 
-// 三道长涌。海面、剖面、白沫和海底光纹共用同一水位；后两项是沿 x、z 的坡度。
-const seaWaves = `
-  uniform float uTime;
-  vec3 seaWave(vec2 p) {
-    float phase = mod(uTime, 18.0) * (PI2 / 18.0);
-    vec2 a = vec2(0.32, 0.61), b = vec2(-0.78, 0.46), c = vec2(0.42, -0.18);
-    vec3 angle = vec3(dot(p, a) + 2.0 * phase, dot(p, b) + 3.0 * phase, dot(p, c) - phase);
-    vec3 amp = vec3(0.034, 0.019, 0.012);
-    vec3 slope = amp * cos(angle);
-    return vec3(dot(amp, sin(angle)), a * slope.x + b * slope.y + c * slope.z);
-  }`;
+import { seaWaves } from './waves.js';
 
 // 只在建场景时算一遍石头周围的水。红、绿分记两股绕行的水，蓝是贴石的细沫，透明度记录背水面的回流。
 function eddies(stones) {
@@ -310,8 +300,7 @@ function drift(points, box, snow) {
   };
 }
 
-export function addLife(scene, meshes, world, { hd = false, lights = [], grow = false, lite = false, normalMaterial } = {}) {
-  const time = { value: 0 };
+export function addLife(scene, meshes, world, { hd = false, lights = [], grow = false, lite = false, normalMaterial, time = { value: 0 }, cliffs } = {}) {
   const updates = [];
   // 整条船跟随船底处的长涌，吃水、前后俯仰和左右轻晃都取自海面相同的三道波。
   // 网格仍在世界坐标里。绕水线转动后反向平移，让浮心留在原地，也让点选跟着走。
@@ -574,6 +563,8 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
       scene.add(p);
       updates.push(drift(p, a.box, false));
     } else if (a.kind === 'spray' || a.kind === 'smoke') {
+      // 外沿水花已跟叠泉合批；山间跌水与烟雾照旧。
+      if (cliffs && a.kind === 'spray' && a.at[2] < -3) continue;
       const smoke = a.kind === 'smoke', n = particles(a.count || 20), [cx, cy, cz] = toThree(...a.at), life = smoke ? 3 : 0.9;
       if (a.zTop != null) {
         fallingWater(meshes, time, a);

@@ -24,13 +24,15 @@ export function begin(world, { logo = null, items = new Map() } = {}, { sea = fa
   const seed = worldSeed(world), b = new Builder({ seed }), lines = [];
   const ctx = makeContext(b, seed, { logo, items }, lines);
   plinth(b, ctx, sea ? { skipTop: true, skipPebble: (side, u, z) => z > -TOP_LAYERS - 0.1 && (!seaAt || seaAt(side, u)) } : {});
+  // 保留面号和随机序列，供平面版、物件拾取和拼装共用。立体版只替换这些底座片段。
+  b.rim = { seed, bands: [[0, b.M.length]], outlets: [] };
   return { seed, b, ctx, lines };
 }
 
 export function end(b, lines) {
   const occ = { min: [...b.min], max: [...b.max] };
   background(b);
-  return { scene: b.finish(), occluders: occ, lines };
+  return { scene: { ...b.finish(), rim: b.rim }, occluders: occ, lines };
 }
 
 // ---------------------------------------------------------------- 地面
@@ -146,6 +148,7 @@ export function drawCreek(b, creek, width = 0.5, { canal = false, banks = null }
 /** 破边：水从底座边上泻下去。side 'front' 在 y = -H、x = u 处；'right' 在 x = H、y = u 处。 */
 export function edgeFall(b, side, u, zTop, { w = 1.0 } = {}) {
   const front = side === 'front', width = front ? w : w * 0.64, drop = zTop + 3.58;
+  const first = b.M.length;
   b.object(() => b.at(front ? u : H, front ? -H : u, 0, front ? 0 : 90, () => {
     // 局部 -y 向外。等时取样，越过边沿先向外探、再加速下落，水帘渐薄。
     const rim = (s) => {
@@ -171,6 +174,8 @@ export function edgeFall(b, side, u, zTop, { w = 1.0 } = {}) {
       b.sphere(x, i < 5 ? -0.51 : -0.73, -3.53, 0.14 + (i * 3 % 5) * 0.018, 'froth', { sz: i < 5 ? 0.86 : 0.56, segs: 7, rings: 4 });
     }
   }));
+  b.rim.bands.push([first, b.M.length]);
+  b.rim.outlets.push({ s: front ? 0 : 1, u, width, z: zTop });
   b.actor('spray', { at: front ? [u, -H - 0.5, -3.5] : [H + 0.5, u, -3.5], count: 22, front, width, zTop });
 }
 
@@ -302,6 +307,7 @@ export function blob(seed, cx, cy, rx, ry, { wob = 0.14, tag = 61 } = {}) {
 
 /** 前沿（y = -H）和右沿（x = H）一圈大小不一的石块，有的上面长灌木。skip(side, u) 为真的地方空出来（瀑布、海）。 */
 export function rim(b, rand, zAt, skip = () => false) {
+  const first = b.M.length;
   // 前、右两边照各个地形的规矩留缺口（瀑布、海）；后、左两边是世界转过来才看得见的，地在水下的地方不放
   for (const side of ['front', 'right', 'back', 'left']) {
     let u = -H + 0.3;
@@ -318,6 +324,7 @@ export function rim(b, rand, zAt, skip = () => false) {
       u += w + 0.04;
     }
   }
+  b.rim.bands.push([first, b.M.length]);
 }
 
 // ---------------------------------------------------------------- 树和撒点

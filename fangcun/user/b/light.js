@@ -10,6 +10,7 @@ export class ClayPass extends ShaderPass {
       name: 'Clay',
       uniforms: {
         tDiffuse: { value: null }, tDepth: { value: null },
+        uCam: { value: new THREE.Matrix4() }, uSink: { value: -90 },
         midY: { value: .5 }, pixel: { value: new THREE.Vector2() }, metres: { value: 0 },
         rangeZ: { value: camera.far - camera.near },
         // 背景板在画面中心的深度，以及画面每向上走一米时增加的深度。
@@ -24,6 +25,8 @@ export class ClayPass extends ShaderPass {
       fragmentShader: `
         varying vec2 vUv;
         uniform sampler2D tDiffuse;
+        uniform float uSink;
+        uniform mat4 uCam;
         uniform highp sampler2D tDepth;
         uniform vec2 pixel, ground;
         uniform float midY, metres, rangeZ;
@@ -77,11 +80,20 @@ export class ClayPass extends ShaderPass {
           // 收住过亮的灯心，保留暖色。可选的 AgX 和输出颜色空间仍由渲染器决定。
           vec3 high = max(c - 0.88, vec3(0.0));
           c -= high * high / (high + 0.24);
+          // 越接近雾底，越少施加接触阴影，避免背景上浮出水平截线。
+          if (uSink > -50. && depth < .99999) {
+            vec3 p = (uCam * vec4(vUv*2.-1., depth*2.-1., 1.)).xyz;
+            if (p.y < uSink + 1.3) {
+              float drift = .21*sin(p.x*1.62-p.z*.69) + .12*sin(p.z*4.56+p.x*5.4) + .19*cos(p.z*1.33+p.x*.83);
+              c = mix(c, base.rgb, smoothstep(-.06, 1.65, uSink - p.y + drift));
+            }
+          }
           gl_FragColor = vec4(c, base.a);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
     });
+    this.camera = camera;
     this.span = camera.right - camera.left;
   }
 
@@ -98,6 +110,7 @@ export class ClayPass extends ShaderPass {
   }
 
   render(renderer, writeBuffer, readBuffer) {
+    this.uniforms.uCam.value.multiplyMatrices(this.camera.matrixWorld, this.camera.projectionMatrixInverse);
     this.uniforms.tDepth.value = readBuffer.depthTexture;
     super.render(renderer, writeBuffer, readBuffer);
   }

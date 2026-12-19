@@ -20,6 +20,8 @@ import { PaperPass } from './paper.js';
 import { cover } from './ground.js';
 import { makeSound } from './sound.js';
 import { batches } from './features.js';
+import { survey, rimView } from './edgeMap.js';
+import { edges } from './edges.js';
 import { cameraView, gestures } from './view.js';
 import { explore, previewPins } from './explore.js';
 
@@ -94,7 +96,7 @@ function toMeshes(scene) {
   const byId = new Map(Object.entries(MATERIALS));
   for (const m of materials) byId.set(m.id, m);
   const meshes = [], smp = newSample();
-  batches(scene, interactive).forEach(({ def, tris, cover: shelter, boat }) => {
+  batches(scene, interactive, rim?.skip).forEach(({ def, tris, cover: shelter, boat }) => {
     const P = new Float32Array(tris.length * 9), N = new Float32Array(tris.length * 9), UV = new Float32Array(tris.length * 6), C = new Float32Array(tris.length * 9);
     const tex = def.pat?.t === 'mask' ? null : patternTexture(def, byId);
     const isMask = def.pat?.t === 'mask', isMountain = def.pat?.t === 'mountain' || def.pat?.t === 'terrain';
@@ -203,8 +205,11 @@ document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(BG);
 scene.fog = new THREE.Fog(0xf3e7d9, 148, 236);
+const rim = survey(world);
 const { meshes, hits } = toMeshes(world);
-const motion = grow && { hits, feedback: !matchMedia('(prefers-reduced-motion: reduce)').matches };
+const time = { value: 0 };
+const cliffs = rim && edges(scene, rim, time, lite);
+const motion = grow && { hits, cliffs, feedback: !matchMedia('(prefers-reduced-motion: reduce)').matches };
 for (const m of meshes) scene.add(m);
 const target = new THREE.Vector3(...toThree(...F.target));
 const sun = new THREE.DirectionalLight(0xffd9ac, Number(params.get('sun') || 2.65));
@@ -229,7 +234,7 @@ camera.up.set(0, 1, 0);
 const still = params.get('still') === '1';
 let ui, finish;
 const orbit = cameraView({
-  camera, target, frame: F, renderer, sun, sunlight: new THREE.Vector3(...toThree(...VIEW.sun)),
+  camera, target, frame: F, renderer, sun, overview: cliffs && rimView(world.pos), sunlight: new THREE.Vector3(...toThree(...VIEW.sun)),
   angle: Number(params.get('az')) || 0, still,
   onChange(look, tilt, full) { finish?.pose?.(look, tilt, camera); if (!full) ui?.project(); },
 });
@@ -254,12 +259,14 @@ composer.setSize(W * PX, H * PX);
 const renderPass = HD ? new RenderPass(scene, camera) : new RenderPixelatedPass(PX, scene, camera, { normalEdgeStrength: 0.3, depthEdgeStrength: 0.4 });
 composer.addPass(renderPass);
 finish = HD ? new ClayPass(camera, target, F, lite) : new OutputPass();
+const sink = cliffs?.sink || { value: -90 };
+if (HD) finish.uniforms.uSink = sink;
 composer.addPass(finish);
 // 手绘把颜色、表面朝向与墨线编号一次画完。切换时保留相机、动画时刻与当前物件。
 let paper;
 function changeStyle(on) {
   if (on && !paper) {
-    paper = new PaperPass(scene, camera, sun, world);
+    paper = new PaperPass(scene, camera, sun, world, sink);
     composer.addPass(paper);
   }
   renderPass.enabled = finish.enabled = !on;
@@ -286,7 +293,7 @@ function compose(w, h, x, y, s) {
 const art = HD ? { paper: () => !finish.enabled, change(on) { changeStyle(on); firstFrame(currentTime); } } : null;
 // 动态：?still=1 不动（截图、分享卡用），?t= 从某个时刻开始
 const sound = makeSound(world.actors || [], { seed: hashString((world.actors || []).map((a) => a.kind).join(',')) });
-const life = addLife(scene, meshes, world, { hd: HD, lights: lamps, grow: motion, lite, normalMaterial: renderPass._normalMaterial });
+const life = addLife(scene, meshes, world, { hd: HD, lights: lamps, grow: motion, lite, time, cliffs, normalMaterial: renderPass._normalMaterial });
 if (HD && startOnPaper) changeStyle(true);
 // 一次只让开目标所在的屋顶或栏杆。烟也跟着对应的烟囱收起。
 const covers = scene.children.filter(m => m.userData.cover);

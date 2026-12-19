@@ -5,9 +5,11 @@ const rad = Math.PI / 180;
 const turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 const limit = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 
-export function cameraView({ camera, target, frame, sun, sunlight, renderer, angle, still, onChange }) {
+export function cameraView({ camera, target, frame, sun, sunlight, renderer, angle, still, overview, onChange }) {
   const up = new THREE.Vector3(0, 1, 0), look = target.clone();
   const front = { x: target.x, y: target.y, z: target.z, az: 0, tilt: Math.asin(frame.se), zoom: 1 };
+  // 对厚土层稍降视线，给瀑布和雾留出空间。光照仍以地表为中心。
+  if (overview) Object.assign(front, overview);
   const pose = { ...front, az: angle * rad }, from = {}, to = {};
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let duration = 0, age = 0, spin = 0, travel = 0;
@@ -97,7 +99,7 @@ export function cameraView({ camera, target, frame, sun, sunlight, renderer, ang
   }
   function zoom(by, x, y) {
     stop();
-    const z = limit(pose.zoom * by, .9, 21);
+    const z = limit(pose.zoom * by, .9 * front.zoom, 21);
     // 全景里向鼠标或双指的中点走近。拉回全景时让世界回到中央。
     if (size && x != null && y != null) {
       const m = camera.matrixWorld.elements;

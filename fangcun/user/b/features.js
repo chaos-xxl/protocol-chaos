@@ -1,5 +1,5 @@
 // 物件范围在摆放时产生。按材质合批也保留原面号，点中小物件时优先于包住它的楼。
-export function batches(scene, interactive) {
+export function batches(scene, interactive, skip) {
   const { count, materials, mat, pos } = scene;
   const parts = new Array(count);
   if (interactive) for (const c of scene.covers || []) parts.fill(c.key, c.start, c.end);
@@ -10,6 +10,7 @@ export function batches(scene, interactive) {
   }
   const split = materials.map(() => new Map());
   for (let i = 0; i < count; i++) {
+    if (skip?.[i]) continue;
     const m = split[mat[i]], part = parts[i];
     let faces = m.get(part);
     if (!faces) m.set(part, faces = []);

@@ -8,7 +8,7 @@ const cap = new Set(['roof_red', 'roof_grey', 'membrane']);
 const land = new Set(['soil_a', 'terrain', 'sea', 'coral', 'foam', 'water', 'brook', 'waterfall', 'edge_fall', 'stone_rim']);
 export const LIVE = 2;
 const pace = .75;
-const plate = [0, 4.4, .3 * pace];
+export const plate = [0, 4.4, .3 * pace];
 // 让积木从画面上沿进入。相同的下落距离和时长让处在上下层的积木保持先后顺序。
 const drop = start => [start * pace, 36, .48 * pace];
 const box = () => ({ x0: Infinity, y0: Infinity, z0: Infinity, x1: -Infinity, y1: -Infinity, z1: -Infinity });

@@ -129,6 +129,7 @@ vec3 watercolour(vec3 vW, vec3 n, vec3 base, float crest) {
 // 半透明海水保留海底的深度，蓝色水面使用保留的编号，避免把海底小石子的轮廓勾到水上。
 export const composite = `
 varying vec2 vUv;
+uniform float uSink;
 uniform sampler2D tColor, tId;
 uniform highp sampler2D tDepth;
 uniform highp sampler3D tNoise;
@@ -165,11 +166,14 @@ vec4 penAt(vec2 uv, float t){
 
 vec3 decN(vec4 s){ vec2 xy = s.xy * 2.0 - 1.0; return vec3(xy, sqrt(max(0.0, 1.0 - dot(xy, xy)))); }
 
+// 雾脚和水帘压在空白上时，相邻的纸面像素同样不能勾轮廓。
+bool fades(vec4 id) { return id.w > .99 && abs(id.z-.33) < .012; }
 float surfaceEdgeAt(vec2 uv, vec2 px){
   vec4 s0 = texture(tId, uv);
   vec3 n0 = decN(s0);
   vec2 ox = vec2(px.x * uInner, 0.0), oy = vec2(0.0, px.y * uInner);
   vec4 sa = texture(tId, uv + ox), sb = texture(tId, uv - ox), sc = texture(tId, uv + oy), sd = texture(tId, uv - oy);
+  if (fades(s0) || fades(sa) || fades(sb) || fades(sc) || fades(sd)) return 0.;
   float eId = step(0.5 / 255.0, abs(sa.z - s0.z) + abs(sa.w - s0.w));
   eId = max(eId, step(0.5 / 255.0, abs(sb.z - s0.z) + abs(sb.w - s0.w)));
   eId = max(eId, step(0.5 / 255.0, abs(sc.z - s0.z) + abs(sc.w - s0.w)));
@@ -221,6 +225,18 @@ void main() {
   float dens = mix(1.0, 0.8 + 0.2 * pen.w, steady);
   g = mix(g, uInk, clamp(e * 1.07, 0.0, 1.0) * dens);
 
+  // 岩层隐入纸面，远处不留一圈墨线。
+  if (uSink > -50.) {
+    float depth = texture(tDepth, vUv).x;
+    vec2 ndc = vUv*2.-1.;
+    vec3 p = uEye+uRight*ndc.x+uUp*ndc.y+uForward*(uNear+depth*uDepthRange);
+    if (depth < .99999 && p.y < uSink+1.3) {
+      float drift = .21*sin(p.x*1.62-p.z*.69) + .12*sin(p.z*4.56+p.x*5.4) + .19*cos(p.z*1.33+p.x*.83);
+      float air = smoothstep(-.47, 3.63, uSink - p.y + drift);
+      if (fades(sid)) g = mix(g, toSrgb(c0.rgb+toLinear(sheet)*(1.-c0.a)), air);
+      bg = mix(bg, 1., air);
+    }
+  }
   float speck = h1(floor(fc)) - 0.5;
   float fibre = n2(vec2(fc.x * 0.08 + fc.y * 0.03, fc.y * 0.9 - fc.x * 0.25)) - 0.5;
   float mott = (n2(fc * 0.011) - 0.5) + 0.6 * (n2(fc * 0.032 + 5.0) - 0.5);

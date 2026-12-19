@@ -1,7 +1,7 @@
 // ?grow=1。只让显示网格参与拼装，画完仍是原先的世界。
 import * as THREE from 'three';
 import { SIDE } from '../core/rules.js';
-import { boardAt, LIVE } from './assembly.js';
+import { boardAt, LIVE, plate } from './assembly.js';
 export { growthPlan, LIVE } from './assembly.js';
 
 // 着色器合批前已经确定每个面的行程。三个顶点共享同一个变换，细分的海水也一样。
@@ -69,18 +69,29 @@ export function growWorld(meshes, normalMaterial, plan) {
       if (!shadows.has(m)) { hook(m); shadows.add(m); }
     }
   }
+  // 新岩层、水帘和地表是同一块底板。复用底板的行程和着陆矩阵，整组只算一次。
+  const rim = plan.cliffs?.group;
+  if (rim) rim.matrixAutoUpdate = false;
+  function follow(t, board) {
+    const left = Math.max(0, 1 - t / plate[2]);
+    rim.matrix.copy(board);
+    rim.matrix.elements[13] += plate[1] * left * (.26 + .74 * left * left);
+    rim.matrixWorldNeedsUpdate = true;
+  }
   return t => {
     if (t >= LIVE && clock.value >= LIVE) return;
     clock.value = t;
     const m = board.value;
     if (t >= LIVE || !plan.feedback) {
       m.identity();
+      if (rim) follow(t, m);
       if (floor) floor.position.y = 0;
       return;
     }
     boardAt(plan.hits, t, pose);
     m.makeRotationFromEuler(tilt.set(pose.rx, 0, pose.rz));
     m.setPosition(0, pose.sink, 0);
+    if (rim) follow(t, m);
     // 接影面始终不高于底板最低的角，翘起的一侧自然露出空隙。
     if (floor) floor.position.y = Math.min(0, pose.sink - SIDE / 2 * (Math.abs(m.elements[1]) + Math.abs(m.elements[9])));
   };

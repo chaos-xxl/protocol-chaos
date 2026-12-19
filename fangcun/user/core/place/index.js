@@ -61,6 +61,7 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
   const coast = seaR ? makeCoast(seed, lvOf(seaR)) : null;
   const inSea = (x, y, m = 0) => !!coast && coast.signed(x, y) < m;
   plinth(b, ctx, coast ? { skipTop: true, skipPebble: (side, u, z) => z > -TOP_LAYERS - 0.1 && (side === 'front' ? u > coast.frontX - 0.6 : u < coast.rightY + 0.6) } : {});
+  const bands = [[0, b.M.length]], outlets = [];
   lines.push(...plan.lines);
   const rand = ctx.rand('place');
 
@@ -415,14 +416,20 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
       b.extrude(pts, 'z', T + pond.level - 0.02, T + pond.level + 0.02, 'water');
       // 破边一：池塘从底座前沿的缺口泻下去
       const fx = 1.35, fz = T + pond.level;
+      const first = b.M.length;
       b.box(fx - 0.5, -H - 0.12, -3.6, fx + 0.5, -H + 0.05, fz, 'waterfall');
       b.box(fx - 0.9, -H - 2.0, -3.6, fx + 0.8, -H - 0.02, -3.58, 'water');
       for (let k = 0; k < 7; k++) b.sphere(fx - 0.45 + (k % 4) * 0.3, -H - 0.3 - (k > 3 ? 0.3 : 0), -3.55, 0.14, 'white', { sz: 0.55, segs: 8, rings: 4 });
+      bands.push([first, b.M.length]);
+      outlets.push({ s: 0, u: fx, width: 1, z: fz });
     }
     // 破边二：石潭分一股往右，从底座右侧泻下去
     const ry = 3.6, rz = T + branch[0][2];
+    const start = b.M.length;
     b.box(H - 0.05, ry - 0.32, -3.6, H + 0.12, ry + 0.32, rz, 'waterfall');
     for (let k = 0; k < 5; k++) b.sphere(H + 0.25 + (k % 3) * 0.25, ry - 0.3 + k * 0.14, -3.55, 0.12, 'white', { sz: 0.55, segs: 8, rings: 4 });
+    bands.push([start, b.M.length]);
+    outlets.push({ s: 1, u: ry, width: .64, z: rz });
     // 跌水边上和溪边的石头
     for (const [x, y, r] of [[10.0, 7.7, 0.5], [10.9, 7.4, 0.42], [9.9, 5.6, 0.5], [8.8, 4.9, 0.46], [10.0, 4.6, 0.55], [8.6, 2.2, 0.4], [6.8, -1.0, 0.35], [5.2, -4.4, 0.38]]) {
       if (inSea(x, y, 0.4)) continue;
@@ -565,6 +572,7 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
       u += w + 0.04;
     }
   };
+  const rimStart = b.M.length;
   rim(-H + 0.32, false);
   rim(H - 0.32, true);
   // 后、左两边（世界转过来才看得见）：用另一串随机数，前、右两边和后面的树都不受影响；地在水下的地方不放
@@ -582,6 +590,7 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
       }
     }
   }
+  bands.push([rimStart, b.M.length]);
   [[11.6, -1.8, 1.0, 'round'], [-2.6, -11.7, 0.9, 'blossom'], [4.2, -11.6, 1.0, 'round'], [11.55, -6.8, 0.9, 'cypress']].forEach(([x, y, s, kd]) => { if (!inSea(x, y, 0.8)) b.object(() => b.at(x, y, zAt(x, y) + 0.15, () => L.treeOf(b, kd, 2.0 + rg() * 0.4, s, rg))); });
   // 会动的东西：落叶和花瓣、瀑布的水花、天上的鸟、小铺子烟囱的烟、屋里的浮尘
   b.actor('leaves', { box: [-11, -11, 0.6, 11, 7, 6.5], count: 60 });
@@ -593,7 +602,7 @@ export function buildPlace(world, { logo = null, items = new Map() } = {}) {
   lines.push(`园子：${nb} 丛灌木；底座前沿、右沿一圈石块；${pond ? '两道瀑布从前沿和右侧泻下' : '一道瀑布从右侧泻下，海从右前角一直剖到底座第三层'}`);
   const occ = { min: [...b.min], max: [...b.max] };
   background(b);
-  return { scene: b.finish(), occluders: occ, lines };
+  return { scene: { ...b.finish(), rim: { seed, bands, outlets, form: 'town' } }, occluders: occ, lines };
 }
 
 /**
