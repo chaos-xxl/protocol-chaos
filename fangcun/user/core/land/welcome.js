@@ -6,6 +6,7 @@ import { slotKey } from '../first.js';
 
 // 山顶是路标。圆灯室、栏杆和遮雨檐都沿用方寸的积木。
 function lightHouse(b) {
+  const start = b.M.length;
   const ring = (z, r, h, m, r2 = r, n = 20) => b.cyl(0, 0, z, r, h, m, { sides: n, r2 });
   ring(.01, 1.12, .26, 'stone_wall', 1.03);
   ring(.25, .97, 1.43, 'cream', .82);
@@ -27,6 +28,7 @@ function lightHouse(b) {
   for (let i = 0; i < 4; i++)b.at(0, 0, 3.14, { rot: i * 90 }, () => {
     b.cylY(-.72, -.64, 0, 0, .19, 'column_red'); b.cylY(-.736, -.721, 0, 0, .135, 'glass');
   });
+  b.actor('beacon', { at: [0, 0, 4.98], start, end: b.M.length });
 }
 function postBox(b) {
   b.cyl(0, 0, -.68, .075, 1.6, 'wood_dark', { sides: 8 });
@@ -109,7 +111,9 @@ export function valleyGarden(b, ctx, first, { T, zAt, camp, home, mill, field, c
   const rand = ctx.rand('meadow:fern');
   const bloom = (id, s = 1.3) => L.potted(b, 'flower', s, ctx.rand('pot:'+id));
   b.object(() => {
+    const start = b.M.length;
     b.at(mill.x, mill.y, T+mill.h - .03, { rot: 26, scale: 1.29 }, () => L.windmill(b, 3.72, true));
+    b.actor('mill', { start, end: b.M.length });
     b.at(7.81, .31, T+camp.h, { rot: -18, scale: .95 }, () => L.bench(b));
     b.at(6.8, -1.05, T+camp.h, () => campfire(b));
     for (const [x, y] of [[-9.2, -2.51], [-9.58, -2.82], [-8.86, -2.87], [4.8, 1.57], [8.41, 1.29], [8.77, 1.1], [7.03, -2.2]]) {

@@ -9,7 +9,9 @@ import { miniatures } from './miniatures.js';
 import { flock } from './birds.js';
 import { ocean, reefFish } from './ocean.js';
 import { startle } from './tide.js';
-import { ripples, tickTouch, waterTouch, boatWave, dive, sprinkle } from './touch.js';
+import { ripples, fresh, tickTouch, waterTouch, boatWave, dive, sprinkle, registerTouches, response } from './touch.js';
+import { SEA as OCEAN, TREE, SNOW, startled, eddyLight, driftDirection } from './response.js';
+import { beacon, shine, reflection } from './beacon.js';
 import { breeze } from './breeze.js';
 import { paintGround } from './ground.js';
 import { people } from './people.js';
@@ -227,7 +229,7 @@ function addSchools(scene, meshes, paths, updates, rig, swimmer) {
 }
 
 function carp(scene, pond, updates) {
-  const center = new THREE.Vector3(...toThree(...pond.at)), fish = [], pose = {};
+  const center = new THREE.Vector3(...toThree(...pond.at)), fish = [], pose = {}, old = {};
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide });
   const ivory = new THREE.Color('#FFF2D4'), orange = new THREE.Color('#FF6827'), dark = new THREE.Color('#35271D');
   // 鼻头圆、尾柄窄。斑块、眼和一对胸鳍都在同一个网格上，尾鳍在尾柄处单独摆。
@@ -267,8 +269,9 @@ function carp(scene, pond, updates) {
   updates.push(t => {
     for (let i = 0; i < fish.length; i++) {
       swimAt(pond, i, t, pose);
+      startled(pond, i, t, pose, fresh.value, old);
       const f = fish[i];
-      f.g.position.set(center.x + pose.x, center.y - .008 + .061 * pose.rise, center.z + pose.z);
+      f.g.position.set(center.x + pose.x, center.y - .008 + .061 * pose.rise - pose.dip, center.z + pose.z);
       f.g.rotation.set(0, pose.yaw + .042 * pose.wag, .21 * pose.rise);
       f.tail.rotation.y = pose.wag * .58;
     }
@@ -306,7 +309,7 @@ function drift(points, box, snow) {
 export function addLife(scene, meshes, world, { hd = false, lights = [], grow = false, lite = false, normalMaterial, time = { value: 0 }, cliffs, sky } = {}) {
   const updates = [];
   const meteo = sky?.params || { value: new Float32Array(4) };
-  // 整条船跟随船底处的长涌，吃水、前后俯仰和左右轻晃都取自海面相同的三道波。
+  registerTouches(world, meteo);
   // 风车帆和帆杆绕轮毂转动。角度在十八秒后连同风速扰动一起回到起点。
   for (const group of world.actors) if (group.kind === 'blades') {
     const sails = meshes.filter(o => o.userData.rotor === group);
@@ -315,7 +318,7 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
     const q = new THREE.Quaternion(), delta = new THREE.Vector3();
     updates.push(t => {
       const p = t * Math.PI / 9;
-      q.setFromAxisAngle(axis, -2 * p - (.08 + .27 * meteo.value[1]) * Math.sin(3 * p));
+      q.setFromAxisAngle(axis, -2 * p - response.spin - (.08 + .27 * meteo.value[1]) * Math.sin(3 * p));
       delta.copy(pivot).applyQuaternion(q).negate().add(pivot);
       for (let i = 0; i < sails.length; i++) {
         sails[i].quaternion.copy(q);
@@ -364,9 +367,11 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
   // ---------------------------------------------------------------- 海面：上沿跟着涌，剖面往下渐渐收住。只让朝上的面反光。
   for (const mesh of meshes) {
     if (mesh.userData.def?.id !== 'sea') continue;
+    const tower = world.actors.some(a => a.kind === 'beacon');
     const m = mesh.material;
     m.onBeforeCompile = (shader) => {
       shader.uniforms.uTouch = ripples;
+      if (tower) shader.uniforms.uBeacon = shine;
       shader.uniforms.uTime = time;
       shader.uniforms.uMeteo = meteo;
       shader.vertexShader = shader.vertexShader
@@ -385,7 +390,7 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           transformed.y += wave.x * smoothstep(-1.2, 0.05, position.y);`);
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vCrest;'+waterTouch)
+        .replace('#include <common>', '#include <common>\nvarying float vCrest;' + waterTouch + (tower ? 'uniform vec4 uBeacon;' : ''))
         .replace('#include <color_fragment>', `#include <color_fragment>
           float glint = smoothstep(0.018, 0.072, vCrest);
           diffuseColor.rgb += vec3(0.11, 0.15, 0.14) * glint;
@@ -394,9 +399,10 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
             for(int n=0;n<3;n++)waveLight+=echoLight(vWetPoint.xy,uTouch[n]);
           }
           diffuseColor.rgb += vec3(.78,.78,.67) * clamp(waveLight,-.13,1.2);
-          diffuseColor.a+=max(0.,waveLight)*.28;`);
+          diffuseColor.a+=max(0.,waveLight)*.28;
+          ${tower ? reflection : ''}`);
     };
-    m.customProgramCacheKey = () => 'sea';
+    m.customProgramCacheKey = () => tower ? 'sea-glow' : 'sea';
   }
   // ---------------------------------------------------------------- 海底：斜投影让一张光网从沙面接到正面和右边的剖面
   for (const mesh of meshes) {
@@ -499,15 +505,16 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
     m.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = time;
       shader.uniforms.uEddy = { value: eddy };
+      shader.uniforms.uFresh = fresh;
       // 进潭处轻轻隐去水带，免得透明面重叠画出一块方片。
       shader.uniforms.uPond = { value: pond
         ? new THREE.Vector4(pond.at[0], -pond.at[1], 1 / pond.pool[0], 1 / pond.pool[1])
         : new THREE.Vector4(100, 100, 1, 1) };
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec4 vBrook; varying vec2 vBed; uniform vec4 uPond;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBed = position.xz * vec2(1.,-1.) / ' + (2 * H).toFixed(1) + ' + 0.5; vBrook = vec4(uv, 1.0 - normal.y, length((position.xz - uPond.xy) * uPond.zw));');
+        .replace('#include <common>', '#include <common>\nvarying vec4 vBrook; varying vec2 vBed; varying vec3 vFresh; uniform vec4 uPond;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFresh = position; vBed = position.xz * vec2(1.,-1.) / ' + (2 * H).toFixed(1) + ' + 0.5; vBrook = vec4(uv, 1.0 - normal.y, length((position.xz - uPond.xy) * uPond.zw));');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec4 vBrook; varying vec2 vBed; uniform sampler2D uEddy; uniform float uTime;')
+        .replace('#include <common>', '#include <common>\nvarying vec4 vBrook; varying vec2 vBed; uniform sampler2D uEddy; uniform float uTime;' + eddyLight)
         .replace('#include <color_fragment>', `#include <color_fragment>
           float spin = mod(uTime, 18.0) * (6.28318531 / 18.0);
           vec4 wake = texture2D(uEddy, vBed);
@@ -536,7 +543,10 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
           float turn = max(wake.r, wake.g);
           float flecks = smoothstep(.24, .83, .58 * jet + .42 * sheet);
           float glint = wake.b * (.15 + .29 * splash) + turn * (.09 + .20 * flecks);
-          gl_FragColor.rgb += vec3(.69, .9, .83) * glint;`);
+          ${driftDirection}
+          float ripple = pondWake(vFresh, along * 1.31);
+          gl_FragColor.rgb += vec3(.69, .9, .83) * glint + vec3(.8,.91,.81) * ripple;
+          gl_FragColor.a = min(1., gl_FragColor.a*(1.+.48*ripple));`);
     };
     m.customProgramCacheKey = () => 'brook';
   }
@@ -558,12 +568,13 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
         shader.uniforms.uTime = time;
         shader.uniforms.uExtent = { value: new THREE.Vector2(1 / (pond?.pool?.[0] || 100), 1 / (pond?.pool?.[1] || 100)) };
         shader.uniforms.uTouch = { value: touches };
+        shader.uniforms.uFresh = fresh;
         shader.uniforms.uPool = { value: new THREE.Vector2(pond?.at[0] ?? 0, -(pond?.at[1] ?? 0)) };
         shader.vertexShader = shader.vertexShader
-          .replace('#include <common>', '#include <common>\nvarying vec2 vPond;')
-          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPond = position.xz;');
+          .replace('#include <common>', '#include <common>\nvarying vec2 vPond; varying vec3 vFresh;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPond = position.xz; vFresh = position;');
         shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', '#include <common>\nvarying vec2 vPond; uniform vec2 uPool, uTouch[3], uExtent; uniform float uTime;')
+          .replace('#include <common>', '#include <common>\nvarying vec2 vPond; uniform vec2 uPool, uTouch[3], uExtent; uniform float uTime;' + eddyLight)
           .replace('#include <color_fragment>', `#include <color_fragment>
             vec2 p = vPond - uPool;
             float t = mod(uTime, 18.0) / 18.0;
@@ -585,7 +596,10 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
             vec3 sky = mix(vec3(.028,.341,.398), vec3(.18,.51,.481), shallows);
             gl_FragColor.rgb = mix(gl_FragColor.rgb, sky, .39)
               + vec3(.74,.98,.90) * (.30 * rings + .104 * light + .029 * a + .013 * b);
-            gl_FragColor.a *= 1. - .19 * shallows;`);
+            gl_FragColor.a *= 1. - .19 * shallows;
+            float tapRing = pondWake(vFresh, vec2(0.));
+            gl_FragColor.rgb += vec3(.88,.97,.9) * tapRing;
+            gl_FragColor.a = min(1., gl_FragColor.a * (1.+.46*tapRing));`);
       };
       m.customProgramCacheKey = () => 'pond';
     }
@@ -699,6 +713,8 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
       });
     } else if (a.kind === 'walk' || a.kind === 'runners') {
       people(rig, a, updates, lite);
+    } else if (a.kind === 'beacon') {
+      beacon(scene, updates, a.at);
     } else if (a.kind === 'glade') {
       glade(rig, a, updates);
     } else if (a.kind === 'butterflies') {
@@ -707,8 +723,9 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
       flock(rig, a, world, updates, lite);
     }
   }
-  if (meshes.some(m => m.userData.def?.id === 'sea')) sprinkle(scene, updates, false, lite);
-  if (meshes.some(m => m.userData.def?.sway)) sprinkle(scene, updates, true, lite);
+  if (meshes.some(m => ['sea', 'water', 'brook'].includes(m.userData.def?.id))) sprinkle(scene, updates, OCEAN, lite);
+  if (meshes.some(m => m.userData.def?.sway)) sprinkle(scene, updates, TREE, lite);
+  if (sky || meshes.some(m => m.userData.def?.id === 'snow_cap')) sprinkle(scene, updates, SNOW, lite);
   rig.mount(scene, updates, lite);
   paintGround(meshes, time);
   // 在传到显卡的单精度时钟之前就折回周期。开场的淡入只做一次，不跟着环境重播。

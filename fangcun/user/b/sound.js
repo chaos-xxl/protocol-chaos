@@ -3,13 +3,14 @@
 // 浏览器不让网页自己出声，要点一下「开声音」。声音和动态一样是固定的循环：鸟什么时候叫由世界的种子定，每次打开都一样。
 // 不表示任何状态，也不随事情变。
 import { rng } from '../core/rng.js';
+import { TREE, LIGHT, MILL, SNOW } from './response.js';
 
 export function makeSound(actors = [], { seed = 1 } = {}) {
   const kinds = new Set(actors.map((a) => a.kind));
   const has = { water: kinds.has('spray') || kinds.has('koi'), sea: kinds.has('fish'), birds: kinds.has('birds'), snow: kinds.has('snow') };
   let ac = null, master = null, timer = null, on = false, ready = true;
 
-  let shower, breeze, wet = 0, blow = 0, frost = 0;
+  let shower, breeze, powder, wet = 0, blow = 0, frost = 0;
   function setWeather(rain, wind, snow) {
     wet = rain; blow = wind; frost = snow;
     if (!ac) return;
@@ -43,6 +44,9 @@ export function makeSound(actors = [], { seed = 1 } = {}) {
     swell(wind, has.snow ? 0.16 : 0.09, has.snow ? 0.07 : 0.04, 13);
     // 同一段白噪声分出轻细的雨声，只在手动开启环境声后建立。
     const white = noise('white');
+    // 触雪时的细碎摩擦共用雨声的源。只在主动开声音后准备。
+    powder = gain(0);
+    white.connect(filter('bandpass', 1650, .58)).connect(powder).connect(master);
     shower = gain(0);
     white.connect(filter('bandpass', 4400, 0.54)).connect(shower).connect(master);
     setWeather(wet, blow, frost);
@@ -85,10 +89,34 @@ export function makeSound(actors = [], { seed = 1 } = {}) {
   }
   return {
     get on() { return on; },
-    // 点水、碰树和走到旧竹笛。只响应手势，走已有的环境声总开关。
+    // 只响应手势，走已有的环境声总开关。
     tap(kind) {
       if (!ac || !ready || !on) return;
-      const t = ac.currentTime, leaf = kind === 2, flute = kind === 3;
+      const t = ac.currentTime, leaf = kind === TREE, flute = kind === 3;
+      if (kind === MILL) return; // 起风的声音已随阵风改变。
+      if (kind === SNOW) {
+        const level = powder.gain;
+        level.cancelScheduledValues(t);
+        level.setValueAtTime(.0001, t);
+        level.linearRampToValueAtTime(.186, t + .063);
+        level.exponentialRampToValueAtTime(.018, t + .25);
+        level.linearRampToValueAtTime(.062, t + .34);
+        level.exponentialRampToValueAtTime(.0001, t + .89);
+        return;
+      }
+      if (kind === LIGHT) {
+        // 灯扫过去，远处回一声短短的船钟。
+        for (let i = 0; i < 3; i++) {
+          const o = ac.createOscillator(), g = gain(0);
+          o.frequency.value = [440, 881.7, 1352][i];
+          const start = t + .32;
+          g.gain.setValueAtTime(0, start);
+          g.gain.linearRampToValueAtTime(.064 / (1 + i), start + .016);
+          g.gain.exponentialRampToValueAtTime(.0001, start + 2.18 - .46 * i);
+          o.connect(g).connect(master); o.start(start); o.stop(start + 2.2);
+        }
+        return;
+      }
       for (let i = 0; i < (flute ? 2 : leaf ? 4 : 3); i++) {
         const begin = t + (flute ? 0 : .058 * i + .014 * i * i), o = ac.createOscillator(), g = gain(0);
         const base = flute ? 587.33 * (1 + i) : leaf ? 1930 + 350 * (i % 2) : 325 + i * 163;

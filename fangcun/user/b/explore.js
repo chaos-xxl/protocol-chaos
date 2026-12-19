@@ -13,6 +13,7 @@ import { skyUI } from './skyUI.js';
 import { caption } from './caption.js';
 import { style } from './exploreStyle.js';
 import { tap, touchKind } from './touch.js';
+import { SEA, TREE, FRESH, MILL } from './response.js';
 
 function el(tag, css, text) {
   const node = document.createElement(tag);
@@ -162,12 +163,16 @@ export function explore({ canvas, camera, world, meshes, moving, swap, visit, or
   // 线索只取样例已经写好的问题。个人记录仍需本人选取文件，不会因触碰而展开。
   const sea = world.actors.some(a => a.kind === 'fish');
   const forest = world.actors.some(a => a.kind === 'glade');
+  const winter = world.actors.some(a => a.kind === 'snow');
+  const pond = world.actors.some(a => a.kind === 'koi');
   const anchor = who === 'ranger' ? 'pond' : who === 'diver' ? 'boat' : who === 'cafe' ? 'shop' : null;
   const story = fictional && anchor ? pairs.find(p => p.source.f.kind === anchor && p.question) : null;
   const leaf = meshes.some(m => m.userData.def?.sway);
   if (sea || leaf) {
     const invite = sea ? tr('轻点海面，看看鱼群', 'Tap the sea to stir the fish') :
-      forest ? tr('轻点树梢，看看谁飞了起来', 'Tap the treetops to wake the birds') :
+      winter ? tr('轻点雪松，抖落细雪', 'Tap a pine to shake off snow') :
+      forest ? tr('点点树梢或池塘，看看谁会动', 'Tap a treetop or the pond') :
+      pond ? tr('轻点水面，逗逗锦鲤', 'Tap the water to stir the koi') :
         tr('轻点树梢，看落叶', 'Tap the treetops');
     hint.textContent = invite + tr(' · 拖动旋转', ' · Drag to rotate');
   }
@@ -188,7 +193,9 @@ export function explore({ canvas, camera, world, meshes, moving, swap, visit, or
   function answer(kind, point) {
     tap(kind, point);
     sound.tap(kind);
-    if (!story || quiet || open || echoTimer || (kind === 1) !== sea) return;
+    if (kind === MILL && !matchMedia('(prefers-reduced-motion: reduce)').matches) sky.state.gust();
+    if (!story || quiet || open || echoTimer) return;
+    if (sea ? kind !== SEA : kind !== TREE && kind !== FRESH) return;
     echoTimer = setTimeout(() => {
       if (open || quiet || !enabled) return resetEcho();
       call.hidden = false; hint.hidden = true;
@@ -706,12 +713,14 @@ export function explore({ canvas, camera, world, meshes, moving, swap, visit, or
     },
   }) : null;
   const welcomeHint = hint.textContent;
+  const welcomeAction = first?.theme === 'forest' ? tr('轻点风车，吹阵风', 'Tap the windmill for a gust') :
+    tr('轻点灯塔，照亮海面', 'Tap the lighthouse to light the bay');
   function showWelcome() {
     addNote.hidden = open;
     start.hidden = open || !ordered.length;
     hint.hidden = open;
     hint.textContent = ordered.length ? welcomeHint :
-      tr(journal.place + ' · 预置风景，等你放入第一件事', journal.place + ' · A starter landscape for your first story');
+      tr('预置' + journal.place + ' · ' + welcomeAction, journal.place + ' starter · ' + welcomeAction);
     const label = ordered.length ? tr('添一件事', 'Add a story') : tr('带一件事上岛', 'Bring a story');
     addNote.title = label; addNote.setAttribute('aria-label', label);
     addNote.querySelector('span').textContent = label;
