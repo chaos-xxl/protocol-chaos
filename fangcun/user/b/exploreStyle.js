@@ -100,7 +100,14 @@ body.fc { --ink: #243e38; --warm: #b44b2c; --soft: #716c62; --line: #77694527; -
 .fc .fc-bottom { position:absolute; bottom:max(var(--gap),env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
   display:flex; flex-direction:column; align-items:center; gap:10px; width:max-content; max-width:98%; }
 .fc .fc-bottom>div { display:flex; align-items:center; gap:10px }
-.fc .fc-hint { font-size:12px; color:#615f54; letter-spacing:.02em; text-shadow:0 0 4px #fffcf5; user-select:none }
+.fc .fc-hint { font-weight:520; font-size:14px; color:#526a60; text-align:center; max-width:calc(100vw - 20px); letter-spacing:.02em; text-shadow:0 0 4px #fffcf5; user-select:none }
+.fc button.fc-echo { padding:9px 16px; color:#713e26; background:#fff9ecf7; box-shadow:0 3px 16px #834c3021,0 0 0 1px #ae763624; font-size:14px; max-width:calc(100vw - 20px); white-space:normal; line-height:1.45 }
+.fc button.fc-echo:hover { background:#ffedc8 }
+.fc .fc-echo span+span { color:#bc4e2e;font-size:17px }
+@keyframes echo-up{ from{opacity:0;transform:translateY(5px)} to{opacity:1;transform:none} }
+@keyframes echo-dot{ 0%{box-shadow:0 0 0 0 #fff9c8e0}100%{box-shadow:0 0 0 15px #fff9c800} }
+@media(prefers-reduced-motion:no-preference){.fc button.fc-echo{animation:echo-up .38s ease-out both} .fc .fc-pin.fc-echo-pin::before { animation:echo-dot 1.15s ease-out 4 }}
+@media(max-height:454px){.fc button.fc-echo{padding:4px 12px;font-size:12px;position:absolute;left:50%;width:max-content;transform:translateX(-50%);animation:none;bottom:46px}}
 .fc .fc-primary { background:#214c40; min-height:46px; padding:0 21px; color:#fff9eb; box-shadow:0 4px 12px #1b422726; font-weight:650; }
 .fc .fc-below { min-height:46px; padding:0 17px; color:#72452f; font-weight:630; border-radius:25px; background:#fff4dc }
 .fc .fc-below svg { color:#aa5937 }

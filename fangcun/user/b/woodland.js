@@ -1,4 +1,5 @@
 import { joint } from './miniatures.js';
+import { branch } from './touch.js';
 
 const tau = 2 * Math.PI;
 const cycle = t => ((t % 18 + 18) % 18) / 18;
@@ -65,6 +66,17 @@ function deer({ root, body, oval }, updates, a, calf) {
     tail.rotation.z = -.16 + .43 * Math.sin(beat * 17) * Math.max(0, Math.cos(beat * 5));
     ears[0].rotation.x = -.66 + .28 * Math.cos(beat * 12);
     ears[1].rotation.x = .66 + .29 * Math.sin(beat * 9);
+    const hit = branch.value;
+    if (hit.z >= 0) {
+      const dx = hit.x - animal.position.x, dz = hit.y - animal.position.z;
+      const age = hit.z - .04 * Math.hypot(dx, dz) - (calf ? .11 : 0);
+      const q = smooth(age / .17) * (1 - smooth((age - 1.12) / .94));
+      ears[0].rotation.x *= 1 - .77 * q; ears[1].rotation.x *= 1 - .77 * q;
+      neck.rotation.z += (.98 - neck.rotation.z) * q;
+      head.rotation.z += (-.99 - head.rotation.z) * q;
+      const lookTo = Math.atan2(-dz, dx) - yaw;
+      neck.rotation.y += (Math.max(-.95, Math.min(.95, Math.atan2(Math.sin(lookTo), Math.cos(lookTo)))) - neck.rotation.y) * q;
+    }
     for (let k = 0; k < legs.length; k++) {
       const { leg, shin, front } = legs[k];
       leg.rotation.z = (k < 2 ? .048 : -.048) + lift * (.57 * front - .26 * Math.cos(arc * Math.PI));
@@ -101,6 +113,14 @@ export function butterflies({ root, wing, oval }, a, updates, lite) {
       insect.position.set(x + a.r * .88 * Math.sin(v), z + h, -y + 1.07 * Math.sin(v * 2 + k) + .16 * Math.sin(7 * b));
       insect.rotation.set(.32 * Math.sin(3 * p), Math.atan2(-2.14 * Math.cos(v * 2 + k), a.r * .88 * Math.cos(v)), .24 * Math.sin(p * 3));
       insect.scale.setScalar(fade * (.95 + .13 * (k%3)));
+      const hit = branch.value;
+      if (hit.z >= 0) {
+        const lag = hit.z - .07 * k - .05 * Math.hypot(hit.x - x, hit.y + y);
+        const q = smooth(lag / .57) * (1 - smooth((lag - .76) / 1.45));
+        insect.position.y += q * (1.55 + .65 * Math.sin(k));
+        insect.position.x += q * 1.52 * Math.cos(2.4 * k);
+        insect.position.z += q * 1.6 * Math.sin(2.4 * k);
+      }
       wings[0].rotation.x = pulse;
       wings[1].rotation.x = -pulse;
     });

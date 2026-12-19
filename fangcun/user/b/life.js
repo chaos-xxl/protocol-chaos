@@ -9,6 +9,7 @@ import { miniatures } from './miniatures.js';
 import { flock } from './birds.js';
 import { ocean, reefFish } from './ocean.js';
 import { startle } from './tide.js';
+import { ripples, tickTouch, waterTouch, boatWave, dive, sprinkle } from './touch.js';
 import { breeze } from './breeze.js';
 import { paintGround } from './ground.js';
 import { people } from './people.js';
@@ -210,6 +211,7 @@ function addSchools(scene, meshes, paths, updates, rig, swimmer) {
       const pose = f.reef ? f.reef.b : stamp;
       pose.position.set(right ? out : along, depth, right ? -along : out);
       pose.rotation.y = yaw + wag * 0.08;
+      dive(pose, right, col, i);
       pose.scale.setScalar(f.size * fade);
       if (f.reef) { f.reef.tail.rotation.y = .57 * wag; continue; }
       pose.updateMatrix();
@@ -328,6 +330,8 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
       tilt.set(-(0.61 * u + 0.46 * v - 0.18 * w), 0, 0.32 * u - 0.78 * v + 0.42 * w);
       tilt.x -= .042 * wind * Math.cos(chop);
       tilt.z += .029 * wind * Math.cos(chop);
+      const rock = boatWave(x, z);
+      dy += .22 * rock; tilt.x -= .084 * rock; tilt.z += .095 * rock;
       rotation.setFromEuler(tilt);
       offset.copy(origin).applyQuaternion(rotation).negate().add(origin);
       offset.y += dy;
@@ -346,15 +350,16 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
     if (mesh.userData.def?.id !== 'sea') continue;
     const m = mesh.material;
     m.onBeforeCompile = (shader) => {
+      shader.uniforms.uTouch = ripples;
       shader.uniforms.uTime = time;
       shader.uniforms.uMeteo = meteo;
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>
           ${seaWaves}
-          varying float vCrest;`)
+          varying float vCrest; varying vec3 vWetPoint;`)
         .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
           vec3 wave = seaWave(position.xz);
-          float top = step(0.5, normal.y);
+          float top = step(0.5, normal.y); vWetPoint=vec3(position.xz,top);
           objectNormal.xz -= top * wave.yz;
           vCrest = top * (wave.x + wave.z);
           #ifdef USE_MAP
@@ -364,10 +369,16 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           transformed.y += wave.x * smoothstep(-1.2, 0.05, position.y);`);
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vCrest;')
+        .replace('#include <common>', '#include <common>\nvarying float vCrest;'+waterTouch)
         .replace('#include <color_fragment>', `#include <color_fragment>
           float glint = smoothstep(0.018, 0.072, vCrest);
-          diffuseColor.rgb += vec3(0.11, 0.15, 0.14) * glint;`);
+          diffuseColor.rgb += vec3(0.11, 0.15, 0.14) * glint;
+          float waveLight=0.;
+          if(vWetPoint.z>.5){
+            for(int n=0;n<3;n++)waveLight+=echoLight(vWetPoint.xy,uTouch[n]);
+          }
+          diffuseColor.rgb += vec3(.78,.78,.67) * clamp(waveLight,-.13,1.2);
+          diffuseColor.a+=max(0.,waveLight)*.28;`);
     };
     m.customProgramCacheKey = () => 'sea';
   }
@@ -680,11 +691,14 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
       flock(rig, a, world, updates, lite);
     }
   }
+  if (meshes.some(m => m.userData.def?.id === 'sea')) sprinkle(scene, updates, false, lite);
+  if (meshes.some(m => m.userData.def?.sway)) sprinkle(scene, updates, true, lite);
   rig.mount(scene, updates, lite);
   paintGround(meshes, time);
   // 在传到显卡的单精度时钟之前就折回周期。开场的淡入只做一次，不跟着环境重播。
   function animate(t, dt, fade) {
     time.value = (t % 18 + 18) % 18;
+    tickTouch(t, sky?.capturing);
     sky?.update(t, fade);
     for (let i = 0; i < updates.length; i++) updates[i](time.value, dt, fade);
   }

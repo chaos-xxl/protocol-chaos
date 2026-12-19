@@ -1,4 +1,5 @@
 import { joint } from './miniatures.js';
+import { branch } from './touch.js';
 import { flight, skyline } from './flight.js';
 
 export function flock(rig, a, world, updates, lite) {
@@ -6,7 +7,9 @@ export function flock(rig, a, world, updates, lite) {
   const sea = world.actors.some(actor => actor.kind === 'fish');
   const ground = skyline(world.pos), birds = [];
   const n = lite ? 5 : Math.min(7, (a.count || 3) + 4);
-  for (let i = 0; i < n; i++) {
+  // 林间惊起的小鸟沿用同一套骨骼和合批，海边不多算这一群。
+  const startled = sea ? 0 : lite ? 3 : 5;
+  for (let i = 0; i < n + startled; i++) {
     const swift = i >= 3, kite = !sea && i === 2, tern = sea && i === 2;
     const back = swift ? 0x263b55 : kite ? 0x855034 : 0xa9b9c0;
     const belly = swift ? 0xf6cfa6 : kite ? 0xdb9149 : 0xfff5da;
@@ -37,12 +40,28 @@ export function flock(rig, a, world, updates, lite) {
           [-.15,.01,end*.85], [-.12,0,.173*s]);
       }
     }
-    birds.push({ b, arms, wrists, fly: flight(a, i, sea, ground) });
+    birds.push({ b, arms, wrists, fly: i < n ? flight(a, i, sea, ground) : null });
   }
   const p = {};
   updates.push((t, dt, fade = 1) => {
     for (let i = 0; i < birds.length; i++) {
       const { b, arms, wrists, fly } = birds[i];
+      if (!fly) {
+        const q = branch.value, j = i - n, u = q.z - .065 * j - .035 * Math.sin(2 * j);
+        if (u <= 0 || u >= 3.01) { b.scale.setScalar(0); continue; }
+        const a = (j % 2 === 0 ? 1 : -1), w = 5.56 + j * .49;
+        const dx = a * u * w, dz = u * (j === 1 ? 4.3 : j === 2 ? -4.1 : 1.6 * j - 2.05);
+        const height = 1.06 + (.39 + .07 * j) * u + 4.25 * (1 - Math.exp(-1.45 * u)) + .31 * Math.sin(u * 3 + j * 2);
+        const arc = Math.min(u * 3, 1);
+        b.position.set(q.x + dx + .75 * Math.sin(u * 2.9 + j), q.w + height - .94 * (1 - arc), q.y + dz + .58 * Math.sin(u * 2.4 + j * 3));
+        b.scale.setScalar((1.14 + j * .085) * Math.min(1, 10 * u, 1.36 * (3.01 - u)) * fade);
+        b.rotation.set(.23 * Math.sin(j + u * 2), Math.atan2(-dz, dx), .89 * Math.exp(-2.3 * u) + .11 * Math.cos(j + u * 3));
+        const beat = 1.04 * Math.sin(31 * u + 2 * j) * (.31 + .69 * Math.max(0, 1 - u * .52));
+        arms[0].rotation.x = beat; arms[1].rotation.x = -beat;
+        wrists[0].rotation.x = .26 + .39 * Math.sin(31 * u + j * 2 - .48);
+        wrists[1].rotation.x = -wrists[0].rotation.x;
+        continue;
+      }
       fly(t, p);
       b.position.set(p.x, p.y, p.z);
       b.scale.setScalar(p.span * fade);

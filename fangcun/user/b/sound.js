@@ -85,6 +85,22 @@ export function makeSound(actors = [], { seed = 1 } = {}) {
   }
   return {
     get on() { return on; },
+    // 点水、碰树和走到旧竹笛。只响应手势，走已有的环境声总开关。
+    tap(kind) {
+      if (!ac || !ready || !on) return;
+      const t = ac.currentTime, leaf = kind === 2, flute = kind === 3;
+      for (let i = 0; i < (flute ? 2 : leaf ? 4 : 3); i++) {
+        const begin = t + (flute ? 0 : .058 * i + .014 * i * i), o = ac.createOscillator(), g = gain(0);
+        const base = flute ? 587.33 * (1 + i) : leaf ? 1930 + 350 * (i % 2) : 325 + i * 163;
+        o.frequency.setValueAtTime(base, begin);
+        o.frequency.exponentialRampToValueAtTime(base * (flute ? 1.001 : leaf ? 1.34 : 2.2), begin + (flute ? .76 : .082));
+        const vol = flute ? (i ? .019 : .065) : leaf ? .024 : .073;
+        g.gain.setValueAtTime(0, begin);
+        g.gain.linearRampToValueAtTime(vol, begin + (flute ? .2 : .012));
+        g.gain.exponentialRampToValueAtTime(.0001, begin + (flute ? 1.94 : leaf ? .15 : .24));
+        o.connect(g).connect(master); o.start(begin); o.stop(begin + (flute ? 2 : .26));
+      }
+    },
     setWeather,
     // 生长时可以预先点「开声音」，只在长成后淡入。跳回开场时立即静音。
     setReady(value) {

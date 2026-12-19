@@ -13,6 +13,7 @@ import { hashString } from '../core/rng.js';
 import { VIEW, frame } from '../a/render.js';
 import { loadWorld } from '../web/load.js';
 import { addLife } from './life.js';
+import { previewTouch } from './touch.js';
 import { crownFlex } from './breeze.js';
 import { LIVE, bindGrowth, growthPlan } from './grow.js';
 import { ClayPass } from './light.js';
@@ -393,6 +394,7 @@ window.__fcB = { ready: true, ms: { build: tBuild - t0, render: performance.now(
 // 宣传页自己控制时钟。只有嵌入的虚构样例可用这些入口，个人网页不对外提供物件和文字。
 if (!interactive && sample && art) {
   window.__fcB.setPaper = art.change;
+  window.__fcB.touch = previewTouch(camera, meshes);
   // 首页与全屏共用天气和拼装时间，切换时保留相机和已载入的场景。
   window.__fcB.weather = sky.state;
   if (grow) {

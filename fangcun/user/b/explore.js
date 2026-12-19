@@ -11,6 +11,7 @@ import { icon } from './icons.js';
 import { skyUI } from './skyUI.js';
 import { caption } from './caption.js';
 import { style } from './exploreStyle.js';
+import { tap, touchKind } from './touch.js';
 
 function el(tag, css, text) {
   const node = document.createElement(tag);
@@ -145,6 +146,46 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   const bottom = el('div', 'fc-ui fc-bottom'), bar = el('div'), zoom = el('div', 'fc-buttons fc-float');
   const touch = navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;
   const hint = el('div', 'fc-hint', touch ? tr('轻点圆点走近 · 双指缩放', 'Tap a dot to explore · Pinch to zoom') : tr('悬停看提示 · 点击走近 · 拖动旋转', 'Hover to preview · Click to explore · Drag to rotate'));
+  // 线索只取样例已经写好的问题。个人记录仍需本人选取文件，不会因触碰而展开。
+  const sea = world.actors.some(a => a.kind === 'fish');
+  const forest = world.actors.some(a => a.kind === 'glade');
+  const anchor = who === 'ranger' ? 'pond' : who === 'diver' ? 'boat' : who === 'cafe' ? 'shop' : null;
+  const story = fictional && anchor ? pairs.find(p => p.source.f.kind === anchor && p.question) : null;
+  const leaf = meshes.some(m => m.userData.def?.sway);
+  if (sea || leaf) {
+    const invite = sea ? tr('轻点海面，看看鱼群', 'Tap the sea to stir the fish') :
+      forest ? tr('轻点树梢，看看谁飞了起来', 'Tap the treetops to wake the birds') :
+        tr('轻点树梢，看落叶', 'Tap the treetops');
+    hint.textContent = invite + tr(' · 拖动旋转', ' · Drag to rotate');
+  }
+  let echoTimer, echoHide;
+  const call = button(story?.question || '', '', () => {
+    if (story) select(story.source.f, story.source);
+  }, true, 'fc-echo');
+  call.append(el('span', '', ' →'));
+  call.hidden = true;
+  function resetEcho() {
+    clearTimeout(echoTimer); clearTimeout(echoHide);
+    call.removeEventListener('blur', resetEcho);
+    echoTimer = echoHide = 0;
+    call.hidden = true;
+    hint.hidden = open || !entries.length;
+    if (story) points[story.source.f.id]?.pin?.classList.remove('fc-echo-pin');
+  }
+  function answer(kind, point) {
+    tap(kind, point);
+    sound.tap(kind);
+    if (!story || quiet || open || echoTimer || (kind === 1) !== sea) return;
+    echoTimer = setTimeout(() => {
+      if (open || quiet || !enabled) return resetEcho();
+      call.hidden = false; hint.hidden = true;
+      points[story.source.f.id]?.pin?.classList.add('fc-echo-pin');
+      echoHide = setTimeout(() => {
+        if (document.activeElement !== call) resetEcho();
+        else call.addEventListener('blur', resetEcho, { once: true });
+      }, 11900);
+    }, 1050);
+  }
   const start = button(tr('走近看看', 'Explore'), 'compass', () => index(true), true, 'fc-primary');
   start.setAttribute('aria-controls', 'fc-panel');
   const minus = button(tr('缩小', 'Zoom out'), 'minus', () => { orbit.zoom(1 / 1.3); redraw(); });
@@ -163,7 +204,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   showBelow();
   zoom.append(minus, plus, reset); bar.append(start);
   if (caves.length) bar.append(below);
-  bar.append(zoom); bottom.append(hint, bar);
+  bar.append(zoom); bottom.append(hint, call, bar);
   const panel = el('aside', 'fc-ui'), head = el('div', 'fc-head'), content = el('div', 'fc-scroll'), nav = el('div', 'fc-nav');
   panel.id = 'fc-panel'; panel.hidden = true; panel.setAttribute('aria-labelledby', 'fc-title');
   content.tabIndex = 0; panel.append(head, content, nav);
@@ -173,6 +214,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   document.body.append(stage, top, panel, tip, toast);
   const note = caption(stage, panel, compose);
   function toggleQuiet() {
+    resetEcho();
     weather.close();
     quiet = !quiet;
     leave(); toast.hidden = true;
@@ -222,8 +264,9 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   // 只有鼠标停留或点下时才发射线。看不见的部件不会拦住后面的东西，普通墙和树会。
   const ray = new THREE.Raycaster(), pointer = new THREE.Vector2(), hits = [];
   const pickable = meshes.filter(m => m.userData.faces).concat(moving);
-  function hit(x, y) {
-    if (!enabled || quiet) return;
+  const liveSurfaces = pickable.concat(meshes.filter(m => m.userData.def?.id === 'sea'));
+  function hit(x, y, touch = false) {
+    if (!enabled || (quiet && !touch)) return;
     // 图注的留白也挡住了场景，别让指针穿过纸面选中后面的小屋。
     if (active && (portrait ? y <= noteEdge : x >= noteEdge)) return;
     const rect = canvas.getBoundingClientRect();
@@ -232,11 +275,16 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     const cave = roomAt(caves, orbit.pose, ray.ray, cliffs?.expanded);
     if (cave) return cave;
     hits.length = 0;
-    ray.intersectObjects(pickable, false, hits);
+    ray.intersectObjects(touch ? liveSurfaces : pickable, false, hits);
     for (const h of hits) {
       if (!h.object.visible) continue;
       const meta = h.object.userData;
-      const f = entries[face[meta.ownerFace ?? meta.faces[h.faceIndex]]];
+      const f = entries[face[meta.ownerFace ?? meta.faces?.[h.faceIndex]]];
+      // 有明确故事的物件先走近，空白风景才回响。沉浸时允许玩水，但不弹图注。
+      if (touch && !open && (quiet || !f || f.scenery)) {
+        const kind = touchKind(h);
+        if (kind) { answer(kind, h.point); return; }
+      }
       if (f || !meta.def?.water) return f;
     }
   }
@@ -364,6 +412,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     }
   }
   function layout(show, f = null) {
+    resetEcho();
     leave(); toast.hidden = true;
     weather.close();
     open = show; active = f;
@@ -548,6 +597,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   }
   function select(f, node = null, action = 'start') {
     if (!enabled || quiet || (active === f && (!node || node === current))) return;
+    if (forest && node && node === story?.source?.crossing?.node) sound.tap(3);
     const same = active === f;
     if (!node && current) {
       const next = onward(current, walked).find(link => link.node.f === f);
@@ -677,8 +727,11 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   });
   gestures(canvas, orbit, {
     pick(e, node) {
-      const f = node?.classList.contains('fc-pin') ? entries[node.dataset.id] : hit(e.clientX, e.clientY);
-      if (f) select(f);
+      const f = node?.classList.contains('fc-pin') ? entries[node.dataset.id] : hit(e.clientX, e.clientY, true);
+      if (f) {
+        if (!call.hidden && story && story.source.f === f) select(f, story.source);
+        else select(f);
+      }
     },
     hover, leave, home, close() { if (quiet) toggleQuiet(); else close(); }, changed: redraw, stage, anchored: () => !open,
   });
