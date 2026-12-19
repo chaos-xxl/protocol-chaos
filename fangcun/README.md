@@ -25,6 +25,10 @@ Then open `http://127.0.0.1:5176/b/?world=runner` and try `cafe`, `skier`, `gard
 
 Try `http://127.0.0.1:5176/b/?world=cafe&style=paper` to visit the café in ink. Hover over its red dot and click to see why the owner opens at nine. Move closer to reveal dots on smaller objects. Choose 沉浸 to hide the annotations, or 黏土 to see the same scene in clay.
 
+Try `http://127.0.0.1:5176/b/?world=diver&lang=en`. Click **Make it rain**, then **Send a gust**. Watch the boat lean into the waves while the rain slants sideways. Open the weather menu and press **Hold for sun** to compare the same view.
+
+In `?world=ranger&lang=en` choose **Past stories**. Follow the ranger’s recordings into a study under the forest, then down to the crystal cave and the deepest chamber. The sample notes are in Chinese. In a personal world, related notes appear only after you load the private file made with `--explore`.
+
 To grow your own world, give an assistant that is connected to Protocol Chaos [`user/JUDGE.md`](user/JUDGE.md) and ask it to show you your little world.
 
 ### Hand-drawn mode
@@ -40,6 +44,8 @@ Thanks to [Derek Yao](https://github.com/yaoderek), [Nano-AI](https://github.com
 | `user/core/place/` | The hill town, for people whose biggest matter is work |
 | `user/core/library.js`, `geom.js` | Sixty-odd procedural props, and the builder they are made with |
 | `user/core/materials.js`, `patterns.js` | The palette and the surface patterns (bricks, planks, tiles), computed, not painted |
+| `user/b/edges.js`, `user/b/below.js`, `user/core/memories.js` | Waterfalls, rooms under the island and links to older stories |
+| `user/b/weather.js`, `user/b/forecast.js` | Rain, snow, clouds and gusts on the same clock as the sea |
 | `user/b/` | The renderer (three.js r187), the motion loops (`life.js`) and the ambient sound (`sound.js`) |
 | `user/derive.mjs`, `grow.mjs`, `fangcun.mjs` | From matters to `world.json`; from a user's repository; to one offline page |
 | [`user/ITEMS.md`](user/ITEMS.md) | How an assistant writes a landmark as code |
@@ -66,9 +72,13 @@ Start with a [good first issue](https://github.com/chaos-xxl/protocol-chaos/labe
 
 **现在还很早期。** 产品定义、规则和路线已经想清楚了；最需要的是做 3D 世界的人，一起把这些世界做得更好看、更活。
 
-**跑起来：** 照上面英文部分的四行命令，然后打开 `http://127.0.0.1:5176/b/?world=runner`，换成 `cafe`、`skier`、`gardener`、`diver`、`newmom`、`illustrator`、`ranger` 就是另外几个人。拖动可以转，双击回正面，右下角能开环境声。
+**跑起来：** 照上面英文部分的四行命令，然后打开 `http://127.0.0.1:5176/b/?world=runner`，换成 `cafe`、`skier`、`gardener`、`diver`、`newmom`、`illustrator`、`ranger` 就是另外几个人。拖动可以转，双击回正面，右上角能开环境声。
 
 打开 `http://127.0.0.1:5176/b/?world=cafe&style=paper`，看看手绘的海边咖啡馆。把鼠标停在店铺的红点上，再点一下，读读店主为什么改到九点才开门。拉近后，屋里的小物件也会出现圆点。点「沉浸」可以收起标注，切到「黏土」能从同一角度看原来的画风。
+
+在 `?world=diver` 里点「下场雨」，再点「吹阵风」。看雨丝被吹斜，船跟着浪起伏，水顺着岩阶流进雾里。天气菜单里有「按住看晴天」，松手就回到刚才的雨里。
+
+在 `?world=ranger` 里点「岛下往事」。沿着巡护员最近在录的林间声音，走进地下书房，找到他没拼完的声音地图。再往下走，岛底还会展开一层。自己的世界需要主动载入 `--explore` 生成的记录，才会显示有关的往事。
 
 **手绘画法**　感谢 [Derek Yao](https://github.com/yaoderek)、[Nano-AI](https://github.com/Nano-AI) 和 [Little City](https://littlecity.io/) 的贡献者公开[渲染代码](https://github.com/yaoderek/littlecity.io/tree/687cfec8f49414cb1d8a67d303015a98129e5aed/src/render)。我们把描边、排线、水面笔触和纸纹[移植到方寸](user/b/littleCity.js)，沿用方寸的几何体、相机和 18 秒循环。[MIT 许可全文](user/NOTICE#L49-L75)随代码保留在离线网页里。
 

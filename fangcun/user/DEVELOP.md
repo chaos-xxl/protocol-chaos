@@ -19,7 +19,10 @@
 - `a/`：A 的画法（`render.js`）、PNG 编码、命令行、浏览器页面。
 - `b/` 负责实时渲染。`main.js` 组织场景和相机，`life.js` 让水、树、动物和粒子在 18 秒内循环，`paths.js` 计算锦鲤和缆车的位置，`paper.js` 在手绘模式下同时绘出颜色、法线和墨线编号，`littleCity.js` 负责笔触、纸纹和合成。`sound.js` 用 WebAudio 合成环境声。
 - `core/stories.js` 把绘制字段和本机文字分开。`core/geom.js` 在合批前标记物件的面和可收起的屋顶。`b/features.js` 保留原面号，供点选与查找共用。`b/sight.js` 按遮挡选取视角，`b/pins.js` 复用面片分块，找出圆点和引线可落在的表面。`b/view.js` 处理镜头和手势，`b/caption.js` 按留白安排取景和引线，`b/explore.js` 管理悬停、图注、沉浸、目录和本机记录。
-- `web/load.js`：浏览器里读私人数据。
+- `b/edgeMap.js` 提取原地形的岸线，`b/edges.js` 组织岩壁和水流，`b/strata.js` 首次进入最深石室时才创建第三层。底座只在 B 合批时替换，A 和原始场景的顶点指纹不变。`b/below.js` 负责洞口拾取、镜头和往返路线。
+- `core/memories.js` 只从已放置的来源找关联往事，最多三件。`--explore` 把它们放进 `fangcun.local.json` 的可选 `memories` 数组，旧文件仍可打开。已有快照中的日期只用于排序，页面和配套文件都不增加日期与原始编号。`examples/keepsakes.json` 只用于虚构样例。
+- `b/forecast.js` 管天气转场和阵风。`b/weather.js` 把同一组参数交给光照、材质、海浪和环境声。`b/rainTable.js` 生成一次落点高度表，`b/meteor.js` 和 `b/squall.js` 批量绘制雨雪、云、飞叶和浪沫。`b/skyUI.js` 管菜单、按住对照和快捷键。
+- `web/load.js` 区分虚构样例与个人导出。
 - `serve.mjs`：本机预览服务，只听 127.0.0.1。
 - `ITEMS.md`：给写物件的模型看的规范。
 
@@ -39,6 +42,8 @@ node fangcun/user/serve.mjs
 从自己的库长出来：照 `JUDGE.md` 让助手导出快照、做判断，然后跑 `node fangcun/user/fangcun.mjs --open`，得到双击就能打开的 `~/.protocol-chaos/fangcun/fangcun.html`。只想在 B 里看，跑 `node fangcun/user/grow.mjs`，再打开 http://127.0.0.1:5176/b/?auto=1 。B 用宣传版查看器装好的 three（`fangcun/viewer/node_modules/three`）。
 
 离线检查可以运行 `node fangcun/user/examples/preview.mjs /tmp/fangcun-examples.html`。在仓库根目录运行 `node --test fangcun/user/test/*.test.mjs` 检查来源、成对物件、镜头和隐私隔离。浏览器里用 `?world=cafe&style=paper` 直接看手绘，用 `?world=cafe&still=1&t=3&az=90&ui=0` 检查固定镜头。交互页和手绘页保留原面号，用于点选或给合批前的物件分配墨线编号。
+
+固定天气可用 `?world=diver&weather=rain&strength=0.7&still=1&t=3`。`weather` 接受 `sun`、`cloud`、`rain`、`wind`、`snow`，强度范围 0.16 到 1。切换用 0.71 秒，一阵风持续约 3.3 秒。稳态和物件共用 18 秒循环，录制时留出转场时间。固定帧里点击阵风可在风力峰值和原状间切换。切换虚构样例时带上手选的天气，个人页不在地址里写入记录或操作。
 
 虚构样例可用 `?world=cafe&style=paper&visit=shop` 直接走到咖啡馆，`?world=illustrator&visit=cat.2` 看第二只猫。`visit` 只认物件种类及从 1 开始的同类序号。个人导出、无界面或生长动画不会响应这个参数。
 
