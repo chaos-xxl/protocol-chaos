@@ -4,9 +4,11 @@
 
 OpenWorld (方寸) grows a tiny 3D world from your Protocol Chaos matter repository and packs it into one HTML page that opens offline.
 
-[看八个虚构世界](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=zh) · [Try the hand-drawn café](https://chaos-xxl.github.io/protocol-chaos/worlds/cafe.html?world=cafe&style=paper&lang=en&visit=shop) · [Source](https://github.com/chaos-xxl/protocol-chaos/tree/main/fangcun)
+[给海岛下一场雨](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=zh&weather=rain) · [去森林找一支旧竹笛](https://chaos-xxl.github.io/protocol-chaos/worlds/ranger.html?world=ranger&lang=zh&visit=below) · [Explore in English](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=en) · [Source](https://github.com/chaos-xxl/protocol-chaos/tree/main/fangcun)
 
-**0.6.0** · 切换黏土和手绘，点红点走进小屋，从物件找到背后的故事。点「沉浸」可以收起标记和图注。
+**0.7.0** · 给小岛下一场雨，再吹一阵风。顺着一件还在做的事，走进岩层里的书房，找回你曾经搁下的心愿。
+
+Try the [island in the rain](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=en&weather=rain) and send a gust across the water. In the [forest](https://chaos-xxl.github.io/protocol-chaos/worlds/ranger.html?world=ranger&lang=en&visit=below), follow a ranger’s recordings to an old bamboo flute. The eight interactive examples are fictional.
 
 Run `npx protocol-chaos-fangcun@latest guide` with a connected assistant to get started. Use `--explore` to export a separate, private file of object notes. Open the HTML page and select that file to see your notes. Keep the unencrypted JSON file on your device. For English controls, append `?lang=en` to the page URL. Your own notes stay in their original language.
 
@@ -31,7 +33,7 @@ node fangcun/user/examples/preview.mjs /tmp/fangcun-examples.html
 
 八个样例都是虚构的。先去海边咖啡馆，点右边小屋上的红点。屋顶让开后，试着把鼠标停在猫身上，再点一下，顺着细线就能读到麦芽和饮水机的故事。也可以点「走近看看」，搜「半小时」，看看这家店为什么改成九点开门。
 
-在当前源码版里，切到「潜水小岛」，点「下场雨」，再点「吹阵风」。雨丝被吹斜，浪花涌上沙滩。天气菜单里可以调强度，也可以按住看晴天。按 1 到 5 依次选晴、云、雨、风、雪，G 吹一阵风。天气只影响这次观看，重新打开就恢复初始设置。
+切到「潜水小岛」，点「下场雨」，再点「吹阵风」。雨丝被吹斜，浪花涌上沙滩。天气菜单里可以调强度，也可以按住看晴天。按 1 到 5 依次选晴、云、雨、风、雪，G 吹一阵风。天气只影响这次观看，重新打开就恢复初始设置。
 
 切到「森林邮站」，点「岛下往事」。跟着林间的录音到地下书房，在桌上找一张没拼完的地图。顺着图注再走几步，到最深的石室时，岩层会再展开一层。
 
@@ -39,11 +41,11 @@ node fangcun/user/examples/preview.mjs /tmp/fangcun-examples.html
 
 需要 Node.js 20 或更新的版本，并且你的助手（Codex、Claude、Hermes、Kiro 等）连着 Protocol Chaos 的 MCP 服务。
 
-1. 跟助手说「看看我的方寸」，让它先跑 `npx protocol-chaos-fangcun guide` 读给助手的说明，再照着做两件事：导出一份事情库的只读快照，再判断每件大事属于哪种地方、摆哪些东西。助手不会往你的库里写任何东西。
+1. 跟助手说「看看我的方寸」，让它先跑 `npx protocol-chaos-fangcun@latest guide` 读给助手的说明，再照着做两件事：导出一份事情库的只读快照，再判断每件大事属于哪种地方、摆哪些东西。助手不会往你的库里写任何东西。
 2. 运行：
 
 ```
-npx protocol-chaos-fangcun --open
+npx protocol-chaos-fangcun@latest --open
 ```
 
 命令会把世界长出来，写出 `~/.protocol-chaos/fangcun/fangcun.html`，再用默认浏览器打开。还缺判断时，它会停下来列出要判断的地方，交给助手补完再跑一次。
@@ -62,7 +64,7 @@ npx protocol-chaos-fangcun@latest --explore --open
 
 网页打开后，点左上角「载入记录」，选择本次生成的 `fangcun.local.json`。停在物件上预览，点开读完整标题，也能按词查找。用「移除记录」清掉本页的文字，原文件留在本机。重新生成后需要用新网页和新记录配对。
 
-配套文件保存能走近的地点和物件的标题、物件名。当前源码版还会从与它们相关的事里，选出最多三件暂时搁下的往事，放进同一份本机记录。没有可核对的关联时，仍然可以点「去岛下」看风景。本人想看近况且快照已包含相应文字时，加 `--summaries`。记录文件是**未加密的明文**，请单独保管。网页不会自行加载它。
+配套文件保存能走近的地点和物件的标题、物件名。方寸还会从与它们相关的事里，选出最多三件暂时搁下的往事，放进同一份本机记录。没有可核对的关联时，仍然可以点「去岛下」看风景。本人想看近况且快照已包含相应文字时，加 `--summaries`。记录文件是**未加密的明文**，请单独保管。网页不会自行加载它。
 
 其他用法：
 

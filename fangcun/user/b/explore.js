@@ -692,6 +692,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     const match = /^([a-z_]+)(?:\.([1-9]\d?))?$/.exec(visit);
     const dest = match && ordered.filter(f => f.kind === match[1])[Number(match[2] || 1) - 1];
     if (dest) select(dest);
+    else if (visit === 'below' && caves.length) below.click();
   }
   return {
     project,
