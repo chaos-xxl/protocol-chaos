@@ -45,6 +45,8 @@ node fangcun/user/serve.mjs
 
 固定天气可用 `?world=diver&weather=rain&strength=0.7&still=1&t=3`。`weather` 接受 `sun`、`cloud`、`rain`、`wind`、`snow`，强度范围 0.16 到 1。切换用 0.71 秒，一阵风持续约 3.3 秒。稳态和物件共用 18 秒循环，录制时留出转场时间。固定帧里点击阵风可在风力峰值和原状间切换。切换虚构样例时带上手选的天气，个人页不在地址里写入记录或操作。
 
+检查画风往返时，打开 `?world=ranger&still=1&t=4`，在黏土模式取 `window.__fcB.card(1)`，切手绘再切回黏土。再次取同一个值，两个字符串应当相同。换成 `&weather=rain` 再测一次，尤其留意岛底渐隐的边缘不能残留纸色。
+
 虚构样例可用 `?world=cafe&style=paper&visit=shop` 直接走到咖啡馆，`?world=illustrator&visit=cat.2` 看第二只猫。`visit` 只认物件种类及从 1 开始的同类序号。个人导出、无界面或生长动画不会响应这个参数。
 
 虚构的人：B 加 `?world=<名字>`（比如 http://127.0.0.1:5176/b/?world=runner ），A 用 `node fangcun/user/a/cli.mjs --world fangcun/user/examples/runner/world.json --items fangcun/user/examples/runner/user/items --out <目录>`。改了某个人的事情库以后，`node fangcun/user/derive.mjs fangcun/user/examples/runner` 重算他的 `world.json`。

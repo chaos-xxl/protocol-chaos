@@ -51,7 +51,8 @@ function brush(mesh, shared) {
       shader.uniforms.uDye = { value: tint };
     }
     if (!drawing) return;
-    if (def?.id === 'deep-bed') shader.defines.HILLCUT_INK = 1;
+    // r187 传来的 defines 与材质共用。只给这次编译加纸色，否则切回黏土时岛底仍淡入纸黄。
+    if (def?.id === 'deep-bed') shader.defines = { ...shader.defines, HILLCUT_INK: 1 };
     let vertex = '', fragment = '', ink = 'vec4(0.)';
     if (paint || sea) {
       vertex = 'varying vec3 vWorldInk;';
