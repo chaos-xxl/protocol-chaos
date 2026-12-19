@@ -67,12 +67,13 @@ async function known(source) {
   return index < 0 ? null : index;
 }
 
-export async function packIsland(source, { items, pair, stock } = {}) {
+export async function packIsland(source, { items, pair, stock, look } = {}) {
   const world = drawingWorld(source);
   check(world, pair);
   const names = aliases(world);
   const refs = stock ?? await Promise.all(names.map(name => known(Object.hasOwn(items || {}, name) ? items[name] : null)));
   const data = { format, world, stock: refs, ...(pair && { pair }) };
+  if (look !== undefined && look !== 'clay') data.look = look;
   const text = JSON.stringify(data);
   readIsland(text);
   return text;
@@ -91,13 +92,15 @@ export function readIsland(text) {
     expect(typeof text === 'string' && text.length <= MAX_ISLAND);
     const data = JSON.parse(text);
     expect(data?.format === format);
-    const { pair, stock } = data;
+    const { pair, stock, look } = data;
+    expect(look === undefined || look === 'soft' || look === 'paper');
     check(data.world, pair);
     const world = drawingWorld(data.world);
     const names = aliases(world);
     expect(list(stock, 512) && names.length === stock.length);
     for (const id of stock) expect(id === null || (Number.isInteger(id) && id >= 0 && id < exhibits.length));
     const canonical = { format, world, stock: [...stock], ...(pair && { pair }) };
+    if (look) canonical.look = look;
     expect(equal(canonical, data));
     return canonical;
   } catch {

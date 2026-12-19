@@ -52,6 +52,7 @@ export async function prepare(exhibits) {
   if (bridge) send('ready');
   else receive('start', await starter(new URLSearchParams(location.search).get('world') === 'ranger' ? 'forest' : 'bay'));
   const data = await opened;
+  window.__fcDesk.look = data.look;
   data.stock.forEach((id, i) => { if (id !== null) library.set('shape_' + i, exhibits[id]); });
   document.getElementById('fangcun-data').textContent = JSON.stringify(data);
 }

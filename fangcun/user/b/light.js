@@ -2,6 +2,7 @@
 // 半径用米，分享卡换分辨率时，墙角、窗台和树根的阴影仍然一样宽。
 import * as THREE from 'three';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { BG } from '../core/materials.js';
 import { BASE } from '../core/rules.js';
 
 export class ClayPass extends ShaderPass {
@@ -10,7 +11,8 @@ export class ClayPass extends ShaderPass {
       name: 'Clay',
       uniforms: {
         tDiffuse: { value: null }, tDepth: { value: null },
-        uCam: { value: new THREE.Matrix4() }, uSink: { value: -90 }, uDesk: { value: 0 },
+        uCam: { value: new THREE.Matrix4() }, uSink: { value: -90 }, uDesk: { value: 0 }, uSculpt: { value: 0 },
+        uHaze: { value: new THREE.Color(BG) }, uBase: { value: new THREE.Color(BG) },
         midY: { value: .5 }, pixel: { value: new THREE.Vector2() }, metres: { value: 0 },
         rangeZ: { value: camera.far - camera.near },
         // 背景板在画面中心的深度，以及画面每向上走一米时增加的深度。
@@ -25,7 +27,8 @@ export class ClayPass extends ShaderPass {
       fragmentShader: `
         varying vec2 vUv;
         uniform sampler2D tDiffuse;
-        uniform float uSink, uDesk;
+        uniform float uSink, uDesk, uSculpt;
+        uniform vec3 uHaze, uBase;
         uniform mat4 uCam;
         uniform highp sampler2D tDepth;
         uniform vec2 pixel, ground;
@@ -86,6 +89,49 @@ export class ClayPass extends ShaderPass {
             if (p.y < uSink + 1.3) {
               float drift = .21*sin(p.x*1.62-p.z*.69) + .12*sin(p.z*4.56+p.x*5.4) + .19*cos(p.z*1.33+p.x*.83);
               c = mix(c, base.rgb, smoothstep(-.06, 1.65, uSink - p.y + drift));
+            }
+          }
+          if (uSculpt > .5) {
+            float warmth=clamp(.54+(vUv.y-.5)*.67-.15*dot(vUv-.5,vUv-.5),0.,1.);
+            vec3 tint=mix(vec3(.878,.718,.606),vec3(.986,.917,.763),warmth)+uHaze-uBase;
+            if (depth > .99999) {
+              c=tint+base.rgb-uHaze;
+            } else {
+              // 亮起向阳面，阴影接一点温暖的环境反光。物件的脚边再多留一点重量。
+              // 微缩摄影的小景深。镜头走近不模糊故事物件，轻量档跳过额外采样。
+              ${lite ? '' : `
+              float distanceToSet=depth*rangeZ-149.9;
+              float softFocus=smoothstep(6.9,16.7,abs(distanceToSet));
+              if(softFocus>.004 && uDesk < .5){
+                vec2 a=pixel*mix(.56,1.77,softFocus);
+                vec3 behind=texture2D(tDiffuse,vUv+a*vec2(.695,.357)).rgb+
+                  texture2D(tDiffuse,vUv+a*vec2(-.38,.805)).rgb+
+                  texture2D(tDiffuse,vUv+a*vec2(-.94,-.093)).rgb+
+                  texture2D(tDiffuse,vUv+a*vec2(-.13,-.81)).rgb+
+                  texture2D(tDiffuse,vUv+a*vec2(.7,-.58)).rgb;
+                c=mix(c,behind*.2,.76*softFocus);
+              }
+              `}
+              float y=dot(c,vec3(.213,.715,.072));
+              float contact=smoothstep(.04,2.74,ao);
+              float rim=1.-clamp(n.z,0.,1.);
+              vec3 bounce=vec3(.012,.004,.009)*(1.-smoothstep(.08,.46,y));
+              c=c*vec3(1.063,1.024,.973)+bounce;
+              float blue=smoothstep(.03,.21,c.b-c.r);
+              c=mix(c,c*vec3(.866,1.065,1.098),blue*.61);
+              c*=vec3(1.)-contact*vec3(.17,.217,.235);
+              c+=min(.061,glow*.032)*vec3(1.,.52,.18);
+              c+=vec3(.009,.006,.003)*rim*rim;
+              c=max(vec3(0.),mix(vec3(y),c,1.078));
+              c=pow(c,vec3(1.025));
+              float k=clamp((vUv.y-.15)*.84,0.,1.);
+              c+=vec3(.031,.013,.002)*k*k*k;
+              if (uSink > -50. && uDesk < .5) {
+                vec3 wp = (uCam * vec4(vUv*2.-1., depth*2.-1., 1.)).xyz;
+                // 雨雪会改变原本的底色。让最下方的薄雾始终淡入此刻的天空。
+                float mist=smoothstep(.13,2.93,uSink-wp.y)*(1.-smoothstep(.018,.39,distance(base.rgb,uHaze)));
+                c=mix(c,tint+base.rgb-uHaze,mist);
+              }
             }
           }
           float opacity = base.a;

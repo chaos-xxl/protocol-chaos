@@ -4,7 +4,7 @@ import { placesFor, slotKey } from '../core/first.js';
 import { lodgeStyle } from './lodgeStyle.js';
 
 // 桌角文件只选取可见物件。起步岛若已改变位置，原来那份配对记录不再适用。
-function exportData(ui) {
+function exportData(ui, look) {
   const data = embeddedData(), world = data.world;
   const keys = ui.files();
   if (world.first && keys) {
@@ -12,10 +12,10 @@ function exportData(ui) {
     if (spots.length !== keys.size || !spots.every(s => keys.has(s.key))) delete data.pair;
     world.first.spots = placesFor(theme).filter(k => keys.has(slotKey(k))).map(kind => ({ kind }));
   }
-  return packIsland(world, data);
+  return packIsland(world, { ...data, look });
 }
 
-function menu(ui, native, pop, phone) {
+function menu(ui, native, pop, phone, pack) {
   const { tr, button } = ui;
   const box = document.createElement('section');
   box.id = 'fc-desk-menu'; box.hidden = true; box.className = 'fc-float';
@@ -39,7 +39,7 @@ function menu(ui, native, pop, phone) {
   } else if (pop) add(tr('浮在桌面', 'Open floating view'), 'desk', pop, 'fc-float-island');
   add(tr('另存桌角文件', 'Save an .island file'), 'save', async () => {
     try {
-      const text = await exportData(ui);
+      const text = await pack();
       if (native) return native.send('export', text);
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([text], { type: 'application/octet-stream' }));
@@ -66,7 +66,8 @@ function menu(ui, native, pop, phone) {
 
 // 浏览器的画中画和系统小窗共用一个渲染器与时钟。没有第二张岛、后台轮询或定时刷新。
 // 宿主只安排何时绘制。鱼、树、天气和触碰仍只用 life 收到的连续时间。
-export function lodge({ canvas, ui, native, sky, still, paint, time, compact, resize, touch, paper }) {
+export function lodge({ canvas, ui, native, sky, still, paint, time, compact, resize, touch, paper, soft }) {
+  const pack = () => exportData(ui, paper() ? 'paper' : soft() ? 'soft' : 'clay');
   const { tr } = ui;
   const phone = native?.platform === 'android';
   const base = canvas.parentNode, next = canvas.nextSibling;
@@ -214,16 +215,16 @@ export function lodge({ canvas, ui, native, sky, still, paint, time, compact, re
       ui.notify(tr('浏览器没有开启悬浮小窗。可以先另存桌角文件。', 'This browser could not open a floating view. Try saving an .island file.'));
     }
   }
-  const closeMenu = menu(ui, native, !native && window.documentPictureInPicture && window.top === window ? pop : null, phone);
+  const closeMenu = menu(ui, native, !native && window.documentPictureInPicture && window.top === window ? pop : null, phone, pack);
   setSmall(!!native && !phone);
   return {
     action, resize: size, records: ui.records, saved: ui.saved, unsaved: ui.unsaved,
     small(on) { setSmall(!!on); },
-    exportData: () => exportData(ui),
+    exportData: pack,
     active(on) { hidden = !on; if (hidden) halt(); else { size(); wake(); } },
     shot() { return canvas.toDataURL('image/png'); },
     stats() {
-      return { small, hidden, frames, awake: !!slot, seconds: time, paper: paper(), weather: sky.state.target,
+      return { small, hidden, frames, awake: !!slot, seconds: time, paper: paper(), soft: soft(), weather: sky.state.target,
         host: native?.platform || (pip ? 'pip' : 'web'), width: canvas.width, height: canvas.height, webgl: !!canvas.getContext('webgl2') };
     },
   };

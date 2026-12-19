@@ -144,6 +144,7 @@ export function willow(b, h, rand) {
 export function pine(b, h = 1.8, snowy = true) {
   const shape = crownRand(b, h), lean = (shape() - 0.5) * 0.08 * h;
   b.cyl(0, 0, 0, 0.07, h * 0.45, 'trunk', { r2: 0.044, sides: 6 });
+  b.firStarts?.push(b.M.length);
   for (let k = 0; k < 3; k++) {
     const r = h * (0.34 - k * 0.08), z = h * (0.18 + k * 0.24), start = shape() * Math.PI;
     const top = [lean * (k + 1) / 3, 0, z + h * 0.4], rim = [];

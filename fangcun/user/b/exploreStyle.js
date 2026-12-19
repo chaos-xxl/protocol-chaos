@@ -4,6 +4,8 @@ body.fc { --ink: #243e38; --warm: #b44b2c; --soft: #716c62; --line: #77694527; -
   --gap: clamp(12px,2vw,28px); --aside: clamp(304px,28vw,374px); --note:clamp(272px,24vw,382px); --edge:clamp(34px,5vw,116px); --paper:#efe9e1;
   font: 14px/1.55 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif; color: var(--ink);
   overflow:hidden; display:block; background:#efe9e1; }
+.fc.fc-soft { --paper:#f5e5d3; background-color:var(--paper) }
+.fc.fc-soft .fc-modes button[aria-pressed="true"] { background:#f5d4bc; color:#823819 }
 .fc.fc-paper { --paper:#faf3e1; background-color:var(--paper) }
 .fc.fc-paper .fc-modes button[aria-pressed="true"] { background:#f6dfb7; color:#723e2c }
 .fc * { box-sizing:border-box }
@@ -372,6 +374,18 @@ html:lang(en) .fc .fc-brand strong { font-size:19px; letter-spacing:-.04em; }
   .fc .fc-add svg, .fc .fc-list span { display:none }
   .fc .fc-list svg { display:block }
   .fc .fc-list { padding-inline:7px }
+}
+@media(max-width:1110px) {
+  .fc .fc-tools .fc-buttons button:not(.fc-immerse) span { display:none }
+}
+@media(max-width:495px) {
+  .fc .fc-tools { gap:4px }
+  .fc .fc-brand .fc-file span { display:none }
+  .fc .fc-brand .fc-file { padding:0; width:32px; justify-content:center }
+}
+@media(max-width:379px) {
+  .fc .fc-tools .fc-buttons button.fc-immerse span { display:none }
+  .fc .fc-tools .fc-modes button { padding-inline:5px }
 }
 @media(prefers-reduced-motion:reduce) { .fc * { transition:none!important } }
 `;

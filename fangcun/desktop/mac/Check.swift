@@ -13,9 +13,9 @@ extension Harbor {
     func test(_ step: Int) {
         let labels = [
             "corner", "rain", "open", "record", "fold", "idle", "still", "hidden",
-            "back", "wind", "returned", "pin", "invalid", "art", "again",
+            "back", "wind", "returned", "pin", "invalid", "art", "knead", "again",
         ]
-        let times = [1.05, 1.62, 1.25, 1.35, 1.22, 5.2, 1.1, 0.55, 0.8, 0.9, 1.05, 0.4, 0.55, 1.45, 1.25]
+        let times = [1.05, 1.62, 1.25, 1.35, 1.22, 5.2, 1.1, 0.55, 0.8, 0.9, 1.05, 0.4, 0.55, 1.45, 1.45, 1.25]
         if step == labels.count {
             if let other = testFile("--other") {
                 openFile(other)
@@ -41,8 +41,11 @@ extension Harbor {
         case 10: expand()
         case 11: pin()
         case 12: receive("open", "{\"format\":\"wrong\",\"title\":\"invalid\"}")
-        case 13: call("document.querySelector('.fc-modes button[aria-pressed=false]')?.click()")
-        case 14: collapse()
+        case 13:
+            let look = (testSteps.first?["paper"] as? Bool == true) ? "clay" : "paper"
+            call("document.querySelector('[data-look=\(look)]')?.click()")
+        case 14: call("document.querySelector('[data-look=soft]')?.click()")
+        case 15: collapse()
         default: break
         }
         after(times[step]) {
@@ -82,7 +85,16 @@ extension Harbor {
             result["onScreen"] = self.web.window?.isVisible
             result["islandPanel"] = self.web.window === self.raft
             result["invalid"] = self.invalidInputs
-            result["pinned"] = !self.pinnedForTest.isEmpty && self.pinnedForTest == self.payload
+            if label == "pin",
+               let view = try? JSONSerialization.jsonObject(with: Data(self.pinnedForTest.utf8)) as? NSDictionary,
+               let before = try? JSONSerialization.jsonObject(with: Data(self.payload.utf8)) as? [String: Any]
+            {
+                var expected = before
+                let ink = result["paper"] as? Bool == true
+                let soft = result["soft"] as? Bool == true
+                expected["look"] = ink ? "paper" : soft ? "soft" : nil
+                result["pinned"] = view.isEqual(to: expected)
+            }
             self.testSteps.append(result)
             print(label, result["frames"] ?? "", result["hash"] ?? "", result["showing"] ?? "", result["weather"] ?? "")
             fflush(stdout)

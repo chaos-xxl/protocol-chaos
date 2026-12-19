@@ -15,6 +15,7 @@ import { loadWorld } from '../web/load.js';
 import { addLife } from './life.js';
 import { exchange } from './first.js';
 import { lodge } from './lodge.js';
+import { pottery } from './pottery.js';
 import { previewTouch } from './touch.js';
 import { crownFlex } from './breeze.js';
 import { LIVE, bindGrowth, growthPlan } from './grow.js';
@@ -30,7 +31,9 @@ import { cameraView, gestures } from './view.js';
 import { explore, previewPins } from './explore.js';
 
 const params = new URLSearchParams(location.search);
-const interactive = params.get('ui') !== '0', startOnPaper = params.get('style') === 'paper';
+const interactive = params.get('ui') !== '0';
+const startStyle = params.get('style') || window.__fcDesk?.look || 'clay';
+const startOnPaper = startStyle === 'paper', startSoft = startStyle === 'soft';
 const grow = params.get('grow') === '1';
 // 触屏、窄窗或高于两倍像素的屏幕自动减负。?lite=1 强制开启，?lite=0 可原地比较。
 const mobile = navigator.maxTouchPoints > 0 || window.devicePixelRatio > 2 || matchMedia('(pointer: coarse), (max-width: 720px)').matches;
@@ -174,7 +177,7 @@ function toMeshes(scene) {
     // 整块海一起对半切长边，顶面和剖面的公共边得到完全相同的采样点。
     const mesh = new THREE.Mesh(def.id === 'sea' ? new TessellateModifier(1.4, 16).modify(g) : g, m);
     mesh.userData.def = def;
-    if ((interactive || startOnPaper || sample) && !def.bg && !isFoam && def.id !== 'sea') mesh.userData.faces = Uint32Array.from(tris);
+    if ((interactive || startOnPaper || startSoft || sample) && !def.bg && !isFoam && def.id !== 'sea') mesh.userData.faces = Uint32Array.from(tris);
     if (shelter) mesh.userData.cover = shelter;
     if (boat) mesh.userData.boat = boat;
     if (rotor) mesh.userData.rotor = rotor;
@@ -274,11 +277,15 @@ const renderPass = HD ? new RenderPass(scene, camera) : new RenderPixelatedPass(
 composer.addPass(renderPass);
 finish = HD ? new ClayPass(camera, target, F, lite) : new OutputPass();
 const sink = cliffs?.sink || { value: -90 };
-if (HD) finish.uniforms.uSink = sink;
+if (HD) {
+  finish.uniforms.uSink = sink;
+  finish.uniforms.uHaze.value = scene.background;
+}
 composer.addPass(finish);
 // 手绘把颜色、表面朝向与墨线编号一次画完。切换时保留相机、动画时刻与当前物件。
-let paper;
-function changeStyle(on) {
+let paper, clay;
+function changeStyle(on, soft = false) {
+  clay.change(!on && soft);
   if (on && !paper) {
     paper = new PaperPass(scene, camera, sun, world, sink, sky.params);
     composer.addPass(paper);
@@ -306,11 +313,19 @@ function compose(w, h, x, y, s) {
   orbit.compose(w, h, x, y, s);
   if (still) composer.render();
 }
-const art = HD ? { paper: () => !finish.enabled, change(on) { changeStyle(on); firstFrame(currentTime); } } : null;
+const art = HD ? {
+  paper: () => !finish.enabled,
+  soft: () => clay.enabled,
+  change(on, soft = false) { changeStyle(on, soft); firstFrame(currentTime); },
+} : null;
 // 动态：?still=1 不动（截图、分享卡用），?t= 从某个时刻开始
 const life = addLife(scene, meshes, world, { hd: HD, lights: lamps, grow: motion, lite, time, cliffs, sky, normalMaterial: renderPass._normalMaterial });
 sky.prepare(meshes);
-if (HD && startOnPaper) changeStyle(true);
+const exchangeSlots = world.first?.editable ? exchange(world, meshes, renderer) : null;
+if (HD) {
+  clay = pottery(world, meshes, sun, renderer, lite, finish.uniforms.uSculpt, cliffs?.group);
+  if (startOnPaper || startSoft) changeStyle(startOnPaper, startSoft);
+}
 // 一次只让开目标所在的屋顶或栏杆。烟也跟着对应的烟囱收起。
 const covers = scene.children.filter(m => m.userData.cover);
 let currentTime = 0, hidden = null;
@@ -379,7 +394,7 @@ const hash = () => { let h = 2166136261 >>> 0; const u8 = new Uint8Array(Float32
 if (interactive) {
   ui = explore({
     canvas: renderer.domElement, camera, world, meshes, orbit, compose, reveal, sound, card, who, pair, stories, past, cliffs, art, sky, still,
-    swap: world.first?.editable ? exchange(world, meshes, renderer) : null,
+    swap(keys) { exchangeSlots(keys); clay?.refresh(); },
     moving: scene.children.filter(m => m.userData.ownerFace != null),
     visit: !grow && params.get('visit'),
     english: params.get('lang') === 'en',
@@ -403,10 +418,11 @@ if (interactive) {
 const view = deg => { orbit.step(deg); composer.render(); };
 // 录循环视频用（配 ?still=1）：按顺序一帧帧走，t 秒、转到 deg 度
 const step = (t, deg, dt = 1 / 30) => { update(grow ? t : tStart + t, dt); view(deg); };
-window.__fcB = { ready: true, ms: { build: tBuild - t0, render: performance.now() - tBuild, total: performance.now() - t0 }, triangles: world.count, lines, gl: renderer.getContext().getParameter(renderer.getContext().VERSION), card, hash, view, step, sound, az: () => (orbit.pose.az * 180) / Math.PI };
+window.__fcB = { ready: true, ms: { build: tBuild - t0, render: performance.now() - tBuild, total: performance.now() - t0 }, get triangles() { return world.count + (clay?.extra || 0); }, original: world.count, get sculpted() { return clay?.count || 0; }, lines, gl: renderer.getContext().getParameter(renderer.getContext().VERSION), card, hash, view, step, sound, az: () => (orbit.pose.az * 180) / Math.PI };
 // 宣传页自己控制时钟。只有嵌入的虚构样例可用这些入口，个人网页不对外提供物件和文字。
 if (!interactive && sample && art) {
-  window.__fcB.setPaper = art.change;
+  window.__fcB.setPaper = on => art.change(on);
+  window.__fcB.setLook = look => art.change(look === 'paper', look === 'soft');
   window.__fcB.touch = previewTouch(camera, meshes);
   // 首页与全屏共用天气和拼装时间，切换时保留相机和已载入的场景。
   window.__fcB.weather = sky.state;
@@ -422,7 +438,7 @@ if (canLodge) {
   let restore;
   window.islandHost = lodge({
     canvas: renderer.domElement, ui: ui.desk, native: desktop, sky, still, time: tStart,
-    touch: previewTouch(camera, meshes), paper: art.paper,
+    touch: previewTouch(camera, meshes), paper: art.paper, soft: art.soft,
     paint(t, dt) {
       update(t, dt);
       if (!compact) orbit.tick(dt);

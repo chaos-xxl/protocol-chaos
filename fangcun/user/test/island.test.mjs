@@ -120,3 +120,17 @@ test('桌角 · 显式开关才另存桌面数据，错名文件保留原样', {
   assert.equal(saved.pair, exported(html).pair);
   assert.equal(saved.pair, JSON.parse(fs.readFileSync(join(root, 'home.local.json'), 'utf8')).pair);
 });
+test('桌角 · 手捏和手绘可带到其他设备，默认画风省略字段，拒绝自定义内容', async () => {
+  const world = firstWorld([], { theme: 'bay' });
+  const plain = await packIsland(world);
+  assert.equal(await packIsland(world, { look: 'clay' }), plain);
+  for (const look of ['paper', 'soft']) {
+    const data = readIsland(await packIsland(world, { look }));
+    assert.equal(data.look, look);
+    assert.deepEqual(data.world, readIsland(plain).world);
+  }
+  for (const look of ['unknown', null, {}, true, 1, ['paper']]) {
+    assert.throws(() => readIsland(JSON.stringify({ ...JSON.parse(plain), look })));
+    await assert.rejects(() => packIsland(world, { look }));
+  }
+});

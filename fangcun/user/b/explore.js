@@ -101,6 +101,7 @@ export function explore({ canvas, camera, world, meshes, moving, swap, visit, or
       if (new URL(location.href).searchParams.get('grow') === '1') url.searchParams.set('grow', '1');
       if (english) url.searchParams.set('lang', 'en');
       if (art?.paper()) url.searchParams.set('style', 'paper');
+      if (art?.soft()) url.searchParams.set('style', 'soft');
       weather.carry(url.searchParams);
       location.href = url.href;
     };
@@ -110,16 +111,24 @@ export function explore({ canvas, camera, world, meshes, moving, swap, visit, or
   const tools = el('div', 'fc-tools'), switches = el('div', 'fc-buttons fc-float');
   if (art) {
     const modes = el('div', 'fc-modes fc-float');
-    const clay = button(tr('黏土', 'Clay'), '', () => choose(false), true);
-    const paper = button(tr('手绘', 'Ink'), '', () => choose(true), true);
-    function choose(on) {
-      if (on !== art.paper()) art.change(on);
-      clay.setAttribute('aria-pressed', !on); paper.setAttribute('aria-pressed', on);
-      document.body.classList.toggle('fc-paper', on);
+    modes.setAttribute('role', 'group'); modes.setAttribute('aria-label', tr('画风', 'Style'));
+    const clay = button(tr('黏土', 'Clay'), '', () => choose(false, false), true);
+    const soft = button(tr('手捏', 'Soft'), '', () => choose(false, true), true);
+    const paper = button(tr('手绘', 'Ink'), '', () => choose(true, false), true);
+    soft.title = tr('手捏黏土 · 圆润的物件和柔软的松枝', 'Soft clay · Rounded objects and soft pine boughs');
+    soft.setAttribute('aria-label', tr('手捏黏土', 'Soft clay'));
+    clay.dataset.look = 'clay'; soft.dataset.look = 'soft'; paper.dataset.look = 'paper';
+    function choose(ink, hand) {
+      if (ink !== art.paper() || hand !== art.soft()) art.change(ink, hand);
+      clay.setAttribute('aria-pressed', !ink && !hand);
+      soft.setAttribute('aria-pressed', hand);
+      paper.setAttribute('aria-pressed', ink);
+      document.body.classList.toggle('fc-paper', ink);
+      document.body.classList.toggle('fc-soft', hand);
     }
     paper.title = tr('手绘 · 采用 Little City 的墨线与纸纹', 'Ink · Outlines and paper grain adapted from Little City');
-    choose(art.paper());
-    modes.append(clay, paper); tools.append(modes);
+    choose(art.paper(), art.soft());
+    modes.append(clay, soft, paper); tools.append(modes);
   }
   const audio = button(tr('开声音', 'Sound on'), 'muted', () => {
     const on = sound.toggle(), name = on ? tr('关声音', 'Sound off') : tr('开声音', 'Sound on');

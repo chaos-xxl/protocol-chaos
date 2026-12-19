@@ -32,6 +32,7 @@ export class Brush {
     this.c = [];
     this.n = [];
     this.i = [];
+    this.forms = [];
     this.side = 0;
     this.pen = 51800;
   }
@@ -130,6 +131,8 @@ export class Brush {
   // 有切面的小岩块、蓬松的树团。底面略深，让红土显得有厚度。
   lump(x, d, z, w, l, h, c, seed = 0, kind = 0, n = 6) {
     this.ink();
+    // 保留每块岩石和叶团的中心与半径。只有首次选择手捏时才用它们计算柔和的法线。
+    const from = this.p.length;
     const v = seed * 31.3,
       dx = Math.sin(v + 1.82) * 0.15,
       dy = Math.cos(v + 0.91) * 0.17;
@@ -174,6 +177,10 @@ export class Brush {
         }
       if (kind === 2 && (a === 1 || a === -1)) for (let i = 1; i + 1 < n; i++) this.face(row[0], row[i], row[i + 1], col);
       prev = row;
+    }
+    if (this.p.length > from && w > 0 && l > 0 && h > 0) {
+      const odd = this.side % 2;
+      this.forms.push(from, this.p.length, ...xyz(this.side, x, d, z), odd ? l : w, h, odd ? w : l);
     }
   }
   mesh(id, lampClock = null) {
@@ -229,6 +236,7 @@ export class Brush {
     }
     const o = new T.Mesh(g, m);
     o.userData.def = { id };
+    if (this.forms.length && !lampClock) o.userData.forms = new Float32Array(this.forms);
     o.castShadow = !lampClock;
     o.receiveShadow = !lampClock;
     return o;

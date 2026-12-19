@@ -68,6 +68,8 @@ export class Builder extends Parts {
     this.actors = [];
     this.features = [];
     this.covers = [];
+    // 只记可能收圆的方块和常绿松枝从哪一面开始，积木本身保持原样。
+    this.boxStarts = []; this.firStarts = [];
   }
 
   // ---------------------------------------------------------------- 材质与变换
@@ -151,6 +153,8 @@ export class Builder extends Parts {
     if (y0 > y1) [y0, y1] = [y1, y0];
     if (z0 > z1) [z0, z1] = [z1, z0];
     const m = this.mat(mat);
+    if (Math.min(x1 - x0, y1 - y0, z1 - z0) >= .06 && Math.max(x1 - x0, y1 - y0, z1 - z0) <= 8)
+      this.boxStarts.push(this.M.length);
     this.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], m, [0, 0, 1]);
     this.quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], m, [0, -1, 0]);
     this.quad([x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], m, [1, 0, 0]);
@@ -374,6 +378,7 @@ export class Builder extends Parts {
       lights: this.lights,
       actors: this.actors,
       features: this.features, covers: this.covers,
+      boxStarts: Uint32Array.from(this.boxStarts), firStarts: Uint32Array.from(this.firStarts),
       pos: Float32Array.from(this.P), nrm: Float32Array.from(this.N),
       mat: Uint16Array.from(this.M), obj: Uint32Array.from(this.O),
       materials: this.mats, count: this.M.length, min: this.min, max: this.max,
