@@ -23,7 +23,7 @@ export const landmarkNames = world => landmarks(world).map(it => it.name);
  * items：Map(name → 物件模块)，事先用 loadItem 读好
  * layout：'place'（0.2：最大的那件大事定地形，61 号）、'town'（第 3 轮：每个人都是山城）、'fused'（0.2 第一稿）、'tiles'（0.1，切成几块地）
  */
-export function buildWorld(world, { logo = null, items = new Map(), layout = 'place' } = {}) {
+export function buildWorld(world, { logo = null, items = new Map(), layout = 'place', editable = false } = {}) {
   world = drawingWorld(world, { report: true });
   // 各种地形都按名字查物件。局部补缺，用户写的文件总是优先，也不污染调用方的缓存。
   items = new Map(items);
@@ -32,7 +32,7 @@ export function buildWorld(world, { logo = null, items = new Map(), layout = 'pl
     const mod = landmarkTemplate(mark);
     if (mod) items.set(mark.name, mod);
   }
-  if (layout === 'place') return buildLand(world, { logo, items });
+  if (layout === 'place' || world.first) return buildLand(world, { logo, items, editable });
   if (layout === 'town') return buildPlace(world, { logo, items });
   if (layout === 'fused') return buildFused(world, { logo, items });
   const seed = worldSeed(world);

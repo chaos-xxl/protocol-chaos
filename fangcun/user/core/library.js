@@ -846,14 +846,15 @@ export function mushrooms(b, rand) {
 }
 
 /** 风车：八角的塔身往上收，深色的帽，正面（-y）四片带格子的帆。 */
-export function windmill(b, h = 3.4) {
+export function windmill(b, h = 3.4, turning = false) {
   b.cyl(0, 0, 0, 0.78, h, 'cream', { r2: 0.5, sides: 8, start: 22.5 });
   b.cyl(0, 0, h - 0.05, 0.58, 0.12, 'wood_dark', { sides: 8, start: 22.5 });
   b.cyl(0, 0, h + 0.07, 0.56, 0.7, 'roof_grey', { r2: 0.08, sides: 8, start: 22.5 });
   b.box(-0.24, -0.82, 0, 0.24, -0.7, 0.95, 'wood_dark');                                   // 门
   for (const z of [1.5, 2.4]) b.box(-0.14, -0.66 + z * 0.075, z, 0.14, -0.6 + z * 0.075, z + 0.36, 'glass_warm');
   const hub = [0, -0.78, h - 0.15];
-  b.cylY(-0.78, -0.4, 0, h - 0.15, 0.09, 'wood_dark', { sides: 8 });
+  b.cylY(turning ? -0.9 : -0.78, -0.4, 0, h - 0.15, 0.09, 'wood_dark', { sides: 8 });
+  const rotorStart = b.M.length;
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * Math.PI * 2 + 0.35, c = Math.cos(a), s = Math.sin(a);
     const P = (r, o) => [hub[0] + c * r - s * o, hub[2] + s * r + c * o];
@@ -861,6 +862,7 @@ export function windmill(b, h = 3.4) {
     b.extrude([P(0.4, 0.06), P(2.0, 0.06), P(2.0, 0.46), P(0.4, 0.38)], 'y', hub[1] - 0.04, hub[1] - 0.02, 'sail');      // 帆布
     for (const r of [0.8, 1.2, 1.6]) b.extrude([P(r, 0.06), P(r + 0.04, 0.06), P(r + 0.04, 0.44), P(r, 0.43)], 'y', hub[1] - 0.06, hub[1] - 0.03, 'wood_dark');
   }
+  if (turning) b.actor('blades', { start: rotorStart, end: b.M.length, at: hub, normal: b._n([0, -1, 0]) });
 }
 
 export function crib(b) {

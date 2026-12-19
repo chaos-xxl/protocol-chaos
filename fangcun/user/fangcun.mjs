@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // 方寸：一条命令，从你的事情库得到一个双击就能打开的网页（0.4，59 号第五节）。私人数据在 ~/.protocol-chaos/fangcun/（或 FANGCUN_DATA）。
 //   fangcun                  有快照就先长一遍（grow.mjs），再打出 ~/.protocol-chaos/fangcun/fangcun.html
+//   fangcun --first          不读取任何旧记录，从海湾开始。--theme forest 可选林谷
+//   fangcun --input <文件>   只带入明确给出的几条记录，支持独立或嵌套条目
+//   fangcun --preview-full   将补齐了层级的完整地形写成另一份。--full 确认换景
 //   fangcun --explore        另写一份仅留在本机的 .local.json，主动选中后能看物件的来由
 //   fangcun --summaries       与 --explore 一起用，记录里额外带快照已有的近况
 //   fangcun --records <文件>  使用 --world 时为 --explore 指定同一次生成的记录
@@ -18,6 +21,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkItemSource } from './core/check.js';
 import { randomUUID } from 'node:crypto';
+import { firstRecords, firstWorld, THEMES } from './core/first.js';
+import { exported, present, readJSON, saveLocal } from './core/local.mjs';
 import { drawingWorld, storiesFor } from './core/stories.js';
 import { buildWorld, landmarks } from './core/world.js';
 import { fallbackName } from './core/landmarks.js';
@@ -25,7 +30,12 @@ import { fallbackName } from './core/landmarks.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DATA = process.env.FANGCUN_DATA || path.join(os.homedir(), '.protocol-chaos', 'fangcun');
 const args = process.argv.slice(2);
-const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
+function opt(name) {
+  const i = args.indexOf(name);
+  if (i === -1) return null;
+  if (!args[i + 1] || args[i + 1].startsWith('--')) throw new Error(name + ' 需要一个值。');
+  return args[i + 1];
+}
 // fangcun item <文件> …：检查一个地标物件文件；fangcun materials：看调色板（都转给 a/cli.mjs，见 ITEMS.md）
 // fangcun guide：把给助手的说明（JUDGE.md）打出来，助手照着导快照、做判断
 if (args[0] === 'guide') { process.stdout.write(fs.readFileSync(path.join(here, 'JUDGE.md'), 'utf8')); process.exit(0); }
@@ -34,23 +44,52 @@ const dist = path.join(here, 'dist/fangcun.js');
 // 在仓库里跑时，画法的源码比打好的包新就先重打一遍（装好的包里没有 build.mjs，用自带的 dist）
 const newest = (p) => { const s = fs.statSync(p); return s.isDirectory() ? Math.max(0, ...fs.readdirSync(p).map((n) => newest(path.join(p, n)))) : s.mtimeMs; };
 if (fs.existsSync(path.join(here, 'build.mjs')) && (!fs.existsSync(dist) || ['b', 'web', 'core', 'a'].some((d) => newest(path.join(here, d)) > fs.statSync(dist).mtimeMs))) {
-  spawnSync(process.execPath, [path.join(here, 'build.mjs')], { stdio: 'inherit' });
+  const result = spawnSync(process.execPath, [path.join(here, 'build.mjs')], { stdio: 'inherit' });
+  if (result.status !== 0) process.exit(1);
 }
 if (!fs.existsSync(dist)) { console.error(`没有 ${dist}：在仓库里先跑 node fangcun/user/build.mjs`); process.exit(1); }
 
 // ---------------------------------------------------------------- 1. 长：有快照就跑 grow.mjs，缺判断时它会列出来（退出码 2）
-let worldFile = opt('--world');
-if (!worldFile) {
-  if (fs.existsSync(path.join(DATA, 'snapshot.json'))) {
-    const r = spawnSync(process.execPath, [path.join(here, 'grow.mjs')], { stdio: 'inherit', env: { ...process.env, FANGCUN_DATA: DATA } });
-    if (r.status !== 0) process.exit(r.status ?? 1);
-  }
-  worldFile = ['world.auto.json', 'world.json'].map((f) => path.join(DATA, f)).find((f) => fs.existsSync(f));
-  if (!worldFile) { console.error(`${DATA} 里既没有快照，也没有 world.json。让助手照说明第一步导出一份快照（说明：npx protocol-chaos-fangcun guide）。`); process.exit(1); }
+const input = opt('--input'), theme = opt('--theme');
+const preview = args.includes('--preview-full'), full = args.includes('--full'), first = args.includes('--first');
+let worldFile = opt('--world'), records = null, world;
+const independent = first || !!input;
+if ((theme && !THEMES.includes(theme)) || [independent, !!worldFile, preview, full].filter(Boolean).length > 1 ||
+    (input && first) || (independent && opt('--records')) || (theme && (worldFile || preview || full)))
+  throw new Error('请选择一份来源。--first 或 --input 文件 可配 --theme bay 或 forest。');
+const filename = independent ? 'fangcun.first.html' : preview ? 'fangcun.preview.html' : 'fangcun.html';
+const out = path.resolve(opt('--out') || path.join(DATA, filename));
+const local = out.replace(/\.html?$/i, '') + '.local.json';
+for (const source of [input, worldFile, opt('--records'), ...['snapshot.json', 'judgement.json', 'world.auto.json', 'world.json'].map(f => path.join(DATA, f))]) {
+  if (source && [out, local].includes(path.resolve(source))) throw new Error('请将输出另存，不要覆盖输入文件。');
 }
-const world = JSON.parse(fs.readFileSync(worldFile, 'utf8'));
-const dir = path.dirname(path.resolve(worldFile));
-const out = opt('--out') || path.join(DATA, 'fangcun.html');
+if (independent) {
+  records = input ? firstRecords(readJSON(input)) : [];
+  world = firstWorld(records, { theme });
+} else if (!worldFile) {
+  const snap = path.join(DATA, 'snapshot.json');
+  const existing = ['world.auto.json', 'world.json'].map(f => path.join(DATA, f)).find(present);
+  if (present(snap)) {
+    const options = preview ? ['--preview-full'] : full ? ['--full'] : theme ? ['--theme', theme] : [];
+    const r = spawnSync(process.execPath, [path.join(here, 'grow.mjs'), ...options],
+      { stdio: 'inherit', env: { ...process.env, FANGCUN_DATA: DATA } });
+    if (r.status !== 0) process.exit(r.status ?? 1);
+    worldFile = path.join(DATA, preview ? 'world.preview.json' : 'world.auto.json');
+  } else if (preview || full) throw new Error('换景需要完整的快照。已保留上一次的岛。');
+  else if (existing) worldFile = existing;
+  else {
+    const prior = exported(out);
+    const empty = prior?.world?.first?.spots?.length === 0 && !prior.pair;
+    if ((present(out) && !empty) || present(local) || present(path.join(DATA, 'judgement.json')))
+      throw new Error('没有读到上次的来源，已有文件保持不动。用 --first 可单独打开一座空白岛。');
+    records = [];
+    world = firstWorld(records, { theme: theme || prior?.world?.first?.theme });
+  }
+}
+world ||= readJSON(worldFile);
+const dir = worldFile ? path.dirname(path.resolve(worldFile)) : path.dirname(out);
+if (world.first && records?.length === 0)
+  console.log('先看看预置风景。打开网页就能带第一件事上岛，无需提供完整的记忆。');
 
 // ---------------------------------------------------------------- 2. 只带这个世界用到的地标物件（先过检查）和公司标志
 const items = {};
@@ -96,24 +135,24 @@ let pair, companion;
 if (args.includes('--explore')) {
   // 指定了世界时只读明确提供的配套记录，不去另一个人的目录里找同名 id。
   const recordsFile = opt('--records') || (opt('--world') ? null : path.join(dir, 'snapshot.json'));
-  if (!recordsFile || !fs.existsSync(recordsFile)) {
+  if (!records && (!recordsFile || !present(recordsFile))) {
     console.error('探索需要配套的记录。指定 --world 时，请用 --records 指向同一次生成的快照。');
     process.exit(1);
   }
-  const source = JSON.parse(fs.readFileSync(recordsFile, 'utf8'));
+  const source = records || readJSON(recordsFile);
   if (world.source?.repositoryVersion && source.version !== world.source.repositoryVersion) {
     console.error('世界与快照版本不匹配。请用同一份快照重新生成。');
     process.exit(1);
   }
-  const events = Array.isArray(source) ? source : source.events;
+  const events = records || (world.first ? firstRecords(source) : Array.isArray(source) ? source : source.events);
   if (!Array.isArray(events)) { console.error('记录文件里没有事情列表。'); process.exit(1); }
-  const placed = placedKeys(), past = [];
+  const placed = world.first ? new Set(clean.first.spots.map(s => s.key)) : placedKeys(), past = [];
   const stories = storiesFor(world, events, { details: args.includes('--summaries'), placed, past });
   if (Object.keys(stories).length) {
     // 配对码仅用于防止拿错文件，不参与画法和动画，也不是加密密钥。
     pair = randomUUID();
     companion = JSON.stringify({ format: 'fangcun-local-1', pair, stories, ...(past.length && { memories: past }) });
-  } else console.log('没有找到可核对的来源，保留纯画面。');
+  } else if (!world.first || events.length) console.log('没有找到可核对的来源，保留纯画面。');
 }
 
 // ---------------------------------------------------------------- 4. 一个 HTML
@@ -137,16 +176,22 @@ const html = `<!doctype html>
 </body>
 </html>
 `;
-if (companion) {
-  const local = out.replace(/\.html?$/i, '') + '.local.json';
-  const temp = local + '.' + pair + '.tmp';
+// 只有旧网页和旁边的记录配对时才移除这份过期副本。用户给的快照和同名无关文件保留。
+let matched = false;
+if (present(local)) {
   try {
-    fs.writeFileSync(temp, companion, { mode: 0o600, flag: 'wx' });
-    fs.renameSync(temp, local);
-  } finally { fs.rmSync(temp, { force: true }); }
+    const book = readJSON(local);
+    matched = book?.format === 'fangcun-local-1' && !!book.pair && book.pair === exported(out)?.pair;
+  } catch { /* 无法核实来源，原文件保持原样。 */ }
+}
+if (companion && present(local) && !matched)
+  throw new Error('旁边已有不配套的同名记录。请用 --out 指定一个新文件名。');
+if (companion) {
+  saveLocal(local, companion);
   console.log(`仅供本人查看：${local}（包含事情，请勿转发）。打开网页后点「载入记录」选择它。`);
 }
-fs.writeFileSync(out, html);
+saveLocal(out, html);
+if (matched && !companion) fs.unlinkSync(local);
 console.log(`写好了：${out}（${Math.round(Buffer.byteLength(html) / 1024)} KB）。双击就能打开，不用联网。`);
 if (args.includes('--open')) {
   const [cmd, ...rest] = process.platform === 'darwin' ? ['open', out] : process.platform === 'win32' ? ['cmd', '/c', 'start', '', out] : ['xdg-open', out];

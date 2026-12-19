@@ -1,10 +1,26 @@
 # 让方寸从用户的事情库长出来：给助手的说明
 
-用户想看、想更新自己的方寸时，照下面四步做。命令只读本机的文件，判断由你来做；结果只存在本机，不写回用户的库。
+用户想看自己的方寸时，先弄清这次愿意给出哪些事。方寸只读本机文件，结果保留在本机，不会写回用户的库。
 
 「方寸」是这个东西的名字，英文名 OpenWorld，用户多半不这么叫。他们会说「看看我的小世界」「我的世界」「我的空间」「我的小天地」，英文 "show me my world" "my little world" "my OpenWorld"，日文「わたしの箱庭」「私の世界」。在连着 Protocol Chaos 的对话里，这些说的都是方寸；用户明说的是游戏《我的世界》（Minecraft）的除外。
 
-先要有两样：用户的 Protocol Chaos 连在你这里（你能调它的 `context_pack`），你能在用户的电脑上跑命令（Node.js 20 以上）。方寸的命令有两种拿法：
+## 先从一件事开始
+
+只想看看风景时，在仓库用 `node fangcun/user/fangcun.mjs --first --open`。默认是一座海湾，喜欢树林可加 `--theme forest`。它不读取既有快照或判断文件。命令需要 Node.js 20 或更高版本，下面的新参数以本地源码为准。
+
+只有一句话或几件零散的小事时，先把本人允许带走的短标题存为本机文件，例如 `notes.json`。不同助手都可以输出这一小份，不要求安装 MCP，也无需导出完整历史。
+
+```json
+{"notes":[{"id":"sunrise","title":"周六带相机去拍日出","item":"camera"},{"id":"letter","title":"给朋友回一封信"}]}
+```
+
+运行 `node fangcun/user/fangcun.mjs --input notes.json --explore --open`。它生成 `fangcun.first.html` 和本人手动选取的 `fangcun.first.local.json`。没有给出物件的记录去信箱。只想要画面就去掉 `--explore`。保留每一件事的稳定编号，用原话，只有明确对应时才写物件。来源不完整或权限失效时不要拿空数组冒充读取成功。
+
+两处共用 `camera`、`bike`、`dog`、`cat`、`tent`、`guitar`、`bookshelf`、`post`。海湾另有 `surfboard`，林谷另有 `mushrooms`。同一个物件可以带多条记录。未知物件先放信箱。风车、灯塔等预置风景没有个人来由。
+
+## 已有完整的 Protocol Chaos 记忆
+
+在本人要求使用事情库、助手能调用 `context_pack` 时，按下面四步做。方寸的命令有两种拿法。
 
 - npm 上有的时候：`npx protocol-chaos-fangcun`，下面写的 `npx protocol-chaos-fangcun …` 直接用。
 - 从 GitHub 拿：`git clone https://github.com/chaos-xxl/protocol-chaos`，再 `npm install --prefix protocol-chaos/fangcun/viewer`（只为第一次把画法打包，装 three.js 和 esbuild），以后把 `npx protocol-chaos-fangcun` 换成 `node protocol-chaos/fangcun/user/fangcun.mjs`。
@@ -28,7 +44,7 @@ npx protocol-chaos-fangcun --open
 
 在仓库里开发时是 `node fangcun/user/fangcun.mjs --open`。它先从快照长出世界（`grow.mjs`），再打出一个网页 `~/.protocol-chaos/fangcun/fangcun.html`，`--open` 会用默认浏览器打开。这个网页双击就能打开，不用联网、不用起服务，里面不带事情的标题。右上角「存图」存两张没有文字的分享卡（两倍、三倍）。
 
-- 退出码 0：写好了，把网页的路径告诉用户。
+- 退出码 0 表示写好了，把网页的路径告诉用户。首次没有分组或调性时会先生成起步岛。如果提示补调性，可以先看现有风景。已在使用起步岛时，补齐层级后先加 `--preview-full` 另存预览。只有本人决定换景时才用 `--full`。
 - 退出码 2：有顶层大事还没有调性，列在 `~/.protocol-chaos/fangcun/judgement.todo.json`。照第三节判断，并进 `judgement.json`，再跑一次。
 - 退出码 1：快照或判断写错了，照提示改。
 

@@ -10,6 +10,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { firstRecords, firstWorld } from './core/first.js';
+import { present, readJSON, saveLocal } from './core/local.mjs';
 import { deriveWorld, TONES } from './derive.mjs';
 import { worldSeed } from './core/scene.js';
 import { BUILDING_KINDS, OUTDOOR } from './core/place/kinds.js';
@@ -21,14 +23,21 @@ const DATA = process.env.FANGCUN_DATA || path.join(os.homedir(), '.protocol-chao
 const file = (name) => path.join(DATA, name);
 const KINDS = new Set([...Object.keys(OUTDOOR), ...BUILDING_KINDS, ...IN_ROOM, 'landmark', 'ski_mountain', 'ski_lift', 'track', 'finish_arch']);
 const checkOnly = process.argv.includes('--check');
+const preview = process.argv.includes('--preview-full'), full = preview || process.argv.includes('--full');
+const theme = process.argv.includes('--theme') ? process.argv[process.argv.indexOf('--theme') + 1] : null;
 
-if (!fs.existsSync(file('snapshot.json'))) {
+if (!present(file('snapshot.json'))) {
   console.error(`没有快照：${file('snapshot.json')}。让助手照说明第一步，用 context_pack 导出一份目录快照存在那里（说明：npx protocol-chaos-fangcun guide）。`);
   process.exit(1);
 }
-const snap = JSON.parse(fs.readFileSync(file('snapshot.json'), 'utf8'));
-const events = snap.events || [];
-const judgement = fs.existsSync(file('judgement.json')) ? JSON.parse(fs.readFileSync(file('judgement.json'), 'utf8')) : {};
+const snap = readJSON(file('snapshot.json'));
+if (!Array.isArray(snap?.events) || snap.next || snap.partial || snap.error || snap.complete === false || snap.authorized === false) {
+  console.error('快照不完整或未获授权。请先完成读取，保留上一次的岛。');
+  process.exit(1);
+}
+const events = snap.events.map(e => e.excluded || e.allowed === false ? { ...e, state: 'cancelled' } : e);
+const judgement = present(file('judgement.json')) ? readJSON(file('judgement.json')) : {};
+const previous = present(file('world.auto.json')) ? readJSON(file('world.auto.json')) : null;
 const ids = new Set(events.map((e) => e.id));
 const problems = [], notes = [];
 
@@ -67,11 +76,19 @@ for (const [name, category] of landmarks) if (!fs.existsSync(file(`user/items/${
 if (judgement.repositoryVersion && judgement.repositoryVersion !== snap.version) notes.push(`判断是照 ${judgement.repositoryVersion} 做的，快照是 ${snap.version}：只有新出现的顶层大事要补调性，新的事要不要摆东西看情况`);
 
 // ---------------------------------------------------------------- 算世界
-const { world, lines, needTone, tree } = deriveWorld(events, { judgement, source: { protocolVersion: snap.protocolVersion, repositoryVersion: snap.version, judgedFor: judgement.repositoryVersion || null, highlights: judgement.highlights } });
+const { world: rich, lines, needTone, tree } = deriveWorld(events, { judgement, source: { protocolVersion: snap.protocolVersion, repositoryVersion: snap.version, judgedFor: judgement.repositoryVersion || null, highlights: judgement.highlights } });
 for (const n of notes) console.log('注意：' + n);
 for (const p of problems) console.log('问题：' + p);
 if (problems.length) process.exit(1);
 
+// 空白和独立记录也能入岛。已有完整图时继续原规则，已有起步岛时不因补齐层级突然换景。
+const ready = rich.regions.length > 0 && !needTone.length;
+const keep = !!previous?.first && !full;
+const initial = !full && !rich.regions.length && (!needTone.length || !previous?.regions?.length);
+const start = keep || initial;
+if (full && !rich.regions.length && !needTone.length) {
+  console.error('暂时没有足够的分组生成完整地形。保留原来的岛。'); process.exit(2);
+}
 if (needTone.length) {
   const todo = {
     repositoryVersion: snap.version,
@@ -79,28 +96,34 @@ if (needTone.length) {
     tones: Object.fromEntries(needTone.map((r) => [r.id, null])),
     要判断的顶层大事: needTone.map((r) => ({ id: r.id, title: r.title || '', 件数: tree.size(r.id), 下级: tree.children(r.id).slice(0, 12).map((c) => c.title || c.id) })),
   };
-  fs.writeFileSync(file('judgement.todo.json'), JSON.stringify(todo, null, 1) + '\n');
+  saveLocal(file('judgement.todo.json'), JSON.stringify(todo, null, 1) + '\n');
   console.log(`还有 ${needTone.length} 件顶层大事没有调性，写在 ${file('judgement.todo.json')}。照说明第三节判断（npx protocol-chaos-fangcun guide），并进 judgement.json 再跑一次。`);
-  for (const l of lines) console.log('  ' + l);
-  process.exit(2);
+  if (!start || checkOnly) {
+    for (const l of lines) console.log('  ' + l);
+    process.exit(2);
+  }
 }
-if (fs.existsSync(file('judgement.todo.json'))) fs.unlinkSync(file('judgement.todo.json'));   // 判断齐了，上次列的待办作废
+if (!preview && !needTone.length && present(file('judgement.todo.json'))) fs.unlinkSync(file('judgement.todo.json'));
+if (start && !checkOnly) {
+  const records = firstRecords(snap);
+  const world = firstWorld(records, { judgement, theme: theme || previous?.first?.theme, version: snap.version });
+  saveLocal(file('world.auto.json'), JSON.stringify(world, null, 1) + '\n');
+  console.log(`起步岛 · ${world.first.theme === 'bay' ? '海湾' : '林谷'}。带入 ${records.length} 件事，${world.first.spots.length} 处可找。布景不代表个人经历。`);
+  if (ready) console.log('已经能生成完整地形。用 --preview-full 先看另一份，喜欢再用 --full 换到新地形。');
+  process.exit(0);
+}
+const world = rich;
 for (const l of lines) console.log('  ' + l);
 for (const r of world.regions) console.log(`  [${r.tone}] ${r.title} ${r.count}：${r.parts.map((p) => `${p.title} ${p.count}${p.items.length ? `〔${p.items.map((it) => it.name || it.kind).join('、')}〕` : ''}`).join('；')}`);
 if (checkOnly) process.exit(0);
 // 同一个世界改标题不挪动树和房子。换了主要事情或地形则重新取种子。
 const outline = w => JSON.stringify(w.regions.map(r => [r.tone, r.eventIds, r.parts.map(p => [p.key, p.eventIds])]));
-if (fs.existsSync(file('world.auto.json'))) {
-  try {
-    const previous = JSON.parse(fs.readFileSync(file('world.auto.json'), 'utf8'));
-    if (outline(previous) === outline(world)) world.seed = worldSeed(previous);
-  } catch { console.log('旧世界无法读取，重新生成。'); }
-}
+if (previous && !previous.first && outline(previous) === outline(world)) world.seed = worldSeed(previous);
 world.seed ??= worldSeed(world);
-fs.writeFileSync(file('world.auto.json'), JSON.stringify(world, null, 1) + '\n');
-// 在仓库里（有 serve.mjs）才提 B 的地址；装好的包用 fangcun 命令打成离线网页
-const inRepo = fs.existsSync(new URL('./serve.mjs', import.meta.url));
-console.log(`写好了：${file('world.auto.json')}。${inRepo ? 'B：http://127.0.0.1:5176/b/?auto=1' : ''}`);
+const target = file(preview ? 'world.preview.json' : 'world.auto.json');
+saveLocal(target, JSON.stringify(world, null, 1) + '\n');
+console.log(`写好了：${target}。`);
+if (preview) process.exit(0);
 
 // ---------------------------------------------------------------- 和手工那份对照
 if (fs.existsSync(file('world.json'))) {

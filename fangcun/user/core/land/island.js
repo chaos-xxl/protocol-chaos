@@ -11,6 +11,7 @@ import { ROOM_KINDS } from '../place/home.js';
 import { flowers, railing, stairs, stoneLantern } from '../place/parts.js';
 import { byCount, has, resample, ribbon, smooth } from '../place/util.js';
 import { begin, blob, carve, claims, distTo, drawCreek, edgeFall, end, flatten, groundMaterials, H, label, routeCreek, scatter, SEA, seaBody, T, terrain, TOP_LAYERS, tree } from './kit.js';
+import { bayGarden } from './welcome.js';
 import { assignMarks, cottage, itemsOf, marksOf, placeOutdoor, settlement } from './dress.js';
 
 const PIER_Y = -2.0, PIER_Z = 0.42;
@@ -52,7 +53,8 @@ export function buildIsland(world, plan, opts) {
   slots.push({ x: bar.cx, y: bar.cy + 0.1, z: T + 0.32 + SEA, w: 3.0, d: 2.2, key: 'bar' });
   const used = assignMarks(ctx, marks, slots, lines);
   for (const { slot: s } of used) { cl.add(s.x, s.y, s.w + 0.6, s.d + 0.6, 'landmark'); if (s.key === 'mid') pads.push({ x: s.x, y: s.y, w: s.w, d: s.d, h: s.z - T }); }
-  const onHill = used.some((u) => u.slot.key === 'hill'), onBar = used.some((u) => u.slot.key === 'bar');
+  const onHill = opts.first || used.some((u) => u.slot.key === 'hill'), onBar = opts.first || used.some((u) => u.slot.key === 'bar');
+  if (opts.first) cl.add(ledge.x, ledge.y, 3.95, 3.25, '灯塔');
 
   // ---------------------------------------------------------------- 地面：岛、山、沙洲、海底
   const creek = routeCreek([[hillC[0] + 0.6, hillC[1] + 1.4], [1.6, 9.0], [3.4, 7.8], [5.2, 6.9], [7.4, 6.2]], ground0, { level: SEA, wet: (x, y) => isl.d(x, y) > 1.0 });
@@ -153,7 +155,8 @@ export function buildIsland(world, plan, opts) {
     { x: endX0 + 1.6, y: PIER_Y - 0.2, z: deckZ, size: 'small', rot: -10 },
     ...beachSpots(isl, cl),
   ];
-  placeOutdoor(b, ctx, out, spots, zAt, lines, '岛上', { OUTDOOR, FIT });
+  if (opts.first) bayGarden(b, ctx, opts.first, { deckZ, ledge, bar, townSlot, homeSlot, spots, zAt, T, SEA });
+  else placeOutdoor(b, ctx, out, spots, zAt, lines, '岛上', { OUTDOOR, FIT });
 
   // ---------------------------------------------------------------- 树、花、石头
   const rv = ctx.rand('island-veg'), taken = [];

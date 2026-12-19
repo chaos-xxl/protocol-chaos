@@ -2,6 +2,7 @@
 export function batches(scene, interactive, skip) {
   const { count, materials, mat, pos } = scene;
   const parts = new Array(count);
+  for (const a of scene.actors || []) if (a.kind === 'blades') parts.fill(a, a.start, a.end);
   if (interactive) for (const c of scene.covers || []) parts.fill(c.key, c.start, c.end);
   // 同一条船从舱顶到舷外机共用一个转轴。水线附近的轴能让船慢慢晃，不绕世界中心转。
   for (const f of scene.features || []) if (f.kind === 'boat') {
@@ -21,6 +22,7 @@ export function batches(scene, interactive, skip) {
     for (const [part, tris] of m) {
       const batch = { def: materials[i], tris };
       if (typeof part === 'string') batch.cover = part;
+      else if (part?.kind === 'blades') batch.rotor = part;
       else if (part) batch.boat = part;
       result.push(batch);
     }
@@ -39,7 +41,7 @@ function bounds(pos, start, end) {
 }
 
 const words = {
-  cat: '猫', dog: '狗', bike: '自行车', surfboard: '冲浪板', boat: '船', dive_gear: '潜水装备',
+  post: '信箱', cat: '猫', dog: '狗', bike: '自行车', surfboard: '冲浪板', boat: '船', dive_gear: '潜水装备',
   camera: '相机', tripod: '三脚架', laptop: '笔记本电脑', guitar: '吉他', bookshelf: '书架',
   drawing_desk: '画桌', espresso_machine: '咖啡机', crib: '婴儿床', toys: '玩具', stroller: '婴儿车',
   curtains: '窗帘', window_wall: '窗户', tall_cabinets: '收纳柜', ceiling_light: '吸顶灯', network_cabinet: '机柜',
@@ -52,7 +54,7 @@ const words = {
 
 // 英文只切换界面和物件通用名，记录原文与本人起的名字原样保留。
 const englishWords = {
-  cat: 'Cat', dog: 'Dog', bike: 'Bicycle', surfboard: 'Surfboard', boat: 'Boat', dive_gear: 'Dive gear',
+  post: 'Mailbox', cat: 'Cat', dog: 'Dog', bike: 'Bicycle', surfboard: 'Surfboard', boat: 'Boat', dive_gear: 'Dive gear',
   camera: 'Camera', tripod: 'Tripod', laptop: 'Laptop', guitar: 'Guitar', bookshelf: 'Bookshelf',
   drawing_desk: 'Drawing table', espresso_machine: 'Espresso machine', crib: 'Crib', toys: 'Toys', stroller: 'Stroller',
   curtains: 'Curtains', window_wall: 'Window', tall_cabinets: 'Cupboards', ceiling_light: 'Ceiling light', network_cabinet: 'Network cabinet',

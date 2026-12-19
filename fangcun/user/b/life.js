@@ -307,6 +307,22 @@ export function addLife(scene, meshes, world, { hd = false, lights = [], grow = 
   const updates = [];
   const meteo = sky?.params || { value: new Float32Array(4) };
   // 整条船跟随船底处的长涌，吃水、前后俯仰和左右轻晃都取自海面相同的三道波。
+  // 风车帆和帆杆绕轮毂转动。角度在十八秒后连同风速扰动一起回到起点。
+  for (const group of world.actors) if (group.kind === 'blades') {
+    const sails = meshes.filter(o => o.userData.rotor === group);
+    const axis = new THREE.Vector3(...toThree(...group.normal)).normalize();
+    const pivot = new THREE.Vector3(...toThree(...group.at));
+    const q = new THREE.Quaternion(), delta = new THREE.Vector3();
+    updates.push(t => {
+      const p = t * Math.PI / 9;
+      q.setFromAxisAngle(axis, -2 * p - (.08 + .27 * meteo.value[1]) * Math.sin(3 * p));
+      delta.copy(pivot).applyQuaternion(q).negate().add(pivot);
+      for (let i = 0; i < sails.length; i++) {
+        sails[i].quaternion.copy(q);
+        sails[i].position.copy(delta);
+      }
+    });
+  }
   // 网格仍在世界坐标里。绕水线转动后反向平移，让浮心留在原地，也让点选跟着走。
   const boats = new Map();
   for (const mesh of meshes) if (mesh.userData.boat) {

@@ -10,6 +10,7 @@ import { FIT, OUTDOOR } from '../place/kinds.js';
 import { ROOM_KINDS } from '../place/home.js';
 import { campfire, flowers, hydrangea, railing } from '../place/parts.js';
 import { byCount, regionHas, resample, ribbon, smooth } from '../place/util.js';
+import { valleyGarden } from './welcome.js';
 import { assignMarks, cottage, itemsOf, marksOf, placeOutdoor, settlement } from './dress.js';
 import { BAY_MATS, bay, bayBed, bayGround, begin, carve, claims, distTo, drawCreek, edgeFall, edgeTrees, end, flatten,
   groundMaterials, H, label, pond, pondBed, rim, routeCreek, scatter, seaBody, SEA, streamStone, T, terrain, TOP_LAYERS, tree } from './kit.js';
@@ -47,6 +48,11 @@ export function buildForest(world, plan, opts) {
   const marks = assignMarks(ctx, [main, ...Object.values(extras)].flatMap(marksOf), slots, lines);
   for (const { slot: s } of marks) pad(s.x, s.y, s.w + 0.33, s.d + 0.32, s.h);
 
+  const mill = opts.first && slots[0];
+  if (mill) {
+    pad(mill.x, mill.y, 3.62, 3.22, mill.h);
+    marks.push({ slot: mill });
+  }
   // 山梁的走向随种子稍微弯折。在背后也留一片缓坡，转过去能望见树林里的小径。
   const ridge = x => 9.46 + 1.08 * Math.sin(x * 0.48 + seed % 7);
   const hill = (x, y) => Math.exp(-x * x - y * y);
@@ -128,7 +134,7 @@ export function buildForest(world, plan, opts) {
   }
 
   // 山脊地标、西岸小屋、东坡的楼。
-  for (const { slot, m } of marks) ctx.placeLandmark(m.name, { ...slot, z: T + slot.h }, m.part, m.item);
+  for (const { slot, m } of marks) if (m) ctx.placeLandmark(m.name, { ...slot, z: T + slot.h }, m.part, m.item);
   const loose = [];
   if (home) {
     const hut = cottage(b, ctx, room, { x: home.x, y: 1.25, w: 6.97, d: 4.46, z: T + home.h }, { wall: 'chalet_wood' });
@@ -203,6 +209,7 @@ export function buildForest(world, plan, opts) {
     }
   }
 
+  if (opts.first) valleyGarden(b, ctx, opts.first, { T, zAt, camp, home, mill, field, cl, spots });
   // 背坡留高松，前景是矮松和白桦。地标、屋门、桥头留出一条斜向镜头的空隙。
   const woods = ctx.rand('forest:canopy'), taken = [];
   const open = (x, y, r) => cl.free(x, y, r) && streamDist(x, y) > r + 0.49 && shoreDist(x, y) > r + 0.36 && pathDist(x, y) > r + 0.24;
@@ -223,7 +230,7 @@ export function buildForest(world, plan, opts) {
     tree(b, x, y, h - 0.11, kind, woods, scale);
   }
   const low = ctx.rand('forest:understory');
-  if (room) for (const x of [-9.7, -8.94, -8.2, -4.37, -3.74]) {
+  if (room) for (const x of opts.first ? [-9.7, -8.94, -8.2] : [-9.7, -8.94, -8.2, -4.37, -3.74]) {
     const y = -2.86 + low() * 0.21;
     b.object(() => b.at(x, y, zAt(x, y) - 0.05, () => hydrangea(b, low)));
   }

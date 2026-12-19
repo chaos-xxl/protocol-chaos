@@ -98,7 +98,7 @@ function toMeshes(scene) {
   const byId = new Map(Object.entries(MATERIALS));
   for (const m of materials) byId.set(m.id, m);
   const meshes = [], smp = newSample();
-  batches(scene, interactive, rim?.skip).forEach(({ def, tris, cover: shelter, boat }) => {
+  batches(scene, interactive, rim?.skip).forEach(({ def, tris, cover: shelter, boat, rotor }) => {
     const P = new Float32Array(tris.length * 9), N = new Float32Array(tris.length * 9), UV = new Float32Array(tris.length * 6), C = new Float32Array(tris.length * 9);
     const tex = def.pat?.t === 'mask' ? null : patternTexture(def, byId);
     const isMask = def.pat?.t === 'mask', isMountain = def.pat?.t === 'mountain' || def.pat?.t === 'terrain';
@@ -175,6 +175,7 @@ function toMeshes(scene) {
     if ((interactive || startOnPaper || sample) && !def.bg && !isFoam && def.id !== 'sea') mesh.userData.faces = Uint32Array.from(tris);
     if (shelter) mesh.userData.cover = shelter;
     if (boat) mesh.userData.boat = boat;
+    if (rotor) mesh.userData.rotor = rotor;
     if (plan) bindGrowth(mesh, tris, plan.piece);
     if (hasCaustics) mesh.userData.caustics = true;
     mesh.castShadow = !def.bg && !def.water && !isFoam; mesh.receiveShadow = true;

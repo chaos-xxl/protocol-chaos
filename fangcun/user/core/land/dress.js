@@ -9,6 +9,7 @@ import { T, label } from './kit.js';
 
 /** 楼的样子跟着那一处的物件走：公司标志 → 写字楼；咖啡机、自行车、冲浪板、船、潜水装备 → 铺子；笔记本、主机 → 写字楼；都没有 → 砖楼。 */
 export function buildingKind(part) {
+  if (part.kiosk) return 'shop';
   if (has(part, 'logo_sign')) return 'office';
   if (['espresso_machine', 'bike', 'surfboard', 'boat', 'dive_gear'].some((k) => has(part, k))) return 'shop';
   if (['laptop', 'mini_pc'].some((k) => has(part, k))) return 'office';

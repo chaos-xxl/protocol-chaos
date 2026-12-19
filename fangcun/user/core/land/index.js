@@ -3,6 +3,7 @@
 //   室内房间 → 大屋（家里有孩子或狗）或城里的一套（没有）   运动场 → 环湖   森林 → 林谷
 //   街角最大、另一件是海边 → 港口小镇
 // 和最大那件同调性的大事并进它；另外两件调性相同时也并在一起。
+import { backdrop, firstDrawing } from '../first.js';
 import { buildPlace } from '../place/index.js';
 import { label } from './kit.js';
 import { buildIsland } from './island.js';
@@ -22,6 +23,11 @@ const BUILDERS = { island: buildIsland, lake: buildLake, mountain: buildMountain
 const merge = (a, r) => ({ ...a, parts: [...(a.parts || []), ...(r.parts || [])], count: (a.count || 0) + (r.count || 0), merged: [...(a.merged || [a]), r] });
 
 export function planLand(world) {
+  if (world.first) {
+    const plan = planLand({ regions: backdrop(world.first.theme) });
+    plan.lines = [world.first.theme === 'forest' ? '林谷 · 预置风景' : '海湾 · 预置风景'];
+    return plan;
+  }
   const regions = [...(world.regions || [])].sort((a, c) => c.count - a.count).slice(0, 3);
   const lines = [];
   if (!regions.length) return { form: 'town', main: null, extras: {}, regions, lines };
@@ -52,7 +58,18 @@ export function buildLand(world, opts = {}) {
     if (plan.main && TONE_WORD[plan.main.tone] && plan.main.tone !== 'street') out.lines.unshift(`（${TONE_WORD[plan.main.tone]}最大的地形还没做，先用山城）`);
     return out;
   }
+  if (world.first) {
+    const first = { ...firstDrawing(world.first), slots: [], editable: !!opts.editable };
+    opts = { ...opts, first };
+  }
   const out = build(world, plan, opts);
+  if (world.first) {
+    // 布景的小屋、溪流和风车没有个人记录。只在实际位置建入口。
+    out.scene.first = opts.first;
+    const keys = new Set(opts.first.slots.map(s => s.key));
+    out.scene.features = out.scene.features.filter(f => keys.has(f.keys[0]));
+    out.lines = plan.lines;
+  }
   out.scene.rim.form = plan.form;
   return out;
 }
