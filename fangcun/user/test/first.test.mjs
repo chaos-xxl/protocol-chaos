@@ -153,8 +153,55 @@ test('离线 · 单独给文件不看旁边的快照，标题和摘要从配对�
   assert.throws(() => openStories(data, 'wrong-pair'));
   run(['--input', 'mine.json', '--out', 'mine.json'], 1);
   assert.equal(load('mine.json').notes.length, 1);
-  run(['--first']);
-  assert(!existsSync(file('fangcun.first.local.json')));
+  for (const theme of ['bay', 'forest']) {
+    run(['--first', '--theme', theme, '--desktop']);
+    assert.equal(exported(file('fangcun.' + theme + '.html')).world.first.theme, theme);
+    assert(existsSync(file('fangcun.' + theme + '.island')));
+    assert.deepEqual(exported(file('fangcun.first.html')), page);
+    assert.deepEqual(load('fangcun.first.local.json'), data);
+  }
+});
+
+test('离线 · 完整地形和图注都遵守单条授权，同号的撤回优先，有其他上级的事仍然可用', { skip: !bundled }, t => {
+  const { save, run, load } = sandbox(t);
+  const available = [
+    { id: 'shore', tone: 'beach', title: '海滨假日' },
+    { id: 'journey', title: '骑车到海边', parents: ['shore', 'withdrawn'], items: ['bike'] },
+  ];
+  const hidden = [
+    { id: 'withdrawn', title: '撤回的愿望', parent: 'shore', items: ['camera'], progress: '撤回的细节' },
+    { id: 'only', title: '撤回的子项', parent: 'withdrawn' },
+    { id: 'other', title: '撤回的旧事', parent: 'shore', state: 'dormant', authorized: false },
+  ];
+  const permit = { id: 'withdrawn', authorized: false };
+  for (const denied of [[permit, ...hidden], [...hidden, permit]]) {
+    const events = [...available, ...denied];
+    save('snapshot.json', { version: 6, events });
+    run(['--explore', '--summaries']);
+    const generated = load('world.auto.json');
+    assert.equal(generated.regions[0].count, 2);
+    assert.equal(generated.ground.count, 0);
+    assert(!JSON.stringify(generated).includes('撤回的'));
+    assert(!JSON.stringify(load('fangcun.local.json')).includes('撤回的'));
+    const old = { ...generated, regions: [{ ...generated.regions[0], eventIds: ['shore', 'withdrawn', 'only', 'other', 'journey'] }] };
+    const caption = JSON.stringify(storiesFor(old, events, { details: true }));
+    assert(caption.includes('骑车到海边'));
+    assert(!caption.includes('撤回的'));
+  }
+});
+
+test('离线 · 明确指定世界和记录时也拒绝残页或未授权文件，保留原配对', { skip: !bundled }, t => {
+  const { file, save, run, load } = sandbox(t);
+  const snapshot = { version: 7, events: [{ id: 'a', title: '山路', tone: 'forest' }, { id: 'b', parent: 'a', title: '背上帐篷', items: ['tent'] }] };
+  save('snapshot.json', snapshot);
+  run(['--full', '--explore']);
+  const original = load('fangcun.local.json');
+  for (const flag of [{ next: 'next' }, { partial: true }, { complete: false }, { authorized: false }, { error: 'missing' }]) {
+    save('copy.json', { ...snapshot, ...flag });
+    run(['--world', 'world.auto.json', '--records', 'copy.json', '--explore'], 1);
+    assert.equal(exported(file('fangcun.html')).pair, original.pair);
+    assert.deepEqual(load('fangcun.local.json'), original);
+  }
 });
 
 test('离线 · 网页保存的小清单会在下次生成时保留林谷，显式选景优先', { skip: !bundled }, t => {

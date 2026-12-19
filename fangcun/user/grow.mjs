@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { firstRecords, firstWorld } from './core/first.js';
+import { firstRecords, firstWorld, incomplete } from './core/first.js';
 import { present, readJSON, saveLocal } from './core/local.mjs';
 import { deriveWorld, TONES } from './derive.mjs';
 import { worldSeed } from './core/scene.js';
@@ -31,11 +31,11 @@ if (!present(file('snapshot.json'))) {
   process.exit(1);
 }
 const snap = readJSON(file('snapshot.json'));
-if (!Array.isArray(snap?.events) || snap.next || snap.partial || snap.error || snap.complete === false || snap.authorized === false) {
+if (!Array.isArray(snap?.events) || incomplete(snap)) {
   console.error('快照不完整或未获授权。请先完成读取，保留上一次的岛。');
   process.exit(1);
 }
-const events = snap.events.map(e => e.excluded || e.allowed === false ? { ...e, state: 'cancelled' } : e);
+const events = snap.events;
 const judgement = present(file('judgement.json')) ? readJSON(file('judgement.json')) : {};
 const previous = present(file('world.auto.json')) ? readJSON(file('world.auto.json')) : null;
 const ids = new Set(events.map((e) => e.id));

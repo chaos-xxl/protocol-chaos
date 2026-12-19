@@ -1,6 +1,6 @@
 // 一次生成有两份结果。画面只需要局部编号和画法。事情的标题、来由只进本人选择载入的记录。
 // 编号由原始顺序决定，在排序、合并和分配空位之前生成。哪怕有三台相机，也各自对应自己的来源。
-import { firstDrawing } from './first.js';
+import { firstDrawing, withdrawnIds } from './first.js';
 import { worldSeed } from './scene.js';
 import { connect, readLinks } from './threads.js';
 import { memories, readMemories } from './memories.js';
@@ -45,6 +45,7 @@ export function drawingWorld(world, { report = false, visit = null } = {}) {
 
 /** 只关联直接来源；可额外指定一件直属的小事。进展只在明确要求时读取，绝不从标题生成引语。 */
 export function storiesFor(world, events, { details = false, highlights = world.source?.highlights || {}, placed, trail, past, guide } = {}) {
+  const removed = withdrawnIds(events);
   const by = new Map(), parents = new Map(), alive = new Map();
   for (const e of events || []) if (typeof e?.id === 'string' && e.id) {
     by.set(e.id, e);
@@ -54,7 +55,7 @@ export function storiesFor(world, events, { details = false, highlights = world.
   function usable(id) {
     if (alive.has(id)) return alive.get(id);
     const e = by.get(id);
-    if (!e || e.state === 'cancelled' || e.excluded || e.allowed === false) return false;
+    if (!e || removed.has(id)) return false;
     alive.set(id, false);
     const ps = parents.get(id);
     const ok = !ps.length || ps.some(usable);

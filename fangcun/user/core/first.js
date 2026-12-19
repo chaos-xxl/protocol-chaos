@@ -19,10 +19,21 @@ export function backdrop(theme) {
     : [zone('beach', 12, [10]), zone('room', 7, [6]), zone('street', 6, [4, 2])];
 }
 
+// 起步、换景、单独打包图注都用同一条授权规则。一处撤回，不被后来的同号条目盖掉。
+export function incomplete(source) {
+  return !source || !!source.error || !!source.next || !!source.partial || source.complete === false || source.authorized === false;
+}
+const withdrawn = row => row.state === 'cancelled' || !!row.excluded || row.allowed === false || row.authorized === false;
+export function withdrawnIds(events) {
+  const ids = new Set();
+  for (const row of events || []) if (row && withdrawn(row)) ids.add(row.id);
+  return ids;
+}
+
 // 对话工具或本地文件可以给一份平表，也可以给带父子关系的列表。拒绝残页、读取错误和歧义输入。
 // 同一编号只取一次。若它在任意一处被撤回，以撤回为准。多上级有一条仍有效即可。
 export function firstRecords(input) {
-  if (!input || input.error || input.next || input.partial === true || input.complete === false || input.authorized === false)
+  if (incomplete(input))
     throw new Error('记录不完整或未获授权，已保留上一次的岛。');
   const sets = Array.isArray(input) ? [input] : ['events', 'notes', 'memories'].filter(k => Object.hasOwn(input, k)).map(k => input[k]);
   if (sets.length > 1) throw new Error('每次请选择一份记录列表。');
@@ -36,7 +47,7 @@ export function firstRecords(input) {
     if (!row || typeof row !== 'object' || Array.isArray(row)) throw new Error('记录格式不正确，已保留上一次的岛。');
     const id = row.id == null ? 'local.' + i : string(row.id);
     if (!id || id === '__proto__' || id === 'constructor' || id === 'prototype') throw new Error('记录需要有效的编号。');
-    const removed = row.state === 'cancelled' || row.excluded === true || row.allowed === false || row.authorized === false;
+    const removed = withdrawn(row);
     const ps = row.parents ?? (row.parent == null ? [] : [row.parent]);
     if (!Array.isArray(ps) || (row.children != null && !Array.isArray(row.children))) throw new Error('记录的上下级应当是数组。');
     const parents = ps.map(p => string(typeof p === 'string' ? p : p?.id));

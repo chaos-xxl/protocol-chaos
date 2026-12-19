@@ -23,7 +23,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkItemSource } from './core/check.js';
 import { randomUUID } from 'node:crypto';
-import { firstRecords, firstWorld, THEMES } from './core/first.js';
+import { firstRecords, firstWorld, incomplete, THEMES } from './core/first.js';
 import { exported, present, readJSON, saveGroup } from './core/local.mjs';
 import { packIsland, readIsland, MAX_ISLAND } from './core/island.js';
 import { drawingWorld, storiesFor } from './core/stories.js';
@@ -68,7 +68,8 @@ const independent = first || !!input;
 if ((theme && !THEMES.includes(theme)) || [independent, !!worldFile, preview, full].filter(Boolean).length > 1 ||
     (input && first) || (independent && opt('--records')) || (theme && (worldFile || preview || full)))
   throw new Error('请选择一份来源。--first 或 --input 文件 可配 --theme bay 或 forest。');
-const filename = independent ? 'fangcun.first.html' : preview ? 'fangcun.preview.html' : 'fangcun.html';
+// 看一眼预置风景不会覆盖刚导入的个人岛或它的记录。
+const filename = first ? `fangcun.${theme || 'bay'}.html` : input ? 'fangcun.first.html' : preview ? 'fangcun.preview.html' : 'fangcun.html';
 const out = path.resolve(opt('--out') || path.join(DATA, filename));
 const stem = out.replace(/\.html?$/i, ''), local = stem + '.local.json';
 const desktop = args.includes('--desktop') ? stem + '.island' : null;
@@ -160,6 +161,10 @@ if (args.includes('--explore')) {
     process.exit(1);
   }
   const source = records || readJSON(recordsFile);
+  if (incomplete(source)) {
+    console.error('记录不完整或未获授权，已保留上一次的岛。');
+    process.exit(1);
+  }
   if (world.source?.repositoryVersion && source.version !== world.source.repositoryVersion) {
     console.error('世界与快照版本不匹配。请用同一份快照重新生成。');
     process.exit(1);

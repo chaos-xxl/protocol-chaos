@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withdrawnIds } from './core/first.js';
 
 export const TONES = ['street', 'room', 'snow_mountain', 'beach', 'forest', 'meadow', 'track'];
 const TONE_WORD = { street: '街角', room: '室内房间', snow_mountain: '雪山', beach: '海边', forest: '森林', meadow: '草地', track: '运动场' };
@@ -46,7 +47,8 @@ export function normItems(list) {
 export function buildTree(events, judgement = {}) {
   const by = new Map(events.map((e) => [e.id, e]));
   const parentsOf = (e) => (Array.isArray(e.parents) ? e.parents : e.parent != null ? [e.parent] : []).map((p) => (typeof p === 'string' ? p : p?.id)).filter((p) => p && by.has(p));
-  const live = (e) => !!e && e.state !== 'cancelled';
+  const removed = withdrawnIds(events);
+  const live = (e) => !!e && !removed.has(e.id);
   const kids = new Map(events.map((e) => [e.id, []]));
   for (const e of events) for (const p of parentsOf(e)) kids.get(p).push(e);
   // 还算数的事：自己没取消，而且是顶层，或者至少有一个还算数的上级
