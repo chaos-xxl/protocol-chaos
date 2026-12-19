@@ -1,47 +1,47 @@
 'use strict';
 
-// Each stop links to the same object in the full viewer. The handwritten
-// arrow is composed for the front view only. Red dots follow the camera.
+// The front-view callout opens the study behind the glowing window.
+// The other red dots track visible objects as the camera turns.
 const worlds = [
   {
-    key: 'diver', land: '一座小岛', pin: [60.5, 64, ''],
-    zh: ['海岛', '谭溪的海岛', '她在三亚教潜水，正攒钱买下码头边那艘租来的船。', '她想买下的船'],
-    en: ['Island', 'Tan Xi’s island', 'She teaches diving in Sanya and is saving up to buy the boat she rents at the pier.', 'Her dream boat'],
+    key: 'diver', land: '一座小岛', pin: [69, 71],
+    zh: ['海岛', '谭溪的海岛', '她在三亚教潜水，正攒钱买下码头边那艘租来的船。', '给自己的潜水'],
+    en: ['Island', 'Tan Xi’s island', 'She teaches diving in Sanya and is saving up to buy the boat she rents at the pier.', 'A dive just for me'],
   },
   {
-    key: 'ranger', land: '一片森林', pin: [51, 17.7, 'upper left short'],
-    zh: ['林谷', '阿栎的林谷', '巡护这条林线的第九年，他想把四季的声音做成一本给孩子们的小书。', '林间的瞭望台'],
-    en: ['Forest', 'A Li’s forest', 'Nine years on one trail. He wants to put the sounds of the forest into a book for children.', 'The lookout'],
+    key: 'ranger', land: '一片森林', pin: [63.7, 73.6],
+    zh: ['林谷', '阿栎的林谷', '巡护这条林线的第九年，他想把四季的声音做成一本给孩子们的小书。', '声音地图'],
+    en: ['Forest', 'A Li’s forest', 'Nine years on one trail. He wants to put the sounds of the forest into a book for children.', 'A map of sounds'],
   },
   {
-    key: 'skier', land: '一座雪山', pin: [36, 22, 'upper left'],
-    zh: ['雪山', '隋峰的雪山', '他在北京写代码。雪季一到，周五下班就坐高铁去崇礼教单板。', '周末的雪道'],
-    en: ['Mountain', 'Sui Feng’s mountain', 'He writes code in Beijing. On winter weekends he takes the train to Chongli to teach snowboarding.', 'Weekend runs'],
+    key: 'skier', land: '一座雪山', pin: [63.7, 73.6],
+    zh: ['雪山', '隋峰的雪山', '他在北京写代码。雪季一到，周五下班就坐高铁去崇礼教单板。', '一把吉他'],
+    en: ['Mountain', 'Sui Feng’s mountain', 'He writes code in Beijing. On winter weekends he takes the train to Chongli to teach snowboarding.', 'A guitar'],
   },
   {
-    key: 'cafe', land: '一座小港', pin: [29, 25, 'upper left'],
-    zh: ['港口', '郑屿的小港', '为了每天早上多冲半小时浪，他把咖啡馆开门的时间推到了九点。', '九点才开门'],
-    en: ['Harbour', 'Zheng Yu’s harbour', 'He moved opening time at his café to nine for an extra half hour of surfing.', 'Opens at nine'],
+    key: 'cafe', land: '一座小港', pin: [68.1, 70.9],
+    zh: ['港口', '郑屿的小港', '为了每天早上多冲半小时浪，他把咖啡馆开门的时间推到了九点。', '一只帆布袋'],
+    en: ['Harbour', 'Zheng Yu’s harbour', 'He moved opening time at his café to nine for an extra half hour of surfing.', 'A canvas tote'],
   },
   {
-    key: 'gardener', land: '一方田园', pin: [57, 51, 'long'],
-    zh: ['田园', '何玉兰的田园', '退休后，何老师的日子跟着花期走。天刚亮，她就进温室看看有没有打霜。', '她的小温室'],
-    en: ['Garden', 'He Yulan’s garden', 'Since retiring from teaching, she starts each day by checking her greenhouse for frost.', 'The greenhouse'],
+    key: 'gardener', land: '一方田园', pin: [63.7, 74.5],
+    zh: ['田园', '何玉兰的田园', '退休后，何老师的日子跟着花期走。天刚亮，她就进温室看看有没有打霜。', '旧作文本'],
+    en: ['Garden', 'He Yulan’s garden', 'Since retiring from teaching, she starts each day by checking her greenhouse for frost.', 'Old exercise books'],
   },
   {
-    key: 'runner', land: '一片湖光', pin: [39, 59, 'left low'],
-    zh: ['环湖', '俞晓雯的湖畔', '她是药师，跑了七年马拉松。每周六早上六点，她带着四十多人绕西湖跑。', '六点的跑道'],
-    en: ['Lake', 'Yu Xiaowen’s lake', 'A pharmacist and marathoner, she leads a run around West Lake at six every Saturday morning.', 'The 6 am loop'],
+    key: 'runner', land: '一片湖光', pin: [71.6, 71.2],
+    zh: ['环湖', '俞晓雯的湖畔', '她是药师，跑了七年马拉松。每周六早上六点，她和跑友在雷峰塔下集合。', '跑步工作室'],
+    en: ['Lake', 'Yu Xiaowen’s lake', 'A pharmacist and marathoner, she meets her running club at Leifeng Pagoda at six every Saturday morning.', 'A running studio'],
   },
   {
-    key: 'illustrator', land: '一间画室', pin: [39, 22, 'upper left'],
-    zh: ['画室', '莫芷晴的画室', '她在广州的出租屋里画插画。每周六，家里的两只猫都会出现在她的连载漫画里。', '在家画画'],
-    en: ['Studio', 'Mo Zhiqing’s studio', 'She draws in her Guangzhou flat. Every Saturday her two cats make an appearance in her comic.', 'Home studio'],
+    key: 'illustrator', land: '一间画室', pin: [63.5, 76.4],
+    zh: ['画室', '莫芷晴的画室', '她在广州的出租屋里画插画。每周六，家里的两只猫都会出现在她的连载漫画里。', '自己的画'],
+    en: ['Studio', 'Mo Zhiqing’s studio', 'She draws in her Guangzhou flat. Every Saturday her two cats make an appearance in her comic.', 'My own drawings'],
   },
   {
-    key: 'newmom', land: '一个小家', pin: [20, 38, 'upper high'],
-    zh: ['小家', '罗佳宁的小家', '女儿汤圆快满一岁了。罗佳宁想在她生日那周，一家人赶早去看大熊猫。', '第一次看熊猫'],
-    en: ['Home', 'Luo Jianing’s home', 'For her daughter’s first birthday, Jianing wants to take the whole family to see the pandas bright and early.', 'A birthday trip'],
+    key: 'newmom', land: '一个小家', pin: [72.8, 69.8],
+    zh: ['小家', '罗佳宁的小家', '女儿汤圆快满一岁了。罗佳宁想在她生日那周，一家人赶早去看大熊猫。', '周末的面包'],
+    en: ['Home', 'Luo Jianing’s home', 'For her daughter’s first birthday, Jianing wants to take the whole family to see the pandas bright and early.', 'Weekend bread'],
   },
 ];
 
@@ -118,12 +118,18 @@ const pause = byId('pause');
 const openWorld = byId('open');
 const pins = byId('pins'), looks = byId('looks');
 const ink = byId('ink'), clay = byId('clay');
-let paper = new URLSearchParams(location.search).get('style') === 'paper';
+const below = byId('below'), weatherBar = byId('weather-bar'), quick = byId('quick');
+const weather = byId('weather'), skyButtons = [...weather.children];
+const skyNames = { sun: ['晴天', 'Sun'], cloud: ['多云', 'Cloud'], rain: ['下雨', 'Rain'], wind: ['起风', 'Wind'], snow: ['飘雪', 'Snow'] };
+const params = new URLSearchParams(location.search);
+let paper = params.get('style') === 'paper';
+let selectedSky = Object.hasOwn(skyNames, params.get('weather')) ? params.get('weather') : null;
+let strength = Math.max(.16, Math.min(1, Number(params.get('strength')) || 1));
 let drawnAngle = null;
 const sound = byId('sound');
 const copy = byId('copy-prompt');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const frontTime = 7; // growth finishes at 6.6 s
+const frontTime = 5; // Assembly followed by three seconds of life.
 let language = document.documentElement.lang === 'en' ? 'en' : 'zh';
 let current = -1;
 let renderer = null;
@@ -150,27 +156,97 @@ function label(element, text) {
   element.setAttribute('aria-label', text);
 }
 
+function setSkyParams(q) {
+  if (selectedSky) q.set('weather', selectedSky);
+  else q.delete('weather');
+  if (selectedSky && strength < 1) q.set('strength', strength);
+  else q.delete('strength');
+}
+
 function updateLink() {
   const url = new URL(location.href);
   url.searchParams.set('world', worlds[current].key);
   url.searchParams.set('lang', language);
   if (paper) url.searchParams.set('style', 'paper');
   else url.searchParams.delete('style');
+  setSkyParams(url.searchParams);
   history.replaceState(null, '', url);
 }
 
 function address(visit) {
   const key = worlds[current].key;
-  const base = 'worlds/' + key + '.html?world=' + key + '&lang=' + language + (paper ? '&style=paper' : '');
-  if (visit) return base + '&visit=' + visit;
-  return base + (angle ? '&az=' + Math.round(angle) % 360 : '');
+  const q = new URLSearchParams({world: key, lang: language, v: '070'});
+  if (paper) q.set('style', 'paper');
+  setSkyParams(q);
+  if (visit) q.set('visit', visit);
+  else if (angle) q.set('az', Math.round(angle) % 360);
+  return 'worlds/' + key + '.html?' + q;
 }
+
+function syncDestinations() {
+  openWorld.href = address();
+  below.href = address('below');
+  note.href = address('study');
+  for (const a of pins.children) a.href = address(a.dataset.key);
+}
+
+// The landing page controls the existing scene. No reload or new canvas for a shower.
+function showWeather() {
+  const sky = renderer?.weather;
+  // Leave the controls' space in place while changing scenes on a narrow screen.
+  const video = viewer.classList.contains('fallback');
+  weatherBar.hidden = below.hidden = video;
+  weatherBar.style.visibility = below.style.visibility = sky ? '' : 'hidden';
+  if (!sky && !video) return;
+  document.documentElement.dataset.sky = sky?.target || 'sun';
+  document.documentElement.style.setProperty('--strength', (sky?.strength ?? 1) * 100 + '%');
+  if (!sky) return;
+  weather.setAttribute('aria-label', tr('换天气', 'Change weather'));
+  for (const b of skyButtons) {
+    const k = b.dataset.weather;
+    b.setAttribute('aria-pressed', k === sky.target);
+    b.setAttribute('aria-label', tr(...skyNames[k]));
+    b.querySelector('span').textContent = tr(...skyNames[k]);
+  }
+  quick.querySelector('span').textContent = sky.target === 'sun'
+    ? tr('下场雨', 'Make it rain') : tr('吹阵风', 'Send a gust');
+  label(below, tr('顺着眼前的事，去岛下找往事', 'Follow a story underground'));
+}
+function choose(mode) {
+  if (!renderer || growing) return;
+  const sky = renderer.weather;
+  const freeze = paused || motion.matches;
+  if (mode === 'gust') sky.gust(freeze);
+  else {
+    selectedSky = mode;
+    strength = mode === sky.target ? sky.strength : 1;
+    sky.choose(mode, strength, freeze);
+    showWeather();
+    updateLink();
+    syncDestinations();
+  }
+  if (!frameId || freeze) {
+    renderer.step(time, angle, 0);
+    atmosphere();
+  }
+}
+for (const b of skyButtons) b.onclick = () => choose(b.dataset.weather);
+quick.onclick = () => choose(renderer?.weather.target === 'sun' ? 'rain' : 'gust');
+function atmosphere() {
+  const sky = renderer.weather;
+  if (ambient?.on) ambient.weather(sky.value[0], sky.value[1]);
+  if (blowing !== sky.blowing) {
+    blowing = sky.blowing;
+    quick.classList.toggle('gust', blowing);
+  }
+}
+let blowing = false;
 
 function showStyle() {
   clay.setAttribute('aria-pressed', !paper);
   ink.setAttribute('aria-pressed', paper);
   document.documentElement.classList.toggle('paper', paper && !viewer.classList.contains('fallback'));
-  openWorld.href = address();
+  syncDestinations();
 }
 function switchStyle(on) {
   if (!renderer || on === paper) return;
@@ -178,7 +254,6 @@ function switchStyle(on) {
   paper = on;
   showStyle();
   updateLink();
-  for (const a of pins.children) a.href = address(a.dataset.key);
 }
 ink.onclick = () => switchStyle(true);
 clay.onclick = () => switchStyle(false);
@@ -235,7 +310,8 @@ function translate() {
   byId('landscape').textContent = world.land;
   byId('person').textContent = name;
   byId('story').textContent = story;
-  note.querySelector('span').textContent = annotation;
+  note.querySelector('b').textContent = annotation;
+  label(note, tr('去地下书房 · ', 'Enter the hidden study · ') + annotation);
   gallery.setAttribute('aria-label', tr('选择一个世界', 'Choose a world'));
   worlds.forEach((item, i) => {
     const button = gallery.children[i];
@@ -247,10 +323,11 @@ function translate() {
   looks.setAttribute('aria-label', tr('切换画风', 'Art style'));
   ink.title = tr('手绘 · 墨线与纸纹来自 Little City', 'Ink · Lines and paper grain from Little City');
   showStyle();
+  showWeather();
   if (renderer) createPins();
   label(byId('prev'), tr('上一个世界', 'Previous world'));
   label(byId('next-world'), tr('下一个世界', 'Next world'));
-  label(sound, tr('环境声 · 风、海浪和鸟鸣', 'Ambient sound · wind, waves and birds'));
+  label(sound, tr('环境声 · 风雨、海浪和鸟鸣', 'Ambient sound · wind, rain, waves and birds'));
   playLabel();
   copyLabel();
   byId('status').textContent = renderer ? '' : viewer.classList.contains('fallback')
@@ -263,6 +340,7 @@ function updateView() {
   turn.setAttribute('aria-valuetext', degrees + '°');
   reset.hidden = !renderer || degrees === 0;
   stage.classList.toggle('front', degrees === 0 && !growing);
+  weatherBar.inert = growing;
 }
 
 // The embedded page renders once in still mode. One clock here owns motion,
@@ -272,8 +350,9 @@ function tick(now) {
   last = now;
   time += dt;
   renderer.step(time, angle, dt);
+  atmosphere();
   if (!growing && drawnAngle !== angle) positionPins();
-  if (growing && time >= frontTime) {
+  if (growing && time >= renderer.assembledAt + .46) {
     growing = false;
     updateView();
     positionPins();
@@ -318,6 +397,7 @@ function showVideo() {
   growing = false;
   looks.hidden = pins.hidden = true;
   scene.replaceChildren();
+  if (ambient?.on) ambient.weather(0, 0);
   viewer.className = 'viewer fallback';
   document.documentElement.classList.add('video-only');
   stage.setAttribute('aria-busy', 'false');
@@ -325,7 +405,7 @@ function showVideo() {
   grow.hidden = true;
   pause.hidden = false;
   openWorld.hidden = true;
-  preview.src = 'media/' + worlds[current].key + '.mp4?v=060';
+  preview.src = 'media/' + worlds[current].key + '.mp4?v=070';
   translate();
   updateView();
   syncPlayback();
@@ -334,6 +414,7 @@ function showVideo() {
 function loadScene(world) {
   clearTimeout(loadTimer);
   renderer = null;
+  if (ambient?.on) ambient.weather(0, 0);
   angle = 0;
   time = frontTime;
   pointer = null;
@@ -347,7 +428,7 @@ function loadScene(world) {
   pause.hidden = true;
   looks.hidden = openWorld.hidden = pins.hidden = true;
   pins.replaceChildren();
-  preview.poster = 'media/' + world.key + '.jpg?v=060';
+  preview.poster = 'media/' + world.key + '.jpg?v=070';
   if (preview.hasAttribute('src')) {
     preview.removeAttribute('src');
     preview.load();
@@ -372,7 +453,7 @@ function loadScene(world) {
       return;
     }
     clearTimeout(loadTimer);
-    if (!api.pin || !api.setPaper) return showVideo();
+    if (!api.pin || !api.setPaper || !api.weather) return showVideo();
     renderer = api;
     frame.contentDocument.querySelector('canvas').addEventListener('webglcontextlost', () => {
       if (frame.isConnected) showVideo();
@@ -384,6 +465,8 @@ function loadScene(world) {
     grow.disabled = false;
     looks.hidden = openWorld.hidden = pause.hidden = false;
     createPins();
+    showWeather();
+    atmosphere();
     syncPlayback();
   }
   frame.onload = () => {
@@ -401,10 +484,9 @@ function select(index) {
   const initial = current < 0;
   current = (index + worlds.length) % worlds.length;
   const world = worlds[current];
-  const [x, y, side] = world.pin;
+  const [x, y] = world.pin;
   note.style.setProperty('--x', x + '%');
   note.style.setProperty('--y', y + '%');
-  note.className = 'annotation ' + side;
   byId('current').textContent = String(current + 1).padStart(2, '0');
   worlds.forEach((_, i) => gallery.children[i].setAttribute('aria-pressed', i === current));
   const selected = gallery.children[current];
@@ -430,7 +512,8 @@ worlds.forEach((world, index) => {
   img.alt = '';
   img.decoding = 'async';
   img.fetchPriority = 'low';
-  img.src = 'media/' + world.key + '.jpg?v=060';
+  if (world.key === 'skier') img.className = 'snowfield';
+  img.src = 'media/' + world.key + '-thumb.jpg?v=070';
   button.append(img, document.createElement('span'));
   button.onclick = () => select(index);
   gallery.append(button);
@@ -468,7 +551,9 @@ grow.onclick = () => {
   if (!renderer) return;
   growing = true;
   paused = false;
-  time = .45;
+  time = 0;
+  const sky = renderer.weather;
+  sky.choose(sky.target, sky.strength, true);
   positionPins();
   updateView();
   syncPlayback();
@@ -504,14 +589,15 @@ copy.onclick = async () => {
   copyTimer = setTimeout(copyLabel, 3000);
 };
 
-const requested = new URLSearchParams(location.search).get('world');
-select(Math.max(0, worlds.findIndex(world => world.key === requested)));
-
 const ambient = window.OpenWorldAmbient?.create();
+select(Math.max(0, worlds.findIndex(world => world.key === params.get('world'))));
 if (ambient) {
   sound.hidden = false;
   ambient.onChange(on => sound.setAttribute('aria-pressed', on));
-  sound.onclick = () => ambient.toggle();
+  sound.onclick = () => {
+    ambient.toggle();
+    if (renderer) atmosphere();
+  };
   window.__ambient = ambient;
 }
 

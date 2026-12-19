@@ -83,6 +83,17 @@
     verb.buffer = impulse(2.6, 0.55);
     verbIn.connect(verb); verb.connect(verbOut); verbOut.connect(master);
 
+    // 雨和阵风复用已有的噪声与画面里的天气强度，音量变化时略作平滑。
+    const rain = gainNode(0), gust = gainNode(0);
+    source(white, 0).connect(biquad('bandpass', 4350, 0.63)).connect(rain).connect(master);
+    source(pink, 0).connect(biquad('lowpass', 970)).connect(gust).connect(master);
+    let wet = 0, blow = 0;
+    function weather(r, w) {
+      if (wet !== r) rain.gain.setTargetAtTime(.044 * r, ac.currentTime, .08);
+      if (blow !== w) gust.gain.setTargetAtTime(.103 * w, ac.currentTime, .1);
+      wet = r; blow = w;
+    }
+
     // ---------------------------------------------------------------- 风：两道错开的低沉噪声分在左右，一阵阵地起，起风时亮一点
     const WIND = 0.075;
     const windBus = gainNode(layers.wind ? WIND : 0); windBus.connect(master);
@@ -212,6 +223,7 @@
     }
 
     return {
+      weather,
       schedule(until) { scheduleWind(until); scheduleWaves(until); scheduleBirds(until); },
       fade(on, secs) {
         const g = master.gain, t = ac.currentTime;
@@ -254,7 +266,7 @@
         eng.schedule(ac.currentTime + 4); eng.fade(true, 1.5);
       }, () => { on = false; emit(); });
     });
-    return { get on() { return on; }, get state() { return ac ? ac.state : 'none'; }, toggle() { return set(!on); }, onChange(f) { listeners.push(f); } };
+    return { weather(r, w) { eng?.weather(r, w); }, get on() { return on; }, get state() { return ac ? ac.state : 'none'; }, toggle() { return set(!on); }, onChange(f) { listeners.push(f); } };
   }
 
   window.OpenWorldAmbient = { build, create };

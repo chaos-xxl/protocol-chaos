@@ -10,15 +10,17 @@
   <meta property="og:site_name" content="Protocol Chaos">
   <meta property="og:url" content="https://chaos-xxl.github.io/protocol-chaos/">
   <meta property="og:title" content="OpenWorld (方寸) · Your life in miniature">
-  <meta property="og:description" content="Step into eight tiny worlds made with three.js. Switch from clay to ink and follow the red dots to a story behind each object.">
-  <meta property="og:image" content="https://chaos-xxl.github.io/protocol-chaos/og.jpg?v=060">
+  <meta property="og:description" content="Make it rain, send a gust through the trees or follow a story into the caves. Explore eight tiny 3D worlds drawn in clay and ink.">
+  <meta property="og:image" content="https://chaos-xxl.github.io/protocol-chaos/og.jpg?v=070">
   <meta property="og:image:width" content="1440">
   <meta property="og:image:height" content="720">
-  <meta property="og:image:alt" content="OpenWorld in two styles, a miniature island in clay and a seaside café in ink">
+  <meta property="og:image:alt" content="A tiny island with cascading waterfalls in clay and a forest with a hidden study in ink">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="OpenWorld (方寸) · Your life in miniature">
-  <meta name="twitter:image" content="https://chaos-xxl.github.io/protocol-chaos/og.jpg?v=060">
-  <link rel="stylesheet" href="site.css?v=060">
+  <meta name="twitter:description" content="Give the island a little rain. Follow a trail from a recording in the forest to a forgotten bamboo flute. Eight interactive worlds, built from stories.">
+  <meta name="twitter:image:alt" content="A clay island with waterfalls and a hand-drawn forest with a tiny study beneath the trees.">
+  <meta name="twitter:image" content="https://chaos-xxl.github.io/protocol-chaos/og.jpg?v=070">
+  <link rel="stylesheet" href="site.css?v=070">
   <script>
     const lang = new URLSearchParams(location.search).get('lang');
     if (lang === 'en' || (lang !== 'zh' && !navigator.language.startsWith('zh'))) document.documentElement.lang = 'en';
@@ -26,8 +28,8 @@
   <noscript>
     <style>.tools button, .collection, #grow, .viewer-tools, #copy-prompt, #preview, .hint { display: none; }</style>
   </noscript>
-  <script defer src="ambient.js"></script>
-  <script defer src="site.js?v=060"></script>
+  <script defer src="ambient.js?v=070"></script>
+  <script defer src="site.js?v=070"></script>
 </head>
 <body id="top">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -51,6 +53,12 @@
     <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
     <symbol id="next" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
     <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><path d="M7 12a5 5 0 1 1 10 0 5 5 0 1 1-10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 19a5 5 0 0 1-.8-9.94A6.6 6.6 0 0 1 19 10a4.6 4.6 0 0 1-1.5 9Z"/></symbol>
+    <symbol id="i-rain" viewBox="0 0 24 24"><path d="M5.7 14a4 4 0 0 1 .7-8 6.2 6.2 0 0 1 11.8 1.2 3.6 3.6 0 0 1 .2 7.2M9 13l-2 5m6-3-2.5 7m6-7-2 5"/></symbol>
+    <symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 8h9a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-2.7-4.4M5 16h8a3 3 0 1 1-3 3"/></symbol>
+    <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M9 4l3 3 3-3m-6 16 3-3 3 3M3 10l4.67-.5L6 5m12 0-1.67 4.5L21 10M3 14l4.67.5L6 19m12 0-1.67-4.5L21 14"/></symbol>
+    <symbol id="i-below" viewBox="0 0 24 24"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
     <symbol id="rotation" viewBox="0 0 28 20"><path d="M8 6C-2 8 0 15 14 15S30 8 20 6m-9 6 3 3-3 3M14 2v8"/></symbol>
   </svg>
   <header class="wrap">
@@ -90,30 +98,40 @@
             <span data-en>Your life,<br><em>in miniature.</em></span>
           </h1>
           <p class="lead">
-            <span data-zh>你和 AI 助手聊过的旅行、爱好和心愿，会在方寸里长成一个 3D 世界。<span class="hint">点开红点，看看每件小事藏在哪里。</span></span>
-            <span data-en>OpenWorld turns the stories you tell your AI assistant into a tiny 3D world. <span class="hint">Tap a red dot to see the story behind it.</span></span>
+            <span data-zh>方寸把你和 AI 助手聊过的旅行、爱好和心愿，变成一个能走进去的 3D 世界。<span class="hint">点开红点读故事，去岛下找回快忘了的事。</span></span>
+            <span data-en>OpenWorld turns the stories you tell your AI assistant into a tiny 3D world. <span class="hint">Tap a red dot for a story, or look underground for a dream you put on hold.</span></span>
           </p>
           <div class="actions">
             <a class="button primary" href="#make"><span data-zh>生成我的世界</span><span data-en>Make my world</span><svg aria-hidden="true"><use href="#next"/></svg></a>
             <button id="grow" type="button" disabled>
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4Z" fill="currentColor" stroke="none"/></svg>
-              <span data-zh>看它长出来</span><span data-en>Watch it grow</span>
+              <span data-zh>看它拼起来</span><span data-en>Watch it build</span>
             </button>
+          </div>
+          <div class="weather-bar" id="weather-bar" hidden>
+            <div id="weather" role="group">
+              <button type="button" data-weather="sun"><svg aria-hidden="true"><use href="#i-sun"/></svg><span></span></button>
+              <button type="button" data-weather="cloud"><svg aria-hidden="true"><use href="#i-cloud"/></svg><span></span></button>
+              <button type="button" data-weather="rain"><svg aria-hidden="true"><use href="#i-rain"/></svg><span></span></button>
+              <button type="button" data-weather="wind"><svg aria-hidden="true"><use href="#i-wind"/></svg><span></span></button>
+              <button type="button" data-weather="snow"><svg aria-hidden="true"><use href="#i-snow"/></svg><span></span></button>
+            </div>
+            <button type="button" id="quick"><span></span><svg aria-hidden="true"><use href="#next"/></svg></button>
           </div>
         </div>
         <div class="viewer" id="viewer">
           <div class="stage" id="stage" aria-busy="true">
             <video id="preview" preload="none" muted loop playsinline aria-hidden="true"></video>
             <div id="scene" aria-hidden="true"></div>
-            <div class="annotation" id="note" aria-hidden="true">
-              <svg viewBox="0 0 100 65" preserveAspectRatio="none">
-                <path d="M98 59C46 65 22 40 6 6m-2 15L6 6l14 7"/>
+            <a class="annotation" id="note">
+              <svg viewBox="0 0 100 65" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M96 64C65 63 31 48 6 6"/>
               </svg>
-              <span></span>
-            </div>
+              <span><b></b><svg aria-hidden="true"><use href="#external"/></svg></span>
+            </a>
             <div id="turn" role="slider" tabindex="-1" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-describedby="drag-hint"></div>
             <div id="pins"></div>
-            <noscript><a href="media/diver.mp4"><img src="media/diver.jpg" alt="播放海岛预览 · Play island preview"></a></noscript>
+            <noscript><a href="media/diver.mp4?v=070"><img src="media/diver.jpg?v=070" alt="播放海岛预览 · Play island preview"></a></noscript>
           </div>
           <div class="viewer-tools">
             <div id="looks" role="group" hidden>
@@ -141,7 +159,7 @@
           <div class="story" aria-live="polite" aria-atomic="true">
             <span class="number"><b id="current">01</b> / 08</span>
             <h2 id="person"></h2>
-            <p id="story"></p>
+            <p><span id="story"></span> <a id="below" hidden><svg aria-hidden="true"><use href="#i-below"/></svg><span data-zh>岛下往事</span><span data-en>Past stories</span><svg aria-hidden="true"><use href="#external"/></svg></a></p>
           </div>
           <div class="arrows">
             <button id="prev" type="button"><svg aria-hidden="true"><use href="#next"/></svg></button>
@@ -157,10 +175,10 @@
         <div>
           <p class="eyebrow"><span data-zh>生成指南</span><span data-en>Make your own</span></p>
           <h2 id="make-title"><span data-zh>你的世界会长什么样？</span><span data-en>What would yours look like?</span></h2>
-          <p data-zh>如果你记录得最多的是潜水，海就会占去大半个世界。和家人住的房子、和朋友开的潜店，也会在岸边找到自己的位置。</p>
-          <p data-en>If you spend your days diving, the sea might fill most of your world. Your home and the dive shop you run with a friend might share the shore.</p>
-          <p data-zh>方寸从你自己保管的 Protocol Chaos 事情库里读取一份快照。记录最多的那件事决定地形，另外两件添上细节。助手在你的电脑上生成一个离线网页，你可以随时打开、切换画风和存图。</p>
-          <p data-en>OpenWorld reads a snapshot of the things you’ve saved in Protocol Chaos. The one with the most entries shapes the land. Two others add details. Your assistant builds an offline page on your computer where you can switch between clay and ink and save a picture.</p>
+          <p data-zh>假如你最常和助手聊潜水，海就会占去大半个世界。你和朋友开的潜店在岸边。顺着码头那艘船往下找，或许还能翻出那趟想独自出发的潜水计划。</p>
+          <p data-en>If diving comes up most often, the sea might fill your world. The shop you run with a friend sits on the shore. The boat at the pier might lead back to a trip you once wanted to take on your own.</p>
+          <p data-zh>助手从你的 Protocol Chaos 事情库里读一份快照。记录最多的事决定地形，另两件添上细节。树、房子和水流都已写好，无需安装 Blender。生成的网页能离线打开，随时可以换天气、切画风和存图。</p>
+          <p data-en>OpenWorld reads a snapshot of the things you’ve saved in Protocol Chaos. The one with the most entries shapes the land. Two others add details. Trees, buildings and flowing water are built in. Your assistant makes a single offline page where you can change the weather, try both art styles and save a picture. No Blender required.</p>
         </div>
         <div class="instructions">
           <h3><span data-zh>把这段话发给你的 AI 助手</span><span data-en>Send this to your AI assistant</span></h3>
@@ -201,7 +219,7 @@
       </div>
       <div class="resources">
         <a class="row" href="https://www.npmjs.com/package/protocol-chaos-fangcun" target="_blank" rel="noopener">
-          <span data-zh>在 npm 查看方寸 0.6.0</span><span data-en>OpenWorld 0.6.0 on npm</span><svg aria-hidden="true"><use href="#external"/></svg>
+          <span data-zh>在 npm 查看方寸</span><span data-en>OpenWorld on npm</span><svg aria-hidden="true"><use href="#external"/></svg>
         </a>
         <a class="row" href="https://github.com/chaos-xxl/protocol-chaos/tree/main/fangcun" target="_blank" rel="noopener">
           <span data-zh>从哪里开始贡献代码</span><span data-en>Explore the source</span><svg aria-hidden="true"><use href="#external"/></svg>
@@ -227,6 +245,7 @@ node fangcun/user/serve.mjs</pre>
             <dt>0.4</dt><dd data-zh>离线网页可以旋转、听环境声、保存分享卡。</dd><dd data-en>An offline page with rotation, ambient sound and share cards.</dd>
             <dt>0.5</dt><dd data-zh>海底光纹、沿岸浪花和林谷让小世界动起来。</dd><dd data-en>Light on the seabed, waves on the shore and a forest valley.</dd>
             <dt>0.6</dt><dd data-zh>切换黏土和手绘，沿着红点走近物件，读它背后的故事。</dd><dd data-en>Switch from clay to ink. Follow a red dot into the story behind an object.</dd>
+            <dt>0.7</dt><dd data-zh>海水沿岩阶落进雾里。下场雨，吹阵风，沿着眼前的事情走进岛下的书房。</dd><dd data-en>Water spills over the rocks into mist. Make it rain, send a gust and follow a story into a hidden study.</dd>
             <dt data-zh>接下来</dt><dt data-en>Next</dt><dd data-zh>增加地形与物件，打磨光影和动画，邀请更多人试用。</dd><dd data-en>More landscapes and objects, finer light and motion, and feedback from people trying it out.</dd>
           </dl>
         </details>
