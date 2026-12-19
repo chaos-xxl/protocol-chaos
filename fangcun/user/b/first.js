@@ -54,15 +54,17 @@ export function notebook({ first, entries, tr, el, button, show, notify, sync, c
   const place = theme === 'forest' ? tr('林谷', 'Valley') : tr('海湾', 'Bay');
   let base = new Set(first.spots.map(s => s.key)), notes = null, request = 0;
   const keys = () => new Set([...base, ...Object.keys(notes || {})]);
-  let unsaved = false;
+  let unsaved = false, linked = !!pair;
   const rows = () => kinds.flatMap(item =>
     (notes?.[keyOf(item)]?.records || []).map(r => ({ item, title: r.title })));
 
-  function replace(data, clear = false) {
+  function replace(data, mode = 'load') {
     request++;
-    unsaved = false;
-    if (clear) base.clear();
+    if (mode === 'clear') base.clear();
     notes = data && Object.keys(data).length ? data : null;
+    unsaved = mode === 'edit' && !!notes;
+    // 即使物件没换，改过一句话后，旧记录也不再代表这份风景。
+    linked = !!pair && mode === 'load';
     sync(keys(), notes);
   }
 
@@ -124,23 +126,26 @@ export function notebook({ first, entries, tr, el, button, show, notify, sync, c
       e.preventDefault();
       const title = input.value.trim();
       if (!title) return;
+      if (selected === oldKind && title === oldRecord?.title) {
+        show(selected, oldRecord, false); return;
+      }
       const fresh = !keys().has(keyOf(selected));
       const next = oldRecord ? drop(oldKind, oldRecord) : { ...notes };
       const key = keyOf(selected), records = next[key]?.records || [];
       const item = oldRecord && oldRecord.title === title ? oldRecord : { title };
       next[key] = { ...next[key], records: [...records, item] };
-      replace(next);
-      unsaved = true;
+      replace(next, 'edit');
       show(selected, item, fresh);
     };
     return box;
   }
 
-  function files() {
+  function files(focusKind) {
     const actions = el('div', 'fc-actions');
     const file = el('input');
     file.type = 'file'; file.accept = '.json,application/json'; file.hidden = true;
-    const read = button(tr('导入小清单', 'Import notes'), 'file', () => file.click(), true, 'fc-import');
+    const label = focusKind ? tr('找回小清单', 'Load saved notes') : tr('导入小清单', 'Import notes');
+    const read = button(label, 'file', () => file.click(), true, 'fc-import');
     file.onchange = async () => {
       const f = file.files?.[0], id = ++request;
       file.value = '';
@@ -157,6 +162,9 @@ export function notebook({ first, entries, tr, el, button, show, notify, sync, c
         const records = firstRecords(source);
         if (!records.length) throw new Error();
         const w = firstWorld(records, { theme });
+        // 从物件特写找回时，只接住包含这件物品的清单。通用导入仍可往岛上添新东西。
+        if (focusKind && ((source.theme && source.theme !== theme) || !w.first.spots.some(s => s.kind === focusKind)))
+          return notify(tr('这份清单和这里对不上，岛上没有变化。', 'These notes do not match this spot. Nothing changed.'));
         const all = storiesFor(w, records);
         const next = { ...notes };
         const added = [];
@@ -169,15 +177,16 @@ export function notebook({ first, entries, tr, el, button, show, notify, sync, c
           }
         }
         if (!added.length) return notify(tr('这些事已经在岛上了。', 'These notes are already here.'));
-        replace(next);
-        unsaved = true;
-        show(added[0].kind, added[0].entry);
+        const target = added.find(item => item.kind === focusKind) || added[0];
+        const saved = !notes && source.format === 'fangcun-notes-1' && source.theme === theme;
+        replace(next, saved ? 'restore' : 'edit');
+        show(target.kind, target.entry);
       } catch {
         if (id === request) notify(tr('请选有效的小清单或配套记录。已有内容未变。', 'Choose a matching notes file. Your island was left untouched.'));
       }
     };
     actions.append(file, read);
-    if (notes) actions.append(button(tr('保存小清单', 'Save notes'), 'save', save, true, 'fc-export'));
+    if (notes && !focusKind) actions.append(button(tr('保存小清单', 'Save notes'), 'save', save, true, 'fc-export'));
     return actions;
   }
   function tools(f, record, write) {
@@ -185,8 +194,7 @@ export function notebook({ first, entries, tr, el, button, show, notify, sync, c
     if (notes?.[keyOf(f.kind)]?.records.includes(record)) {
       tools.append(button(tr('换件物件', 'Edit note'), '', () => write(f.kind, record), true, 'fc-edit'));
       tools.append(button(tr('撤回这件', 'Remove'), '', () => {
-        close(); replace(drop(f.kind, record));
-        unsaved = !!notes;
+        close(); replace(drop(f.kind, record), 'edit');
         notify(tr('已从本页撤回。', 'Removed from this page.'));
       }, true, 'fc-undo'));
       tools.append(button(tr('保存小清单', 'Save notes'), '', save, true, 'fc-export'));
@@ -199,5 +207,6 @@ export function notebook({ first, entries, tr, el, button, show, notify, sync, c
       if (text === JSON.stringify({ format: 'fangcun-notes-1', theme, notes: rows() }, null, 2)) unsaved = false;
     },
     get unsaved() { return unsaved; },
+    get linked() { return linked; },
   };
 }

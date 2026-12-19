@@ -620,7 +620,12 @@ export function explore({ canvas, camera, world, meshes, moving, swap, landing, 
     }
     if (!records.length && !f.scenery && !current) {
       if (pair && !stories) recordsControl();
-      else if (stories) content.append(el('p', '', tr('这处没有配套的记录。', 'No story for this spot yet.')));
+      else if (first) {
+        const tools = journal.files(f.kind);
+        tools.append(button(tr('在这写一句', 'Write here'), 'plus', () => writeNote(f.kind), true, 'fc-here'));
+        content.append(el('p', 'fc-private', tr('这里只留了物件。选之前保存的小清单，就能读到写过的话。',
+          'Only the object came along. Choose your saved notes to read its story.')), tools);
+      } else if (stories) content.append(el('p', '', tr('这处没有配套的记录。', 'No story for this spot yet.')));
     }
     if (first && current) content.append(journal.tools(f, current.record, writeNote));
     const companion = f.companion && entries.find(t => t.keys.includes(f.companion));
@@ -762,8 +767,11 @@ export function explore({ canvas, camera, world, meshes, moving, swap, landing, 
   function loadBook(source) {
     const memories = [], loaded = openStories(source, pair, memories);
     if (first) {
-      close(); journal.replace(loaded);
-      if (ordered.length === 1) select(ordered[0]);
+      const spot = active;
+      journal.replace(loaded);
+      const at = spot && paths.at(spot);
+      if (at) select(spot, at);
+      else if (ordered.length === 1) select(ordered[0]);
       else index(true);
     } else {
       replaceBook(loaded, memories);
@@ -798,7 +806,7 @@ export function explore({ canvas, camera, world, meshes, moving, swap, landing, 
     }
     generation++; query = '';
     leave();
-    if (first) { close(); journal.replace(null, true); addNote.focus({ preventScroll: true }); }
+    if (first) { close(); journal.replace(null, 'clear'); addNote.focus({ preventScroll: true }); }
     else {
       replaceBook(null);
       if (open) index(true);
@@ -828,7 +836,7 @@ export function explore({ canvas, camera, world, meshes, moving, swap, landing, 
   }
   if (pair || first) addEventListener('pagehide', () => {
     generation++; query = ''; leave(); close();
-    if (first) journal.replace(null, true);
+    if (first) journal.replace(null, 'clear');
     else replaceBook(null);
   });
   gestures(canvas, orbit, {
@@ -867,7 +875,7 @@ export function explore({ canvas, camera, world, meshes, moving, swap, landing, 
         close(); return 'handled';
       },
       mute() { if (sound.on) audio.click(); },
-      files: () => journal?.keys(),
+      files: () => journal && { keys: journal.keys(), linked: journal.linked },
       saved: text => journal?.saved(text),
       unsaved: () => !!journal?.unsaved || !!content.querySelector('.fc-write input')?.value.trim(),
       records(text) {

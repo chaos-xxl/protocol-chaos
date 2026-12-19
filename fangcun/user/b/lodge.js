@@ -3,13 +3,13 @@ import { packIsland } from '../core/island.js';
 import { placesFor, slotKey } from '../core/first.js';
 import { lodgeStyle } from './lodgeStyle.js';
 
-// 桌角文件只选取可见物件。起步岛若已改变位置，原来那份配对记录不再适用。
+// 桌角文件只选取可见物件。起步岛编辑过记录或位置后不再使用旧的配对码。
 function exportData(ui, look) {
   const data = embeddedData(), world = data.world;
-  const keys = ui.files();
-  if (world.first && keys) {
-    const { spots, theme } = world.first;
-    if (spots.length !== keys.size || !spots.every(s => keys.has(s.key))) delete data.pair;
+  const notes = ui.files();
+  if (world.first && notes) {
+    const { keys, linked } = notes, { spots, theme } = world.first;
+    if (!linked || spots.length !== keys.size || !spots.every(s => keys.has(s.key))) delete data.pair;
     world.first.spots = placesFor(theme).filter(k => keys.has(slotKey(k))).map(kind => ({ kind }));
   }
   return packIsland(world, { ...data, look });
