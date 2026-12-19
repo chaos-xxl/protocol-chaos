@@ -257,7 +257,8 @@ const orbit = cameraView({
 });
 // 默认不像素化：按屏幕分辨率画（视网膜屏最多两倍），4 倍多重采样抗锯齿。?px=1 改回像素画
 const HD = params.get('px') !== '1';
-const canLodge = HD && interactive && (desktop || (embedded && !sample && !mobile && window === window.top));
+// 触屏和窄窗照样能另存 .island。小窗由浏览器能力决定，画质仍走原来的轻量判断。
+const canLodge = HD && interactive && (desktop || (embedded && !sample && window === window.top));
 if (HD) { renderer.setPixelRatio(Math.min(lite ? 1 : 2, window.devicePixelRatio || 1)); renderer.setSize(W * PX, H * PX); }
 if (mobile || lite) {
   // 画布等比放进横屏和竖屏。存图时仍由 card 单独指定两倍、三倍。
