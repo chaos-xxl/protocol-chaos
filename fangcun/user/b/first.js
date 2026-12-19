@@ -68,7 +68,9 @@ export function notebook({ first, entries, tr, el, button, show, notify, sync, c
 
   function save() {
     const data = { format: 'fangcun-notes-1', theme, notes: rows() };
-    const file = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const text = JSON.stringify(data, null, 2);
+    if (window.__fcDesk) return window.__fcDesk.send('notes', text);
+    const file = new Blob([text], { type: 'application/json' });
     const link = el('a');
     link.href = URL.createObjectURL(file); link.download = 'fangcun.notes.local.json';
     document.body.append(link); link.click(); link.remove();
@@ -192,6 +194,9 @@ export function notebook({ first, entries, tr, el, button, show, notify, sync, c
   }
   return {
     keys, place, files, tools, editor, replace,
+    saved(text) {
+      if (text === JSON.stringify({ format: 'fangcun-notes-1', theme, notes: rows() }, null, 2)) unsaved = false;
+    },
     get unsaved() { return unsaved; },
   };
 }

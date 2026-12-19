@@ -271,11 +271,13 @@ function skirt(o, map) {
   m.castShadow = false;
   const material = m.material,
     old = material.onBeforeCompile;
+  m.userData.desk = { value: 0 };
   material.customProgramCacheKey = () => 'basalt-air';
   material.onBeforeCompile = (shader) => {
     old(shader);
     shader.uniforms.uAir = { value: o.sky };
-    shader.fragmentShader = 'uniform vec3 uAir;\n' + shader.fragmentShader;
+    shader.uniforms.uOnDesk = m.userData.desk;
+    shader.fragmentShader = 'uniform vec3 uAir; uniform float uOnDesk;\n' + shader.fragmentShader;
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <fog_fragment>',
       `#include <fog_fragment>
@@ -288,7 +290,8 @@ function skirt(o, map) {
      paperDust=vec3(.93011,.86316,.70838);
    #endif
    gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.365,.32,.285),.128*smoothstep(.17,1.95,h));
-   gl_FragColor.rgb=mix(gl_FragColor.rgb,paperDust,air*air*(1.879-.879*air));`
+   if (uOnDesk > .5) gl_FragColor *= 1. - smoothstep(.035, .91, air);
+   else gl_FragColor.rgb=mix(gl_FragColor.rgb,paperDust,air*air*(1.879-.879*air));`
     );
   };
   return m;

@@ -114,7 +114,7 @@ export function skyUI({ sky, still, tr, el, button, redraw }) {
   }
   show();
   return {
-    row, close,
+    row, close, choose,
     enabled(on) { menu.disabled = quick.disabled = !on; if (!on) close(); },
     carry(params) {
       if (!explicit) return;

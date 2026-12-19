@@ -14,6 +14,7 @@ import { VIEW, frame } from '../a/render.js';
 import { loadWorld } from '../web/load.js';
 import { addLife } from './life.js';
 import { exchange } from './first.js';
+import { lodge } from './lodge.js';
 import { previewTouch } from './touch.js';
 import { crownFlex } from './breeze.js';
 import { LIVE, bindGrowth, growthPlan } from './grow.js';
@@ -190,14 +191,20 @@ function toMeshes(scene) {
 const t0 = performance.now();
 // ?world=<名字>：画仓库里 examples/<名字>/ 下的虚构的人（换人时验证规则用），不给就画本机的私人数据
 // ?auto=1：画从用户自己的库长出来的那份（grow.mjs 写的 world.auto.json）
-const sample = document.getElementById('fangcun-data')?.dataset.example;
+const embedded = document.getElementById('fangcun-data');
+const sample = embedded?.dataset.example;
+const desktop = window.__fcDesk;
+let compact = false;
 const who = sample || params.get('world');
 const base = who && /^[a-z0-9_-]+$/.test(who) ? `/examples/${who}/` : '/data/';
 const file = !who && params.get('auto') === '1' ? 'world.auto.json' : 'world.json';
 const { scene: world, occluders, lines, stories, past, pair, fictional } = await loadWorld(base, { layout: params.get('layout') || 'place', file, withStories: interactive, editable: interactive });
 const tBuild = performance.now();
 const F = frame(world, occluders, W, H, S);
-const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+const renderer = new THREE.WebGLRenderer({
+  antialias: false, preserveDrawingBuffer: true, alpha: !!desktop, premultipliedAlpha: !desktop,
+});
+if (desktop) renderer.setClearColor(0, 0);
 renderer.setPixelRatio(1);
 renderer.setSize(W * PX, H * PX);
 renderer.shadowMap.enabled = true;
@@ -246,6 +253,7 @@ const orbit = cameraView({
 });
 // 默认不像素化：按屏幕分辨率画（视网膜屏最多两倍），4 倍多重采样抗锯齿。?px=1 改回像素画
 const HD = params.get('px') !== '1';
+const canLodge = HD && interactive && (desktop || (embedded && !sample && !mobile && window === window.top));
 if (HD) { renderer.setPixelRatio(Math.min(lite ? 1 : 2, window.devicePixelRatio || 1)); renderer.setSize(W * PX, H * PX); }
 if (mobile || lite) {
   // 画布等比放进横屏和竖屏。存图时仍由 card 单独指定两倍、三倍。
@@ -289,6 +297,7 @@ function filmSize(w, h, ratio) {
   composer.setSize(w, h);
 }
 function compose(w, h, x, y, s) {
+  if (compact) return;
   if (w !== vpW || h !== vpH) {
     vpW = w; vpH = h;
     vpRatio = Math.min(dpr, Math.sqrt((lite ? 1250000 : 3300000) / (w * h)));
@@ -333,7 +342,7 @@ function firstFrame(t) {
 const tStart = Number(params.get('t') || 0);
 firstFrame(tStart);
 renderer.getContext().finish();
-if (!still) {
+if (!still && !canLodge) {
   const t0 = performance.now();
   let last = t0;
   const loop = (now) => {
@@ -375,7 +384,7 @@ if (interactive) {
     visit: !grow && params.get('visit'),
     english: params.get('lang') === 'en',
     redraw(weatherChanged) {
-      if (still) {
+      if (still && !compact) {
         if (weatherChanged === true) update(currentTime, 0);
         composer.render();
       }
@@ -406,4 +415,48 @@ if (!interactive && sample && art) {
     window.__fcB.setImpact = on => { motion.feedback = !!on; };
   }
   window.__fcB.pin = previewPins(world, camera, W * PX, H * PX);
+}
+
+// 小窗只改变构图和清屏方式。保留选中的记录、天气、画风及屋顶开口，文字不会搬到小窗。
+if (canLodge) {
+  let restore;
+  window.islandHost = lodge({
+    canvas: renderer.domElement, ui: ui.desk, native: desktop, sky, still, time: tStart,
+    touch: previewTouch(camera, meshes), paper: art.paper,
+    paint(t, dt) {
+      update(t, dt);
+      if (!compact) orbit.tick(dt);
+      if (!compact || !desktop) { composer.render(); return; }
+      const bg = scene.background;
+      scene.background = null;
+      try { composer.render(); } finally { scene.background = bg; }
+    },
+    compact(on) {
+      if (compact === on) return;
+      compact = on;
+      const alpha = on && desktop ? 1 : 0;
+      finish.uniforms.uDesk.value = alpha;
+      if (paper) paper.uniforms.uDesk.value = alpha;
+      scene.traverse(m => { if (m.userData.desk) m.userData.desk.value = alpha; });
+      vpW = vpH = -1;
+      if (on) {
+        ui.desk.park(true);
+        restore = { pose: orbit.destination(), room: hidden, deep: cliffs?.expanded };
+        if (restore.deep) cliffs.deepen(false);
+        reveal(null); orbit.stop(); orbit.frameAt(orbit.front);
+      } else {
+        if (restore.deep) cliffs.deepen(true);
+        reveal(restore.room); orbit.stop(); orbit.frameAt(restore.pose);
+        ui.desk.park(false);
+      }
+      renderer.shadowMap.needsUpdate = true;
+    },
+    resize(w, h) {
+      if (!compact) return;
+      const size = Math.min(w * .99, h * 1.28, 570);
+      filmSize(w, h, Math.min(2, Math.max(1, Math.sqrt(215000 / (w * h)))));
+      orbit.compose(w, h, w * .5, h * .507, size);
+      orbit.frameAt(orbit.front);
+    },
+  });
 }

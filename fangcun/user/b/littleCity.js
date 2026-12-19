@@ -129,7 +129,7 @@ vec3 watercolour(vec3 vW, vec3 n, vec3 base, float crest) {
 // 半透明海水保留海底的深度，蓝色水面使用保留的编号，避免把海底小石子的轮廓勾到水上。
 export const composite = `
 varying vec2 vUv;
-uniform float uSink;
+uniform float uSink, uDesk;
 uniform vec4 uMeteo;
 uniform sampler2D tColor, tId;
 uniform highp sampler2D tDepth;
@@ -246,7 +246,14 @@ void main() {
   g += grain * mix(0.36, 1.0, bg);
   float damp = uMeteo.x + .28*uMeteo.y + .46*uMeteo.z + .6*uMeteo.w;
   g = mix(g, g*vec3(.791,.886,.964)+vec3(.032,.052,.059), damp*(.53+.47*bg));
-  gl_FragColor = vec4(g, 1.0);
+  float opacity = 1.;
+  if (uDesk > .5) {
+    // 桌角也保留手绘的墨边。外面的纸只参与着色，不遮住桌面。
+    float ink = clamp(e * dens, 0., 1.) * (1. - bg);
+    opacity = max(c0.a, ink) * smoothstep(0., .135, vUv.y);
+    if (c0.a < .003) opacity = 0.;
+  }
+  gl_FragColor = vec4(g, opacity);
 }`;
 
 // index.ts / look.ts。相机越近，轮廓比内部接缝越粗。全景小屏保留建筑轮廓，淡化细部。

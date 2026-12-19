@@ -126,6 +126,7 @@ export function cameraView({ camera, target, frame, sun, sunlight, renderer, ang
   place();
   return {
     front, pose, go, frameAt, compose, focus, tick, orbit, zoom, stop,
+    destination() { return { ...(duration ? to : pose) }; },
     step(deg) { stop(); pose.az = deg * rad; place(); },
     release(v) { if (!still && !reduce.matches) spin = limit(v, -3, 3); },
   };

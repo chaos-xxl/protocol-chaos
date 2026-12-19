@@ -81,7 +81,7 @@ export function explore({ canvas, camera, world, meshes, moving, swap, visit, or
   const samples = tr(samplesZh, samplesEn);
   const initialName = Object.hasOwn(samples, who) && fictional ? samples[who] : '';
   let active = null, open = false, previous = null, enabled = true, scroll = 0, caller;
-  let query = '', quiet = false;
+  let query = '', quiet = false, parked = false;
   let toastTimer, hoverTimer, generation = 0;
   document.head.append(el('style', '', style));
   document.body.classList.add('fc');
@@ -130,6 +130,7 @@ export function explore({ canvas, camera, world, meshes, moving, swap, visit, or
   const save = button(tr('存图', 'Save'), 'save', async () => {
     save.disabled = true;
     try {
+      if (window.__fcDesk) return window.__fcDesk.send('image', card(2).split(',')[1]);
       for (const k of [2, 3]) {
         const blob = await (await fetch(card(k))).blob(), a = el('a');
         a.href = URL.createObjectURL(blob); a.download = `fangcun@${k}x.png`;
@@ -327,6 +328,7 @@ export function explore({ canvas, camera, world, meshes, moving, swap, visit, or
   const shown = [], v = new THREE.Vector3();
   let width, height, right, topLimit, bottomLimit, portrait, noteEdge, room, revealed = null;
   function measure() {
+    if (parked) return;
     width = stage.clientWidth; height = stage.clientHeight;
     overflow();
     right = width - 22; bottomLimit = height - 80; topLimit = height < 530 ? 54 : 78;
@@ -365,7 +367,7 @@ export function explore({ canvas, camera, world, meshes, moving, swap, visit, or
     return locateRoom(p, orbit.pose, camera, v, width, height, selected);
   }
   function project() {
-    if (!width) return;
+    if (!width || parked) return;
     // 从最深处抬头后再收起下层，避免镜头还在屋里时地板突然消失。
     if (cliffs?.expanded && active?.chamber?.level !== 2 && orbit.pose.y > -5.8) cliffs.deepen(false);
     room = neighborhood();
@@ -750,7 +752,7 @@ export function explore({ canvas, camera, world, meshes, moving, swap, visit, or
   }
   function recordsButton() {
     return stories ? button(tr('移除记录', 'Remove notes'), 'close', removeRecords, true, 'fc-file') :
-      button(tr('载入记录', 'Load notes'), 'file', () => file.click(), true, 'fc-file');
+      button(tr('载入记录', 'Load notes'), 'file', () => window.__fcDesk ? window.__fcDesk.send('records') : file.click(), true, 'fc-file');
   }
   function showSource() {
     brand.querySelector('.fc-file')?.remove();
@@ -830,6 +832,24 @@ export function explore({ canvas, camera, world, meshes, moving, swap, visit, or
   }
   return {
     project,
+    desk: {
+      button, switches, notify, tr, weather: weather.choose,
+      files: () => journal?.keys(),
+      saved: text => journal?.saved(text),
+      unsaved: () => !!journal?.unsaved || !!content.querySelector('.fc-write input')?.value.trim(),
+      records(text) {
+        try {
+          if (text.length > 8 * 1024 * 1024 || !pair || stories) throw new Error();
+          loadBook(JSON.parse(text));
+        } catch { notify(tr('记录没有载入，请选择配套的 .local.json。', 'Choose the matching .local.json file.')); }
+      },
+      park(on) {
+        parked = on;
+        if (!on) { measure(); return; }
+        leave(); toast.hidden = true; weather.close();
+        if (sound.on) audio.click();
+      },
+    },
     ready(ok) {
       if (enabled === ok) return;
       weather.enabled(ok);

@@ -1,0 +1,57 @@
+// 这段只打进本地小窗。宿主传入的数据经过相同校验，不能替换本页的脚本。
+import { firstWorld } from '../user/core/first.js';
+import { packIsland, readIsland } from '../user/core/island.js';
+
+export async function prepare(exhibits) {
+  const mac = window.webkit?.messageHandlers?.harbor;
+  const win = window.chrome?.webview, phone = window.Fangcun;
+  const platform = mac ? 'mac' : win ? 'windows' : phone ? 'android' : 'test';
+  const bridge = mac || win || phone;
+  const send = (job, data = '') => bridge?.postMessage(data === '' ? job : job + '\n' + data);
+  const starter = theme => packIsland(firstWorld([], { theme }));
+  const fallback = await starter('bay');
+  let begin, started = false;
+  const opened = new Promise(resolve => { begin = resolve; });
+  function receive(job, text = '') {
+    if (job === 'start' && !started) {
+      started = true;
+      try { begin(readIsland(text || fallback)); }
+      catch { send('invalid'); begin(readIsland(fallback)); }
+      return;
+    }
+    const host = window.islandHost;
+    if (!host) return;
+    switch (job) {
+      case 'open':
+        try {
+          const data = readIsland(text);
+          send(host.unsaved() ? 'confirm' : 'switch', JSON.stringify(data));
+        } catch { send('invalid'); }
+        break;
+      case 'bay': case 'forest':
+        starter(job).then(value => receive('open', value));
+        break;
+      case 'pin': host.exportData().then(value => send('pin', value)).catch(() => send('invalid')); break;
+      case 'fold': host.small(true); break;
+      case 'expand': host.small(false); break;
+      case 'sleep': host.active(false); break;
+      case 'wake': host.active(true); break;
+      case 'rain': case 'gust': host.action(job); break;
+      case 'records': host.records(text); break;
+      case 'saved': host.saved(text); break;
+      case 'size': host.resize(); break;
+    }
+  }
+  if (win) win.addEventListener('message', event => {
+    if (typeof event.data !== 'string') return;
+    const i = event.data.indexOf('\n');
+    receive(i === -1 ? event.data : event.data.slice(0, i), i < 0 ? '' : event.data.slice(i + 1));
+  });
+  const library = new Map();
+  window.__fcDesk = { platform, send, receive, library };
+  if (bridge) send('ready');
+  else receive('start', await starter(new URLSearchParams(location.search).get('world') === 'ranger' ? 'forest' : 'bay'));
+  const data = await opened;
+  data.stock.forEach((id, i) => { if (id !== null) library.set('shape_' + i, exhibits[id]); });
+  document.getElementById('fangcun-data').textContent = JSON.stringify(data);
+}

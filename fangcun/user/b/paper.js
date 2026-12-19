@@ -116,7 +116,7 @@ export class PaperPass extends ShaderPass {
         uEye: { value: new THREE.Vector3() }, uRight: { value: new THREE.Vector3() },
         uUp: { value: new THREE.Vector3() }, uForward: { value: new THREE.Vector3() },
         uNear: { value: camera.near }, uDepthRange: { value: camera.far - camera.near },
-        uThick: { value: 1 }, uInner: { value: 1 }, uWeights: { value: new THREE.Vector3() },
+        uDesk: { value: 0 }, uThick: { value: 1 }, uInner: { value: 1 }, uWeights: { value: new THREE.Vector3() },
       },
       vertexShader: `varying vec2 vUv;
         void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,

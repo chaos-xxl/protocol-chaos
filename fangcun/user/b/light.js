@@ -10,7 +10,7 @@ export class ClayPass extends ShaderPass {
       name: 'Clay',
       uniforms: {
         tDiffuse: { value: null }, tDepth: { value: null },
-        uCam: { value: new THREE.Matrix4() }, uSink: { value: -90 },
+        uCam: { value: new THREE.Matrix4() }, uSink: { value: -90 }, uDesk: { value: 0 },
         midY: { value: .5 }, pixel: { value: new THREE.Vector2() }, metres: { value: 0 },
         rangeZ: { value: camera.far - camera.near },
         // 背景板在画面中心的深度，以及画面每向上走一米时增加的深度。
@@ -25,7 +25,7 @@ export class ClayPass extends ShaderPass {
       fragmentShader: `
         varying vec2 vUv;
         uniform sampler2D tDiffuse;
-        uniform float uSink;
+        uniform float uSink, uDesk;
         uniform mat4 uCam;
         uniform highp sampler2D tDepth;
         uniform vec2 pixel, ground;
@@ -88,7 +88,19 @@ export class ClayPass extends ShaderPass {
               c = mix(c, base.rgb, smoothstep(-.06, 1.65, uSink - p.y + drift));
             }
           }
-          gl_FragColor = vec4(c, base.a);
+          float opacity = base.a;
+          if (uDesk > .5) {
+            // 桌角没有底纸。让岩层和水雾消隐在桌面上，透明边缘恢复直通颜色。
+            if (opacity < .003) { gl_FragColor = vec4(0.); return; }
+            if (depth < .99999) {
+              vec3 p = (uCam * vec4(vUv*2.-1., depth*2.-1., 1.)).xyz;
+              float lift = smoothstep(uSink-3.3, uSink-.6, p.y);
+              opacity *= mix(.45+.55*lift, 1., smoothstep(.11,.42,c.b-c.r));
+            }
+            opacity *= smoothstep(0.,.135,vUv.y);
+            c = min(c / max(.2,base.a), vec3(1.));
+          }
+          gl_FragColor = vec4(c, opacity);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,

@@ -10,6 +10,7 @@ const paths = {
   geo: 'M3 12l3-4 3 3 3-8 5 4-1 6 3-2 2 4-6 6H8ZM9 11l2 10 5-8',
   relic: 'M5 9V7a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v2M3 9h18v11H3zM12 9v4M3 15h18',
   den: 'M3 3l6 4h6l6-4-1 10-8 8-8-8zM8 12h1m6 0h1m-5 5h2',
+  desk: 'M2 5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2ZM12 12h7v6h-7ZM6 7l3 3M6 10V7h3',
   immerse: 'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5',
   restore: 'M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5',
   back: 'M14 5l-7 7 7 7', next: 'M10 5l7 7-7 7', down: 'M5 9l7 7 7-7',

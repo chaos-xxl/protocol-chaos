@@ -21,7 +21,7 @@ async function importSource(src) {
 export async function loadWorld(base = '/data/', { layout = 'place', file = 'world.json', withStories = false, editable = false } = {}) {
   const data = embeddedData();
   if (data) {
-    const items = new Map(), notes = [];
+    const items = new Map(window.__fcDesk?.library), notes = [];
     for (const [name, src] of Object.entries(data.items || {})) {
       const problems = checkItemSource(src);
       if (problems.length) { notes.push(`${name}.js 没通过检查：${problems.join('；')}`); continue; }
