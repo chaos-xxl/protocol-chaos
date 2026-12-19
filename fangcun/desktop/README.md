@@ -34,6 +34,24 @@ open "/tmp/openworld-mac/方寸小岛.app"
 3. 在大窗看一条记录，点「桌角 → 收回桌角」或关闭窗口。光标穿透、大小、收进菜单栏、回到右上角和退出都在山形菜单里。
 4. 只有手动选择「下次还看这座岛」，应用才把风景保存到 `Application Support/dev.fangcun.OpenWorld.Corner/view.island`。通过「清除下次启动的风景」删除副本。不会改原来的文件。
 
+## Windows
+
+使用 Windows 10 的较新版本或 Windows 11，先检查电脑已安装 [Microsoft Edge WebView2 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)。便携目录里的 `OpenWorld.exe` 和 `WebView2Loader.dll` 需对应同一架构。解压后在目录里运行程序，保留旁边的授权说明。自行构建的程序没有商业签名。
+
+- 单击托盘里的灯塔，展开或收回。右键可切换风景、下雨、刮风、隐藏、调整大小、移回右上角或退出。双击岛也能展开，拖动挪位置。
+- 将 `.island` 拖到小岛，或用「打开小岛文件」。看文字要先展开，再选「载入记录」。关闭大窗会收回桌角，退出请用托盘菜单。还有未保存的内容时，先回到岛上另存小清单。
+- 手动选「下次还看这座岛」才会保存 `%LOCALAPPDATA%\OpenWorldCorner\view.island`。可用菜单清除这份副本。WebView2 在同一目录下单独维护运行时配置。应用不改登录项、注册表文件关联或默认浏览器。
+- 页面随主程序编译，WebView2 从内嵌资源读取，窗口用 [DirectComposition](https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/icorewebview2compositioncontroller) 显示。桌角只留风景。展开和收回共用同一页面。
+
+构建时使用 [Zig](https://ziglang.org/download/) 0.17.1 和解压后的 [WebView2 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4402.50)。环境变量 `WEBVIEW2_SDK` 指向包含 `build/native` 的目录，`ZIG` 可选，填编译器绝对路径。构建脚本不联网，可从其他系统交叉编译。
+
+```sh
+node fangcun/desktop/windows/build.mjs out/win-x64 x64
+node fangcun/desktop/windows/build.mjs out/win-arm64 arm64
+```
+
+构建会检查 PE 架构、窗口子系统与内嵌页面。实机验收时，请用上面的虚构样例，分别检查两块不同缩放比例的屏幕、移动小窗、展开、用中文输入法录入、未保存时换岛、保存后退出、再打开、休眠与唤醒。交叉编译无法覆盖这些操作。
+
 ## 在对话中看一眼
 
 本机跑一次 `node fangcun/user/build.mjs`。在支持本地 MCP 标准输入输出和图片的助手中，把命令设成 `node`，参数依次填仓库中 `fangcun/user/fangcun.mjs` 的绝对路径、`mcp`。例如下面这份通用配置。请将示例路径替换成实际路径。不同客户端的外层配置名可能不同。

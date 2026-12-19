@@ -40,6 +40,7 @@ export async function prepare(exhibits) {
       case 'records': host.records(text); break;
       case 'saved': host.saved(text); break;
       case 'size': host.resize(); break;
+      case 'closing': send(host.unsaved() ? 'dirty' : 'closed'); break;
     }
   }
   if (win) win.addEventListener('message', event => {
