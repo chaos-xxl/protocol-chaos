@@ -239,7 +239,7 @@ html[lang="en"] #note span { font-family: "Bradley Hand", "Segoe Print", Georgia
   margin-top: -8%;
 }
 .viewer-tools button, #open { display: flex; align-items: center; justify-content: center; min-width: 38px; min-height: 38px; border-radius: 30px; }
-#drag-hint { gap: 7px; }
+#drag-hint { gap: 5px; white-space: nowrap; }
 #drag-hint svg { width: 24px; }
 #status:empty { display: none; }
 #reset { padding: 0 8px; gap: 5px; }
@@ -451,7 +451,11 @@ footer svg { width: 16px; transform: rotate(-90deg); }
   .row { min-height: 56px; font-size: 16px; }
   footer { padding-block: 26px; flex-direction: column; align-items: flex-start; gap: 10px; }
 }
-@media (max-width: 385px), (min-width: 740px) and (max-width: 825px) {
+@media (max-width: 460px), (min-width: 740px) and (max-width: 925px) {
+  #drag-hint svg { display: none; }
+  #drag-hint { font-size: 11px; }
+}
+@media (max-width: 366px), (min-width: 740px) and (max-width: 810px) {
   #drag-hint span { display: none; }
   #looks { margin-right: 7px; }
 }

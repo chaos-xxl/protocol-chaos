@@ -135,6 +135,7 @@ let current = -1;
 let renderer = null;
 let frameId = 0, loadTimer, copyTimer;
 let angle = 0, time = frontTime, last = 0, pointer = null, lastX = 0;
+let startX = 0, startY = 0, dragging = false;
 let visible = true, paused = motion.matches, growing = false;
 
 // Some browsers expose WebGL2RenderingContext even when the GPU is disabled.
@@ -175,7 +176,7 @@ function updateLink() {
 
 function address(visit) {
   const key = worlds[current].key;
-  const q = new URLSearchParams({world: key, lang: language, v: '070'});
+  const q = new URLSearchParams({world: key, lang: language, v: 'touch1'});
   if (paper) q.set('style', 'paper');
   setSkyParams(q);
   if (visit) q.set('visit', visit);
@@ -294,6 +295,21 @@ function positionPins() {
 new ResizeObserver(positionPins).observe(stage);
 
 function playLabel() {
+  const key = worlds[current].key;
+  const sea = key === 'diver' || key === 'cafe';
+  const forest = key === 'ranger';
+  const alive = renderer?.touch && !paused && !growing && !motion.matches;
+  const zh = byId('drag-hint').querySelector('[data-zh]'), en = byId('drag-hint').querySelector('[data-en]');
+  zh.textContent = alive ? (sea ? '点海面' : '点树梢') + ' · 拖动旋转' : '左右拖动旋转';
+  en.textContent = alive ? (sea ? 'Tap sea' : 'Tap trees') + ' · Drag' : 'Drag to rotate';
+  // Keep the invitation stable while loading. The fallback movie has no hit targets.
+  const show = !motion.matches && (sea || forest) && !paused && !viewer.classList.contains('fallback');
+  document.querySelector('[data-zh] .hint').textContent = show
+    ? (sea ? '轻点海面，看鱼群散开。' : '轻点树梢，看一群鸟飞起来。') + '点开红点，读这里的故事。'
+    : '点开红点读故事，去岛下找回快忘了的事。';
+  document.querySelector('[data-en] .hint').textContent = show
+    ? (sea ? 'Tap the sea to scatter the fish. ' : 'Tap the treetops to send birds into the sky. ') + 'Tap a red dot to read a story.'
+    : 'Tap a red dot for a story, or look underground for a dream you put on hold.';
   pause.classList.toggle('paused', paused);
   label(pause, paused ? tr('播放动画', 'Play animation') : tr('暂停动画', 'Pause animation'));
 }
@@ -526,18 +542,34 @@ byId('lang').onclick = () => {
   updateLink();
 };
 
+// A tap uses the same ray as the full scene. Any drag, scroll or pinch cancels it.
 turn.onpointerdown = event => {
-  if (!event.isPrimary || event.button !== 0 || !renderer) return;
+  if (!event.isPrimary) { dragging = true; return; }
+  if (event.button !== 0 || !renderer) return;
   pointer = event.pointerId;
-  lastX = event.clientX;
+  lastX = startX = event.clientX;
+  startY = event.clientY;
+  dragging = false;
   turn.setPointerCapture(pointer);
 };
 turn.onpointermove = event => {
   if (event.pointerId !== pointer) return;
+  if (!dragging && Math.hypot(event.clientX - startX, event.clientY - startY) < 5) return;
+  dragging = true;
   rotate(angle - (event.clientX - lastX) * 240 / turn.clientWidth);
   lastX = event.clientX;
 };
-turn.onlostpointercapture = () => { pointer = null; };
+turn.onpointerup = event => {
+  if (event.pointerId !== pointer) return;
+  pointer = null;
+  if (dragging || paused || growing || motion.matches || !renderer?.touch ||
+      Math.hypot(event.clientX - startX, event.clientY - startY) >= 5) return;
+  const rect = turn.getBoundingClientRect();
+  renderer.touch((event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height);
+};
+turn.onlostpointercapture = turn.onpointercancel = event => {
+  if (event.pointerId === pointer) pointer = null;
+};
 turn.onkeydown = event => {
   if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') rotate(angle - 15);
   else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') rotate(angle + 15);
