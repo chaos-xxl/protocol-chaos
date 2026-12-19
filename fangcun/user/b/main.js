@@ -190,7 +190,7 @@ const sample = document.getElementById('fangcun-data')?.dataset.example;
 const who = sample || params.get('world');
 const base = who && /^[a-z0-9_-]+$/.test(who) ? `/examples/${who}/` : '/data/';
 const file = !who && params.get('auto') === '1' ? 'world.auto.json' : 'world.json';
-const { scene: world, occluders, lines, stories, pair } = await loadWorld(base, { layout: params.get('layout') || 'place', file, withStories: interactive });
+const { scene: world, occluders, lines, stories, past, pair, fictional } = await loadWorld(base, { layout: params.get('layout') || 'place', file, withStories: interactive });
 const tBuild = performance.now();
 const F = frame(world, occluders, W, H, S);
 const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
@@ -208,7 +208,7 @@ scene.fog = new THREE.Fog(0xf3e7d9, 148, 236);
 const rim = survey(world);
 const { meshes, hits } = toMeshes(world);
 const time = { value: 0 };
-const cliffs = rim && edges(scene, rim, time, lite);
+const cliffs = rim && edges(scene, rim, time, lite, fictional);
 const motion = grow && { hits, cliffs, feedback: !matchMedia('(prefers-reduced-motion: reduce)').matches };
 for (const m of meshes) scene.add(m);
 const target = new THREE.Vector3(...toThree(...F.target));
@@ -342,13 +342,15 @@ if (!still) {
 }
 // 分享卡只拍正面的完整世界。无论顺利存图与否，原来的取景、屋顶、动画、像素比都要恢复。
 const card = (scale = 2) => {
-  const keep = { ...orbit.pose }, room = hidden;
+  const keep = { ...orbit.pose }, room = hidden, deep = cliffs?.expanded;
   try {
+    if (deep) cliffs.deepen(false);
     filmSize(W * PX, H * PX, scale); reveal(null); orbit.frameAt(orbit.front, true);
     life(grow ? LIVE + 0.5 : tStart, 0);
     composer.render();
     return renderer.domElement.toDataURL('image/png');
   } finally {
+    if (deep) cliffs.deepen(true);
     filmSize(vpW, vpH, vpRatio); reveal(room); orbit.frameAt(keep);
     update(currentTime, 0); composer.render();
   }
@@ -357,7 +359,7 @@ const card = (scale = 2) => {
 const hash = () => { let h = 2166136261 >>> 0; const u8 = new Uint8Array(Float32Array.from(world.pos).buffer); for (let i = 0; i < u8.length; i++) { h ^= u8[i]; h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); };
 if (interactive) {
   ui = explore({
-    canvas: renderer.domElement, camera, world, meshes, orbit, compose, reveal, sound, card, who, pair, stories, art,
+    canvas: renderer.domElement, camera, world, meshes, orbit, compose, reveal, sound, card, who, pair, stories, past, cliffs, art,
     moving: scene.children.filter(m => m.userData.ownerFace != null),
     visit: !grow && params.get('visit'),
     english: params.get('lang') === 'en',

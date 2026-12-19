@@ -2,6 +2,7 @@
 // 编号由原始顺序决定，在排序、合并和分配空位之前生成。哪怕有三台相机，也各自对应自己的来源。
 import { worldSeed } from './scene.js';
 import { connect, readLinks } from './threads.js';
+import { memories, readMemories } from './memories.js';
 
 const text = value => typeof value === 'string' ? value.trim() : '';
 
@@ -38,7 +39,7 @@ export function drawingWorld(world, { report = false, visit = null } = {}) {
 }
 
 /** 只关联直接来源；可额外指定一件直属的小事。进展只在明确要求时读取，绝不从标题生成引语。 */
-export function storiesFor(world, events, { details = false, highlights = world.source?.highlights || {}, placed, trail } = {}) {
+export function storiesFor(world, events, { details = false, highlights = world.source?.highlights || {}, placed, trail, past, guide } = {}) {
   const by = new Map(), parents = new Map(), alive = new Map();
   for (const e of events || []) if (typeof e?.id === 'string' && e.id) {
     by.set(e.id, e);
@@ -88,12 +89,14 @@ export function storiesFor(world, events, { details = false, highlights = world.
     }
   }
   drawingWorld(world, { visit });
-  connect(result, sources, parents, usable, world.source?.fictional === true ? trail : null);
+  const fictional = world.source?.fictional === true;
+  connect(result, sources, parents, usable, fictional ? trail : null);
+  if (past) past.push(...memories({ by, parents, usable, sources, details, guide: fictional ? guide : null }));
   return result;
 }
 
 /** 只接受这一次生成的本机记录。校验完才整份替换，错误文件不改变已有画面。 */
-export function openStories(data, pair) {
+export function openStories(data, pair, past) {
   if (!pair || data?.format !== 'fangcun-local-1' || data.pair !== pair) throw new Error('这份记录和当前方寸不匹配，请选择一起生成的 .local.json 文件。');
   const out = {};
   for (const [key, value] of Object.entries(data.stories || {})) {
@@ -103,5 +106,6 @@ export function openStories(data, pair) {
   }
   if (!Object.keys(out).length) throw new Error('这份文件里没有能查看的记录。');
   readLinks(out, data.stories);
+  if (past) past.push(...readMemories(data, out));
   return out;
 }

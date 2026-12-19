@@ -8,7 +8,7 @@ import { bank, land, skerries } from './bluffs.js';
 import { room } from './grotto.js';
 import { deepCut } from './strata.js';
 
-// 陈设只取决于地形。配对前后、导出分享图时和没有记录的世界中，外观一致。
+// 虚构样例有专属陈设。个人世界只摆书册等中性物件，不从地形猜经历或从配套文件改模型。
 const props = {
   forest: ['map', 'glass', 'flute'],
   harbor: ['tote', 'table', 'folio'],
@@ -18,10 +18,10 @@ const props = {
   mountain: ['guitar', 'tent', 'pad'],
   lake: ['studio', 'medal', 'books'],
   house: ['bread', 'glass', 'cat'],
-  town: ['books', 'glass', 'map'],
+  archive: ['books', 'map', 'folio'],
 };
 
-export function edges(scene, rim, clock, lite) {
+export function edges(scene, rim, clock, lite, fictional) {
   const { map, seed, form } = rim;
   const group = new T.Group(),
     stone = new Brush(),
@@ -37,7 +37,7 @@ export function edges(scene, rim, clock, lite) {
     clock,
     island,
     doors: [],
-    items: props[form] || props.town,
+    items: (fictional && props[form]) || props.archive,
     sky: scene.background,
   };
   const stream = makeRills(clock, opts);
@@ -88,5 +88,12 @@ export function edges(scene, rim, clock, lite) {
     sink
   );
   scene.add(group);
-  return { group, sink, rooms, den, deepen };
+  return {
+    group, sink, rooms, den, expanded: false,
+    deepen(on) {
+      if (on === this.expanded) return;
+      this.expanded = on;
+      deepen(on);
+    },
+  };
 }

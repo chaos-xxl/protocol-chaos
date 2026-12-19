@@ -98,6 +98,8 @@ function brush(mesh, shared) {
       .replace(/}\s*$/, '\n  fcInk = ' + ink + ';\n}');
   };
   return on => {
+    // 手绘已由墨线编号分离水幕，避免在透明的水丝边缘再勾出一条深度线。
+    if (def?.id === 'beyond') m.depthWrite = !on;
     drawing = on;
     m.needsUpdate = true;
   };

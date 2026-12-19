@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { openStories } from '../core/stories.js';
 import { describe, featuresOf, matchStory } from './features.js';
-import { trails, onward } from './trails.js';
+import { onward } from './trails.js';
+import { underground, locateRoom, roomAt, roomView, reading } from './below.js';
 import { gestures } from './view.js';
 import { sight, blocks } from './sight.js';
 import { groupPins, surfaceLocator } from './pins.js';
@@ -56,18 +57,20 @@ export function previewPins(world, camera, width, height) {
   };
 }
 
-export function explore({ canvas, camera, world, meshes, moving, visit, orbit, compose, reveal, sound, card, who, pair, stories, redraw, art, english = false }) {
+export function explore({ canvas, camera, world, meshes, moving, visit, orbit, compose, reveal, sound, card, who, pair, stories: book, past, cliffs, redraw, art, english = false }) {
   const tr = (zh, en) => english ? en : zh;
   if (english) {
     document.documentElement.lang = 'en';
     if (document.title === '方寸') document.title = 'OpenWorld';
   }
-  const fictional = !!stories && !pair;
+  const fictional = !!book && !pair;
   const { entries, face } = featuresOf(world, english);
   const space = blocks(world), viewpoint = sight(world, space), locator = surfaceLocator(world, face, space);
+  const caves = underground(entries, cliffs, tr);
   const points = groupPins(entries);
   const ordered = [...entries].sort((a, b) => priority(a) - priority(b));
-  let paths = trails(ordered, stories), current = null;
+  let { stories, paths, pairs } = reading(ordered, caves, book, past);
+  let current = null;
   const walked = [];
   function clearTrail() { walked.length = 0; current = null; }
   const samples = tr(samplesZh, samplesEn);
@@ -144,7 +147,20 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   const minus = button(tr('缩小', 'Zoom out'), 'minus', () => { orbit.zoom(1 / 1.3); redraw(); });
   const plus = button(tr('放大', 'Zoom in'), 'plus', () => { orbit.zoom(1.3); redraw(); });
   const reset = button(tr('回到全景', 'Reset view'), 'reset', home);
-  zoom.append(minus, plus, reset); bar.append(start, zoom); bottom.append(hint, bar);
+  const below = button('', 'below', () => {
+    const first = pairs[0]?.source;
+    if (first) select(first.f, first);
+    else select(caves[0]);
+  }, true, 'fc-below fc-float');
+  function showBelow() {
+    const label = pairs.length ? tr('岛下往事', 'Past stories') : tr('去岛下', 'Go below');
+    below.querySelector('span').textContent = label;
+    below.title = label; below.setAttribute('aria-label', label);
+  }
+  showBelow();
+  zoom.append(minus, plus, reset); bar.append(start);
+  if (caves.length) bar.append(below);
+  bar.append(zoom); bottom.append(hint, bar);
   const panel = el('aside', 'fc-ui'), head = el('div', 'fc-head'), content = el('div', 'fc-scroll'), nav = el('div', 'fc-nav');
   panel.id = 'fc-panel'; panel.hidden = true; panel.setAttribute('aria-labelledby', 'fc-title');
   content.tabIndex = 0; panel.append(head, content, nav);
@@ -194,6 +210,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
       if (r.title !== title) tip.append(el('span', '', r.title));
       if (r.summary) tip.append(el('small', '', r.summary));
     }
+    if (f.hint && !node) tip.append(el('span', '', f.hint));
     tip.hidden = false;
     tip.style.left = Math.max(10, Math.min(x + 16, innerWidth - tip.offsetWidth - 12)) + 'px';
     tip.style.top = Math.max(10, Math.min(y - tip.offsetHeight - 12, innerHeight - tip.offsetHeight - 12)) + 'px';
@@ -208,6 +225,8 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     const rect = canvas.getBoundingClientRect();
     pointer.set((x - rect.left) / rect.width * 2 - 1, 1 - (y - rect.top) / rect.height * 2);
     ray.setFromCamera(pointer, camera);
+    const cave = roomAt(caves, orbit.pose, ray.ray, cliffs?.expanded);
+    if (cave) return cave;
     hits.length = 0;
     ray.intersectObjects(pickable, false, hits);
     for (const h of hits) {
@@ -282,8 +301,15 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     }
     return closest;
   }
+  function locate(p, selected) {
+    if (!p.f.chamber) return locator.locate(p, selected, portrait);
+    if (p.f.chamber.level === 2 && !cliffs.expanded) return false;
+    return locateRoom(p, orbit.pose, camera, v, width, height, selected);
+  }
   function project() {
     if (!width) return;
+    // 从最深处抬头后再收起下层，避免镜头还在屋里时地板突然消失。
+    if (cliffs?.expanded && active?.chamber?.level !== 2 && orbit.pose.y > -5.8) cliffs.deepen(false);
     room = neighborhood();
     const selected = active && points[active.id];
     // 目录能直接带到小物件。手动退回远景时，收起室内标记和开口。
@@ -296,7 +322,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     }
     locator.frame(camera, width, height, cut);
     if (selected) {
-      if (locator.locate(selected, true, portrait)) note.trace(selected.x, selected.y);
+      if (locate(selected, true)) note.trace(selected.x, selected.y);
       else note.hide();
     }
     let n = 0;
@@ -314,7 +340,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
       if (ok) {
         const a = f.center;
         v.set(a[0], a[2], -a[1]).project(camera);
-        ok = Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.15 && locator.locate(p, false, portrait);
+        ok = Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.15 && locate(p, false);
       }
       if (ok) {
         ok = p.x >= 21 && p.x <= right && p.y >= topLimit && p.y <= bottomLimit;
@@ -334,13 +360,14 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     }
   }
   function layout(show, f = null) {
-    leave();
+    leave(); toast.hidden = true;
     open = show; active = f;
     document.body.classList.toggle('open', open);
     document.body.classList.toggle('closeup', !!f);
     panel.hidden = !open;
     panel.classList.toggle('focused', !!f);
     start.hidden = hint.hidden = open || !entries.length;
+    below.hidden = open;
     start.setAttribute('aria-expanded', open);
     content.replaceChildren(); head.replaceChildren(); nav.replaceChildren();
     nav.hidden = !f;
@@ -447,13 +474,16 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   // 问句只来自样例的导览。本机使用配套记录里的原题，按钮上交代两站怎样相连。
   function routeButton({ node, question, reason }, begin = false) {
     const place = describe(node.f, stories).title;
-    const relation = begin ? tr('从一件事出发', 'Start with a story') :
+    const relation = reason === 'past' ? tr('去岛下找找', 'Look below') :
+      reason === 'next' ? tr('下一段往事', 'Another memory') :
+      begin ? tr('从一件事出发', 'Start with a story') :
       reason === 'part' ? tr('里面还有个细节', 'One detail') :
       reason === 'whole' ? tr('回到这件事', 'The bigger story') :
       reason === 'peer' ? tr('同一件事里', 'A related detail') :
       reason === 'same' ? tr('另一处也记着它', 'Another view') : tr('顺着这件事', 'Follow this story');
     const line = question || (reason === 'same' ? place : node.record.title);
-    const where = reason === 'same' || place === line ? relation : relation + ' · ' + place;
+    const where = reason === 'past' || reason === 'next' ? relation + ' · ' + node.f.word :
+      reason === 'same' || place === line ? relation : relation + ' · ' + place;
     const row = button(where + ' ' + line, '', () => select(node.f, node, begin ? 'start' : 'follow'), false,
       begin ? 'fc-route fc-begin' : 'fc-route fc-follow');
     const copy = el('span');
@@ -464,8 +494,10 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   }
   function describePlace(f) {
     content.replaceChildren();
-    const { title: name, records } = describe(f, stories);
-    const source = f.scenery ? tr('看风景', 'Scenery') : records.length ? (fictional ? tr('虚构样例', 'Fictional story') : tr('本机记录', 'Local notes')) : tr('走近看看', 'Explore');
+    const { title: place, records } = describe(f, stories);
+    const name = current?.label || place;
+    const source = current || records.length ? (fictional ? tr('虚构样例', 'Fictional story') : tr('本机记录', 'Local notes')) :
+      f.scenery ? tr('看风景', 'Scenery') : tr('走近看看', 'Explore');
     title(name, name === f.word ? source : source + '  ·  ' + f.word);
     if (current) {
       const r = current.record;
@@ -473,7 +505,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
       if (r.title !== name || !r.summary) record.append(el('h3', '', r.title));
       if (r.summary) record.append(el('p', '', r.summary));
       content.append(record);
-      const other = paths.records(f).filter(n => n !== current && (n.record.title !== r.title || n.record.summary !== r.summary));
+      const other = current.crossing ? [] : paths.records(f).filter(n => n !== current && (n.record.title !== r.title || n.record.summary !== r.summary));
       if (other.length) {
         const extra = el('details', 'fc-also');
         extra.append(el('summary', '', tr(`这里还记着 ${other.length} 件事`, other.length === 1 ? 'One more story here' : `${other.length} more stories here`)));
@@ -482,7 +514,26 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
         content.append(extra);
       }
     }
-    if (!records.length && !f.scenery) {
+    if (f.chamber && !current) {
+      content.append(el('p', 'fc-detail', f.hint));
+      if (f.kind !== 'den' && pair && !stories) recordsControl();
+    }
+    if (current?.origin && !walked.length) {
+      const { origin } = current;
+      content.append(button(tr('回地面看', 'Find above · ') + (origin.label || origin.f.word), 'compass',
+        () => select(origin.f, origin), true, 'fc-link'));
+    }
+    if (!f.chamber && !current?.crossing) {
+      const path = pairs.find(p => p.source.f === f && p.source.record === current?.record)
+        || pairs.find(p => p.source.f === f);
+      if (path) {
+        const { source } = path;
+        const label = source.label || source.record.title;
+        content.append(button(tr('岛下往事 · ', 'Past story · ') + label, 'below',
+          () => select(f, source, 'switch'), true, 'fc-link'));
+      }
+    }
+    if (!records.length && !f.scenery && !current) {
       if (pair && !stories) recordsControl();
       else if (stories) content.append(el('p', '', tr('这处没有配套的记录。', 'No story for this spot yet.')));
     }
@@ -503,8 +554,11 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     current = node || paths.at(f, query);
     const parent = points[f.id].parent?.f;
     const back = !query.trim() && parent && (parent === active || parent === room?.f);
+    if (f.chamber?.level === 2) cliffs.deepen(true);
     openPanel(f);
-    if (!same) {
+    if (f.chamber) {
+      if (!same) orbit.go(roomView(f), .95, action !== 'start' ? .46 : 0);
+    } else if (!same) {
       // 进屋和俯看环湖跑道都有固定机位，无需在点下时再试一遍各个角度的遮挡。
       let view;
       if (points[f.id].children) {
@@ -534,7 +588,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   function destinations(f) {
     nav.replaceChildren();
     nav.hidden = false;
-    const options = onward(current, walked);
+    const options = current?.crossing ? [current.crossing] : onward(current, walked);
     nav.classList.toggle('fc-connected', !!options.length);
     if (options.length) {
       let k = 0;
@@ -546,8 +600,14 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
       }, true, 'fc-other'));
       return;
     }
-    if (walked.length) {
-      const first = walked[0];
+    if (f.chamber && !current) {
+      const next = caves[(f.chamber.key + 1) % 3];
+      const label = next.kind === 'relic' ? tr('再往下走', 'Go deeper') : tr('去', 'Visit ') + next.word;
+      nav.append(button(label, 'below', () => select(next), true), button(tr('回到全景', 'Overview'), 'reset', home, true));
+      return;
+    }
+    if (walked.length || current?.origin) {
+      const first = walked[0] || pairs[0].source;
       nav.append(button(tr('回到起点', 'Start again'), 'compass', () => select(first.f, first), true),
         button(tr('回到全景', 'Overview'), 'reset', home, true));
       return;
@@ -570,11 +630,14 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     brand.querySelector('.fc-file')?.remove();
     if (pair) brand.append(recordsButton());
   }
+  function replaceBook(data, past) {
+    ({ stories, paths, pairs } = reading(ordered, caves, data, past));
+    clearTrail(); showSource(); showBelow();
+    for (const p of pins) p.pin.setAttribute('aria-label', describe(p.f, stories).title);
+  }
   function removeRecords() {
-    generation++; stories = null; query = '';
-    paths = trails(ordered, null); clearTrail();
-    leave(); showSource();
-    for (const p of pins) { p.pin.setAttribute('aria-label', p.f.word); }
+    generation++; query = '';
+    leave(); replaceBook(null);
     if (open) index(true);
     else start.focus({ preventScroll: true });
     notify(tr('已从本页移除记录。原文件仍保存在本机。', 'Notes removed from this page. Your file is still on your device.'));
@@ -585,10 +648,10 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     file.value = '';
     if (!selected) return;
     try {
-      const loaded = openStories(JSON.parse(await selected.text()), pair);
+      const memories = [];
+      const loaded = openStories(JSON.parse(await selected.text()), pair, memories);
       if (request !== generation) return;
-      stories = loaded; paths = trails(ordered, stories); clearTrail(); showSource();
-      for (const p of pins) p.pin.setAttribute('aria-label', describe(p.f, stories).title);
+      replaceBook(loaded, memories);
       query = '';
       if (active) {
         leave(); current = paths.at(active); describePlace(active); destinations(active); measure();
@@ -605,8 +668,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     content.append(box);
   }
   if (pair) addEventListener('pagehide', () => {
-    generation++; stories = null; query = ''; paths = trails(ordered, null); clearTrail(); leave(); close(); showSource();
-    for (const p of pins) { p.pin.setAttribute('aria-label', p.f.word); }
+    generation++; query = ''; leave(); close(); replaceBook(null);
   });
   gestures(canvas, orbit, {
     pick(e, node) {
@@ -630,7 +692,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     project,
     ready(ok) {
       if (enabled === ok) return;
-      enabled = ok; start.disabled = !ok;
+      enabled = ok; start.disabled = below.disabled = !ok;
       if (!ok) close();
       project();
     },
