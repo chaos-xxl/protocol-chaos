@@ -69,6 +69,14 @@ export function buildLand(world, opts = {}) {
     const keys = new Set(opts.first.slots.map(s => s.key));
     out.scene.features = out.scene.features.filter(f => keys.has(f.keys[0]));
     out.lines = plan.lines;
+  } else if (plan.regions.length === 1 && !out.scene.features.some(f => f.keys.length)) {
+    // 一整片地形没有个人物件时，在水边读这片风景的来由。只取直接决定它的事，
+    // 不把没放下的物件挪到水里，也不改变水面本身的拾取和动画。
+    const water = out.scene.features.find(f => f.kind === 'pond') || out.scene.features.find(f => f.kind === 'creek');
+    if (water && plan.main.parts.every(p => !p.items.length)) {
+      water.landStory = true;
+      water.keys = [plan.main.key, ...plan.main.parts.map(p => p.key)];
+    }
   }
   out.scene.rim.form = plan.form;
   return out;

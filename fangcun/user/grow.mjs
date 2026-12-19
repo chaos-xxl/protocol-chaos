@@ -84,7 +84,11 @@ if (problems.length) process.exit(1);
 // 空白和独立记录也能入岛。已有完整图时继续原规则，已有起步岛时不因补齐层级突然换景。
 const ready = rich.regions.length > 0 && !needTone.length;
 const keep = !!previous?.first && !full;
-const initial = !full && !rich.regions.length && (!needTone.length || !previous?.regions?.length);
+// 第一次只给出海边或森林、还没有物件时，同一处风景也可以先住进起步岛。
+const [only] = rich.regions;
+const bare = !previous?.regions?.length && rich.regions.length === 1 &&
+  (only.tone === 'beach' || only.tone === 'forest') && only.parts.every(p => !p.items.length);
+const initial = !full && (bare || (!rich.regions.length && (!needTone.length || !previous?.regions?.length)));
 const start = keep || initial;
 if (full && !rich.regions.length && !needTone.length) {
   console.error('暂时没有足够的分组生成完整地形。保留原来的岛。'); process.exit(2);

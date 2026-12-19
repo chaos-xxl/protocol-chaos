@@ -217,6 +217,27 @@ test('离线 · 网页保存的小清单会在下次生成时保留林谷，显�
   assert.deepEqual(page().spots.map(s => s.kind), ['camera', 'post']);
 });
 
+test('离线 · 只有地形时第一次也能读到来由。选择完整地形后不再退回起步岛', { skip: !bundled }, t => {
+  for (const [tone, theme] of [['beach', 'bay'], ['forest', 'forest'], ['snow_mountain', null]]) {
+    const { file, save, run, load } = sandbox(t);
+    const events = [{ id: 'start', tone, title: '早起去看日出' }, { id: 'part', parent: 'start', title: '带上外婆的围巾' }];
+    save('snapshot.json', { events });
+    run(['--explore']);
+    const initial = exported(file('fangcun.html'));
+    assert.equal(initial.world.first?.theme ?? null, theme);
+    const records = () => Object.values(load('fangcun.local.json').stories).flatMap(s => s.records.map(r => r.title)).sort();
+    assert.deepEqual(records(), events.map(e => e.title).sort());
+    run(['--full', '--explore']);
+    run(['--explore']);
+    const full = exported(file('fangcun.html'));
+    assert.equal(full.world.regions[0].tone, tone);
+    const story = buildWorld(full.world).scene.features.filter(f => f.landStory);
+    assert.equal(story.length, 1);
+    assert.deepEqual(story[0].keys, ['r0', 'r0p0']);
+    assert.deepEqual(records(), events.map(e => e.title).sort());
+  }
+});
+
 test('离线 · 缺调性先安放。补齐后预览独立输出，确认换景才改变已生成的岛', { skip: !bundled }, t => {
   const { file, run, save, load } = sandbox(t);
   const events = examples.map((e, i) => i ? { ...e, parents: [examples[0].id] } : e);

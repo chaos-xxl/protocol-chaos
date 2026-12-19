@@ -9,7 +9,7 @@ const roomTypes = ['cottage', 'shop', 'flat', 'house', 'studio', 'office'];
 export function groupPins(entries) {
   const pins = entries.map(f => ({
     f, parent: null, children: 0, room: typeof f.inside === 'string' ? f.inside : null,
-    x: 0, y: 0, matches: true, rank: f.chamber ? [1, 4, -1, 5][f.chamber.key] : likely.indexOf(f.kind),
+    x: 0, y: 0, matches: true, rank: f.landStory ? 0 : f.chamber ? [1, 4, -1, 5][f.chamber.key] : likely.indexOf(f.kind),
   }));
   for (const p of pins) {
     if (!p.f.inside) continue;

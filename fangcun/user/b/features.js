@@ -75,7 +75,8 @@ export function featuresOf(world, english = false) {
     if (!index.has(id)) {
       const { center, size } = bounds(world.pos, f.start, f.end);
       index.set(id, entries.length);
-      const word = names[f.kind] || (english ? 'Object' : '物件');
+      const word = f.landStory ? (english ? 'How this place began' : '这片风景的来由') :
+        names[f.kind] || (english ? 'Object' : '物件');
       const caption = f.kind !== 'camera' ? word : english ?
         (f.inside ? 'Camera indoors' : 'Camera on a tripod') : (f.inside ? '屋里的相机' : '脚架上的相机');
       entries.push({ ...f, center: f.focus || center, size, word, caption, id: entries.length });

@@ -618,7 +618,7 @@ export function explore({ canvas, camera, world, meshes, moving, swap, landing, 
           () => select(f, source, 'switch'), true, 'fc-link'));
       }
     }
-    if (!records.length && !f.scenery && !current) {
+    if (!records.length && (!f.scenery || f.landStory) && !current) {
       if (pair && !stories) recordsControl();
       else if (first) {
         const tools = journal.files(f.kind);
