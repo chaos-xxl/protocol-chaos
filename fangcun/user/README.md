@@ -37,9 +37,26 @@ node fangcun/user/examples/preview.mjs /tmp/fangcun-examples.html
 
 切到「森林邮站」，点「岛下往事」。跟着林间的录音到地下书房，在桌上找一张没拼完的地图。顺着图注再走几步，到最深的石室时，岩层会再展开一层。
 
-## 用法
+### 从一句话开始 · 源码版
 
-需要 Node.js 20 或更新的版本，并且你的助手（Codex、Claude、Hermes、Kiro 等）连着 Protocol Chaos 的 MCP 服务。
+手里只有一句话也可以试。用 Node.js 20 或更新版本，在上一步装好绘图依赖后运行任意一行。这里的命令用当前仓库的源码，npm 0.7.0 仍走下面的事情库流程。
+
+```sh
+node fangcun/user/fangcun.mjs --first --open
+node fangcun/user/fangcun.mjs --first --theme forest --open
+```
+
+第一行去海湾，第二行去林谷。试试点亮灯塔，再点「带一件事上岛」。比如写「周日带上老相机，给妈妈拍张照片」，选相机，点「放上岛」。没想好用什么物件就放进信箱。走近以后，可以换物件或撤回。
+
+- 关掉网页前，点「保存小清单」。它只保存风景选择、标题和物件。下次在起步岛里「导入小清单」就能接上。别把这份明文文件发给别人。
+- 已有几句愿意带来的话，可以[让助手存成一份小清单](JUDGE.md#先从一件事开始)，运行 `node fangcun/user/fangcun.mjs --input notes.json --explore --open`。这条命令不需要连接事情库。
+- 切到「手捏」，再和「黏土」「手绘」对照。想放在电脑一角，导出 `.island`。它只带风景与物件，个人文字需另选文件。[桌面、手机组件和助手预览](../desktop/README.md)有各自的构建步骤。
+
+**From source** · Run either command above, choose **Bring a story**, write a line and pick an object. **Save notes** before you leave. You can also give `--input` a small JSON file. The scenery opens offline. Your note file is plain text and stays separate.
+
+## 用事情库生成完整世界
+
+这条路径需要 Node.js 20 或更新的版本，并且你的助手（Codex、Claude、Hermes、Kiro 等）连着 Protocol Chaos 的 MCP 服务。
 
 1. 跟助手说「看看我的方寸」，让它先跑 `npx protocol-chaos-fangcun@latest guide` 读给助手的说明，再照着做两件事：导出一份事情库的只读快照，再判断每件大事属于哪种地方、摆哪些东西。助手不会往你的库里写任何东西。
 2. 运行：
@@ -87,6 +104,9 @@ npx protocol-chaos-fangcun item <地标物件.js>
 | `world.auto.json` | 长出来的世界 |
 | `fangcun.html` | 双击就能打开的网页 |
 | `fangcun.local.json` | 仅选用 `--explore` 时写出，可能含私密信息 |
+| `fangcun.bay.html`、`fangcun.forest.html` | 源码版的两座起步岛，分别保存 |
+| `fangcun.first.html` | 源码版通过 `--input` 生成的个人小岛，`--explore` 的配套文件名为 `fangcun.first.local.json` |
+| `*.island` | 源码版通过 `--desktop` 另存的风景，网页中也可以手动导出 |
 | `user/items/` | 地标物件（助手照 `ITEMS.md` 写） |
 | `assets/logos/` | 公司标志（可选） |
 

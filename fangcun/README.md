@@ -29,7 +29,13 @@ Try `http://127.0.0.1:5176/b/?world=diver&lang=en`. Click **Make it rain**, then
 
 In `?world=ranger&lang=en` choose **Past stories**. Follow the ranger’s recordings into a study under the forest, then down to the crystal cave and the deepest chamber. The sample notes are in Chinese. In a personal world, related notes appear only after you load the private file made with `--explore`.
 
-To grow your own world, give an assistant that is connected to Protocol Chaos [`user/JUDGE.md`](user/JUDGE.md) and ask it to show you your little world.
+### Start with one thing you care about
+
+From the repository root, run `node fangcun/user/fangcun.mjs --first --open`. Add `--theme forest` for a windmill in the woods. The bay and the forest open even if your assistant has no saved history. Switch to **Soft** to see the same world in rounded clay.
+
+Choose **Bring a story**, write a line, and put it on an object. Try a camera for “Take a photo of Mum this Sunday.” Choose **Save notes** before closing the page. Keep that file private. See [desktop, mobile and in-chat previews](desktop/README.md) to take the island with you.
+
+To grow a world from a full set of memories, give an assistant that is connected to Protocol Chaos [`user/JUDGE.md`](user/JUDGE.md) and ask it to show you your little world.
 
 ### Hand-drawn mode
 
@@ -79,6 +85,8 @@ Start with a [good first issue](https://github.com/chaos-xxl/protocol-chaos/labe
 在 `?world=diver` 里点「下场雨」，再点「吹阵风」。看雨丝被吹斜，船跟着浪起伏，水顺着岩阶流进雾里。天气菜单里有「按住看晴天」，松手就回到刚才的雨里。
 
 在 `?world=ranger` 里点「岛下往事」。沿着巡护员最近在录的林间声音，走进地下书房，找到他没拼完的声音地图。再往下走，岛底还会展开一层。自己的世界需要主动载入 `--explore` 生成的记录，才会显示有关的往事。
+
+**从一句话开始**　用源码运行 `node fangcun/user/fangcun.mjs --first --open` 去海湾，加 `--theme forest` 去林谷。点「带一件事上岛」，写下周末想做的事，给它挑件物品。关掉网页前点「保存小清单」，下次可以重新导入。试试点灯塔、碰风车，或者切到「手捏」看松枝。想把同一座岛放在电脑、手机或助手里，见[桌角说明](desktop/README.md)。
 
 **手绘画法**　感谢 [Derek Yao](https://github.com/yaoderek)、[Nano-AI](https://github.com/Nano-AI) 和 [Little City](https://littlecity.io/) 的贡献者公开[渲染代码](https://github.com/yaoderek/littlecity.io/tree/687cfec8f49414cb1d8a67d303015a98129e5aed/src/render)。我们把描边、排线、水面笔触和纸纹[移植到方寸](user/b/littleCity.js)，沿用方寸的几何体、相机和 18 秒循环。[MIT 许可全文](user/NOTICE#L49-L75)随代码保留在离线网页里。
 
