@@ -238,6 +238,30 @@ test('离线 · 只有地形时第一次也能读到来由。选择完整地形�
   }
 });
 
+test('离线 · 一件大事有了独立物件，换景后还能在原有入口读到地形的来由', { skip: !bundled }, t => {
+  for (const tone of ['forest', 'beach', 'snow_mountain', 'street', 'meadow', 'room', 'track']) {
+    const { file, save, run, load } = sandbox(t);
+    const events = [
+      { id: 'trip', title: '跟着风声走', tone },
+      { id: 'ride', title: '骑过一座旧桥', parent: 'trip', items: ['bike'] },
+      { id: 'photo', title: '给风车拍张照', parent: 'trip', items: ['camera'] },
+    ];
+    save('snapshot.json', { events });
+    run(['--full', '--explore']);
+    const page = exported(file('fangcun.html'));
+    const features = buildWorld(page.world).scene.features;
+    const source = features.filter(f => f.keys.includes('r0'));
+    assert.equal(source.length, 1, tone);
+    if (source[0].landStory) assert.deepEqual(source[0].keys, ['r0']);
+    const { stories } = load('fangcun.local.json');
+    assert.deepEqual(stories.r0.records, [{ title: events[0].title }]);
+    if (tone === 'forest') {
+      assert.equal(source[0].kind, 'pond');
+      assert.deepEqual(Object.values(stories).flatMap(s => s.records.map(r => r.title)).sort(), events.map(e => e.title).sort());
+    }
+  }
+});
+
 test('离线 · 缺调性先安放。补齐后预览独立输出，确认换景才改变已生成的岛', { skip: !bundled }, t => {
   const { file, run, save, load } = sandbox(t);
   const events = examples.map((e, i) => i ? { ...e, parents: [examples[0].id] } : e);

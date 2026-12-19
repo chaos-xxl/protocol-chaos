@@ -49,11 +49,25 @@ export function planLand(world) {
   return { form, main, extras, regions, lines };
 }
 
+// 只有一片地形时，物件讲各自的事，水边还能读到整片风景的来由。
+// 大屋、跑道等已有入口的地形不重复。没摆下的物件也不借水面占位。
+function landStory(plan, features) {
+  if (plan.regions.length !== 1) return;
+  const main = plan.main, placed = new Set(features.flatMap(f => f.keys));
+  if (placed.has(main.key)) return;
+  const water = features.find(f => f.kind === 'pond' && !f.keys.length) ||
+    features.find(f => f.kind === 'creek' && !f.keys.length);
+  if (!water) return;
+  water.landStory = true;
+  water.keys = [main.key, ...main.parts.filter(p => !p.items.length && !placed.has(p.key)).map(p => p.key)];
+}
+
 export function buildLand(world, opts = {}) {
   const plan = planLand(world);
   const build = BUILDERS[plan.form];
   if (!build) {
     const out = buildPlace(world, opts);
+    landStory(plan, out.scene.features);
     out.lines.unshift(...plan.lines);
     if (plan.main && TONE_WORD[plan.main.tone] && plan.main.tone !== 'street') out.lines.unshift(`（${TONE_WORD[plan.main.tone]}最大的地形还没做，先用山城）`);
     return out;
@@ -69,15 +83,7 @@ export function buildLand(world, opts = {}) {
     const keys = new Set(opts.first.slots.map(s => s.key));
     out.scene.features = out.scene.features.filter(f => keys.has(f.keys[0]));
     out.lines = plan.lines;
-  } else if (plan.regions.length === 1 && !out.scene.features.some(f => f.keys.length)) {
-    // 一整片地形没有个人物件时，在水边读这片风景的来由。只取直接决定它的事，
-    // 不把没放下的物件挪到水里，也不改变水面本身的拾取和动画。
-    const water = out.scene.features.find(f => f.kind === 'pond') || out.scene.features.find(f => f.kind === 'creek');
-    if (water && plan.main.parts.every(p => !p.items.length)) {
-      water.landStory = true;
-      water.keys = [plan.main.key, ...plan.main.parts.map(p => p.key)];
-    }
-  }
+  } else landStory(plan, out.scene.features);
   out.scene.rim.form = plan.form;
   return out;
 }

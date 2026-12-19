@@ -103,7 +103,10 @@ test('地标比格子多时，只给放得下的地标打包记录，排位时�
   execFileSync(process.execPath, [fileURLToPath(new URL('../fangcun.mjs', import.meta.url)), '--explore'],
     { env: { ...process.env, HOME: dir, FANGCUN_DATA: dir } });
   const { stories } = load(join(dir, 'fangcun.local.json'));
-  const names = Object.values(stories).flatMap(s => s.records.map(r => r.title));
+  // “海边”是地形自己的记录。三座塔各自有图注，没挤进岛上的第一座塔没有。
+  const { r0, ...towers } = stories;
+  assert.deepEqual(r0.records, [{ title: '海边' }]);
+  const names = Object.values(towers).flatMap(s => s.records.map(r => r.title));
   assert.deepEqual(names.sort(), ['第2座塔', '第3座塔', '第4座塔']);
 });
 
