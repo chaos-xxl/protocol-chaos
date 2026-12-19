@@ -13,6 +13,7 @@ import { hashString } from '../core/rng.js';
 import { VIEW, frame } from '../a/render.js';
 import { loadWorld } from '../web/load.js';
 import { addLife } from './life.js';
+import { exchange } from './first.js';
 import { previewTouch } from './touch.js';
 import { crownFlex } from './breeze.js';
 import { LIVE, bindGrowth, growthPlan } from './grow.js';
@@ -193,7 +194,7 @@ const sample = document.getElementById('fangcun-data')?.dataset.example;
 const who = sample || params.get('world');
 const base = who && /^[a-z0-9_-]+$/.test(who) ? `/examples/${who}/` : '/data/';
 const file = !who && params.get('auto') === '1' ? 'world.auto.json' : 'world.json';
-const { scene: world, occluders, lines, stories, past, pair, fictional } = await loadWorld(base, { layout: params.get('layout') || 'place', file, withStories: interactive });
+const { scene: world, occluders, lines, stories, past, pair, fictional } = await loadWorld(base, { layout: params.get('layout') || 'place', file, withStories: interactive, editable: interactive });
 const tBuild = performance.now();
 const F = frame(world, occluders, W, H, S);
 const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
@@ -369,6 +370,7 @@ const hash = () => { let h = 2166136261 >>> 0; const u8 = new Uint8Array(Float32
 if (interactive) {
   ui = explore({
     canvas: renderer.domElement, camera, world, meshes, orbit, compose, reveal, sound, card, who, pair, stories, past, cliffs, art, sky, still,
+    swap: world.first?.editable ? exchange(world, meshes, renderer) : null,
     moving: scene.children.filter(m => m.userData.ownerFace != null),
     visit: !grow && params.get('visit'),
     english: params.get('lang') === 'en',
@@ -380,6 +382,7 @@ if (interactive) {
     },
   });
   ui.ready(!grow || currentTime >= LIVE);
+  if (world.first) composer.render();
 } else {
   // 宣传页的无界面嵌入版仍然可以拖动。
   const noop = () => {};

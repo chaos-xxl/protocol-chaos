@@ -1,5 +1,6 @@
 // 看景时只留操作按钮。碰到真实的三角面才显示提示，选中后在画面外读来源。
 import * as THREE from 'three';
+import { notebook } from './first.js';
 import { openStories } from '../core/stories.js';
 import { describe, featuresOf, matchStory } from './features.js';
 import { onward } from './trails.js';
@@ -59,7 +60,7 @@ export function previewPins(world, camera, width, height) {
   };
 }
 
-export function explore({ canvas, camera, world, meshes, moving, visit, orbit, compose, reveal, sound, card, who, pair, stories: book, past, cliffs, redraw, art, sky, still, english = false }) {
+export function explore({ canvas, camera, world, meshes, moving, swap, visit, orbit, compose, reveal, sound, card, who, pair, stories: book, past, cliffs, redraw, art, sky, still, english = false }) {
   const tr = (zh, en) => english ? en : zh;
   if (english) {
     document.documentElement.lang = 'en';
@@ -68,9 +69,11 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   const fictional = !!book && !pair;
   const { entries, face } = featuresOf(world, english);
   const space = blocks(world), viewpoint = sight(world, space), locator = surfaceLocator(world, face, space);
-  const caves = underground(entries, cliffs, tr);
+  const first = world.first;
+  const caves = first ? [] : underground(entries, cliffs, tr);
   const points = groupPins(entries);
-  const ordered = [...entries].sort((a, b) => priority(a) - priority(b));
+  const places = [...entries].sort((a, b) => priority(a) - priority(b));
+  let ordered = places;
   let { stories, paths, pairs } = reading(ordered, caves, book, past);
   let current = null;
   const walked = [];
@@ -191,6 +194,8 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   const minus = button(tr('缩小', 'Zoom out'), 'minus', () => { orbit.zoom(1 / 1.3); redraw(); });
   const plus = button(tr('放大', 'Zoom in'), 'plus', () => { orbit.zoom(1.3); redraw(); });
   const reset = button(tr('回到全景', 'Reset view'), 'reset', home);
+  const addNote = first ? button('', 'plus', () => writeNote(), true, 'fc-primary fc-add') : null;
+  if (first) start.className = 'fc-float fc-list';
   const below = button('', 'below', () => {
     const first = pairs[0]?.source;
     if (first) select(first.f, first);
@@ -204,6 +209,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   showBelow();
   zoom.append(minus, plus, reset); bar.append(start);
   if (caves.length) bar.append(below);
+  if (first) bar.prepend(addNote);
   bar.append(zoom); bottom.append(hint, call, bar);
   const panel = el('aside', 'fc-ui'), head = el('div', 'fc-head'), content = el('div', 'fc-scroll'), nav = el('div', 'fc-nav');
   panel.id = 'fc-panel'; panel.hidden = true; panel.setAttribute('aria-labelledby', 'fc-title');
@@ -285,7 +291,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
         const kind = touchKind(h);
         if (kind) { answer(kind, h.point); return; }
       }
-      if (f || !meta.def?.water) return f;
+      if (f || !meta.def?.water) return first && !ordered.includes(f) ? null : f;
     }
   }
   function hover(e) {
@@ -299,8 +305,8 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   }
 
   // 圆点全景按地标分布，走近后只强调身边的东西。按钮比实际的圆点大，方便手指点中。
-  const pins = ordered.map(f => points[f.id]);
-  const ranked = [...pins].sort((a, b) => (a.rank < 0 ? 50 : a.rank) - (b.rank < 0 ? 50 : b.rank));
+  let pins = ordered.map(f => points[f.id]);
+  let ranked = [...pins].sort((a, b) => (a.rank < 0 ? 50 : a.rank) - (b.rank < 0 ? 50 : b.rank));
   let tipPin;
   for (const p of pins) {
     const f = p.f, pin = p.pin = button(f.word, '', () => select(f), false, 'fc-pin');
@@ -388,7 +394,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
       if (ok && open && !active) ok = p.matches && !f.inside;
       else if (ok && room) ok = inRoom && p.parent === room;
       else if (ok && active) ok = !!active.companion && f.keys.includes(active.companion);
-      else if (ok) ok = !f.inside && (near || p.rank >= 0);
+      else if (ok) ok = !f.inside && (first || near || p.rank >= 0);
       if (ok) {
         const a = f.center;
         v.set(a[0], a[2], -a[1]).project(camera);
@@ -422,6 +428,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     panel.classList.toggle('focused', !!f);
     start.hidden = hint.hidden = open || !entries.length;
     below.hidden = open;
+    if (first) showWelcome();
     start.setAttribute('aria-expanded', open);
     content.replaceChildren(); head.replaceChildren(); nav.replaceChildren();
     nav.hidden = !f;
@@ -455,7 +462,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     close(); leave(); orbit.go(orbit.front); redraw();
   }
   function index(initial = false) {
-    if (!enabled || !entries.length) return;
+    if (!enabled || !ordered.length) return;
     if (initial) query = '';
     clearTrail();
     const back = !!active;
@@ -472,6 +479,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     const status = el('p', 'fc-results'), list = el('ul', 'fc-index');
     status.setAttribute('role', 'status');
     if (pair) recordsControl();
+    if (first) content.append(journal.files());
     const launch = paths.start && routeButton(paths.start, true);
     content.append(search);
     if (launch) content.append(launch);
@@ -591,12 +599,13 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
       if (pair && !stories) recordsControl();
       else if (stories) content.append(el('p', '', tr('这处没有配套的记录。', 'No story for this spot yet.')));
     }
+    if (first && current) content.append(journal.tools(f, current.record, writeNote));
     const companion = f.companion && entries.find(t => t.keys.includes(f.companion));
     if (companion && !current?.options.some(link => link.node.f === companion) && !walked.some(n => n.f === companion))
       content.append(button(tr('转过去看', 'Find ') + describe(companion, stories).title, 'compass', () => select(companion), true, 'fc-link'));
   }
   function select(f, node = null, action = 'start') {
-    if (!enabled || quiet || (active === f && (!node || node === current))) return;
+    if (!enabled || quiet || (first && !ordered.includes(f)) || (active === f && (!node || node === current))) return;
     if (forest && node && node === story?.source?.crossing?.node) sound.tap(3);
     const same = active === f;
     if (!node && current) {
@@ -677,25 +686,99 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   // 本机记录仅用于当前页。移除或离开时也清空搜索词，不写入网址和浏览器存储。
   const file = el('input');
   file.type = 'file'; file.accept = '.json,application/json'; file.hidden = true;
+  // 首次上岛的风景始终在原处。只有确认过的物件才进入圆点、搜索、目录和前后翻阅。
+  const journal = first ? notebook({ first, entries, tr, el, button, pair, notify, close,
+    sync: synchronize, load: loadBook,
+    show(kind, record) {
+      const f = ordered.find(p => p.kind === kind);
+      if (f) select(f, paths.records(f).find(n => n.record === record));
+    },
+  }) : null;
+  const welcomeHint = hint.textContent;
+  function showWelcome() {
+    addNote.hidden = open;
+    start.hidden = open || !ordered.length;
+    hint.hidden = open;
+    hint.textContent = ordered.length ? welcomeHint :
+      tr(journal.place + ' · 预置风景，等你放入第一件事', journal.place + ' · A starter landscape for your first story');
+    const label = ordered.length ? tr('添一件事', 'Add a story') : tr('带一件事上岛', 'Bring a story');
+    addNote.title = label; addNote.setAttribute('aria-label', label);
+    addNote.querySelector('span').textContent = label;
+  }
+  function writeNote(kind, record) {
+    if (!enabled || quiet) return;
+    clearTrail(); leave();
+    if (active && previous) orbit.go(previous);
+    openPanel(null);
+    head.append(el('span', 'fc-kicker', journal.place + tr(' · 只在本页', ' · This page only')), exit);
+    title(record ? tr('把它放在哪里？', 'Where does it belong?') :
+      tr('你想记住哪件事？', 'What would you like to remember?'));
+    content.append(journal.editor(kind, record), journal.files());
+    if (pair && !stories) recordsControl();
+    content.append(el('p', 'fc-private', tr('文字只在本页。想下次再看，离开前保存小清单。', 'Notes stay here. Save a copy before leaving to revisit them.')));
+    content.scrollTop = 0;
+    measure(); redraw();
+  }
+  function synchronize(keys, data) {
+    generation++; query = ''; leave();
+    swap(keys);
+    for (const p of points) {
+      p.pin.hidden = true; p.matches = true;
+      p.pin.classList.remove('fc-echo-pin');
+      p.pin.setAttribute('aria-label', p.f.word);
+    }
+    ordered = places.filter(f => keys.has(f.keys[0]));
+    pins = ordered.map(f => points[f.id]);
+    ranked = [...pins].sort((a, b) => Number(b.f.kind === 'post') - Number(a.f.kind === 'post'));
+    replaceBook(data, []);
+    showWelcome(); measure(); redraw();
+  }
+  function loadBook(source) {
+    const memories = [], loaded = openStories(source, pair, memories);
+    if (first) {
+      close(); journal.replace(loaded);
+      if (ordered.length === 1) select(ordered[0]);
+      else index(true);
+    } else {
+      replaceBook(loaded, memories);
+      query = '';
+      if (active) {
+        leave(); current = paths.at(active); describePlace(active); destinations(active); measure();
+      } else index(true);
+    }
+    notify(tr('记录已载入，仅在此页查看。', 'Notes loaded for this page only.'));
+  }
   function recordsButton() {
     return stories ? button(tr('移除记录', 'Remove notes'), 'close', removeRecords, true, 'fc-file') :
       button(tr('载入记录', 'Load notes'), 'file', () => file.click(), true, 'fc-file');
   }
   function showSource() {
     brand.querySelector('.fc-file')?.remove();
-    if (pair) brand.append(recordsButton());
+    if (pair || (first && stories)) brand.append(recordsButton());
   }
   function replaceBook(data, past) {
     ({ stories, paths, pairs } = reading(ordered, caves, data, past));
     clearTrail(); showSource(); showBelow();
     for (const p of pins) p.pin.setAttribute('aria-label', describe(p.f, stories).title);
   }
-  function removeRecords() {
+  const awaitingRemoval = new WeakSet();
+  function removeRecords(event) {
+    const control = event.currentTarget;
+    if (journal?.unsaved && !awaitingRemoval.has(control)) {
+      awaitingRemoval.add(control);
+      notify(tr('本页有未另存的内容。再点一次「移除记录」将清空本页。', 'These notes are unsaved. Press “Remove notes” again to clear the page.'));
+      setTimeout(() => awaitingRemoval.delete(control), 4800);
+      return;
+    }
     generation++; query = '';
-    leave(); replaceBook(null);
-    if (open) index(true);
-    else start.focus({ preventScroll: true });
-    notify(tr('已从本页移除记录。原文件仍保存在本机。', 'Notes removed from this page. Your file is still on your device.'));
+    leave();
+    if (first) { close(); journal.replace(null, true); addNote.focus({ preventScroll: true }); }
+    else {
+      replaceBook(null);
+      if (open) index(true);
+      else start.focus({ preventScroll: true });
+    }
+    notify(tr('已从本页移除记录。不会改动本机文件。', 'Notes removed from this page. Files are unchanged.'));
   }
   if (pair) { document.body.append(file); showSource(); }
   file.onchange = async () => {
@@ -703,15 +786,10 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     file.value = '';
     if (!selected) return;
     try {
-      const memories = [];
-      const loaded = openStories(JSON.parse(await selected.text()), pair, memories);
+      if (selected.size > 8 * 1024 * 1024) throw new Error('记录文件过大，请选择配套的 .local.json 文件。');
+      const source = JSON.parse(await selected.text());
       if (request !== generation) return;
-      replaceBook(loaded, memories);
-      query = '';
-      if (active) {
-        leave(); current = paths.at(active); describePlace(active); destinations(active); measure();
-      } else index(true);
-      notify(tr('记录已载入，仅在此页查看。', 'Notes loaded for this page only.'));
+      loadBook(source);
     } catch (err) {
       if (request === generation) notify(tr(err instanceof SyntaxError ? '无法读取，请选择配套的 .local.json 文件。' : err.message, 'Choose the matching .local.json file.'));
     }
@@ -722,8 +800,10 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
     if (!stories) box.append(el('p', '', tr('选择一起生成的 .local.json。文件只在本页读取，请勿转发。', 'Choose the .local.json file made with this page. Keep that file private.')));
     content.append(box);
   }
-  if (pair) addEventListener('pagehide', () => {
-    generation++; query = ''; leave(); close(); replaceBook(null);
+  if (pair || first) addEventListener('pagehide', () => {
+    generation++; query = ''; leave(); close();
+    if (first) journal.replace(null, true);
+    else replaceBook(null);
   });
   gestures(canvas, orbit, {
     pick(e, node) {
@@ -739,6 +819,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
   observer.observe(stage); observer.observe(panel);
   addEventListener('resize', measure);
   start.hidden = hint.hidden = !entries.length;
+  if (first) synchronize(journal.keys(), null);
   measure();
   // 只有虚构样例能直接走到某一处。链接只写物件种类和同类序号，不携带查询词、名字和事情编号。
   if (initialName && visit) {
@@ -753,6 +834,7 @@ export function explore({ canvas, camera, world, meshes, moving, visit, orbit, c
       if (enabled === ok) return;
       weather.enabled(ok);
       enabled = ok; start.disabled = below.disabled = !ok;
+      if (first) addNote.disabled = !ok;
       if (!ok) close();
       project();
     },

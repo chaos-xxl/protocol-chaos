@@ -64,8 +64,10 @@ for (const source of [input, worldFile, opt('--records'), ...['snapshot.json', '
   if (source && [out, local].includes(path.resolve(source))) throw new Error('请将输出另存，不要覆盖输入文件。');
 }
 if (independent) {
-  records = input ? firstRecords(readJSON(input)) : [];
-  world = firstWorld(records, { theme });
+  const source = input ? readJSON(input) : [];
+  records = firstRecords(source);
+  const saved = source.format === 'fangcun-notes-1' ? source.theme : null;
+  world = firstWorld(records, { theme: theme || saved });
 } else if (!worldFile) {
   const snap = path.join(DATA, 'snapshot.json');
   const existing = ['world.auto.json', 'world.json'].map(f => path.join(DATA, f)).find(present);

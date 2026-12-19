@@ -332,5 +332,46 @@ html:lang(en) .fc .fc-brand strong { font-size:19px; letter-spacing:-.04em; }
   html:lang(en) .fc .fc-head button,html:lang(en) .fc .fc-nav button { font-size:12px; padding-inline:3px; gap:2px }
   html:lang(en) .fc .fc-head button:first-child span { max-width:29vw; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
 }
+.fc .fc-list { padding:0 15px; min-height:42px; border-radius:32px; gap:6px }
+@media (max-aspect-ratio: 10/11), (max-width:640px) and (min-height:521px) {
+  .fc #fc-panel:not(.focused):has(.fc-write) { height:min(76dvh,570px) }
+}
+.fc .fc-write { display:flex; flex-direction:column; align-items:stretch; gap:12px }
+.fc .fc-write input[type=text] { font:inherit; font-size:16px; color:var(--ink); width:100%; box-sizing:border-box; background:#f3eee3; border:1px solid var(--line); border-radius:12px; padding:14px 12px; margin:4px 0 6px }
+.fc .fc-choice { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px }
+.fc .fc-choice button { display:flex; justify-content:center; flex-direction:column; border-radius:12px; color:#465f56; gap:6px; min-height:64px; padding:5px 2px; background:#f1efe5; border:1px solid transparent; font-size:13px }
+.fc .fc-choice svg { width:21px; height:21px }
+.fc .fc-choice button[aria-pressed=true] { color:#176451; background:#daebdc; border-color:#76a48d; font-weight:650 }
+.fc .fc-write .fc-confirm { border-radius:24px; padding:12px 16px; min-height:44px; background:#235e4e; color:#fff; justify-content:center; gap:8px; font-size:15px; font-weight:640 }
+.fc .fc-confirm:disabled { opacity:.5; cursor:default }
+.fc .fc-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:12px 0 }
+.fc .fc-actions:empty { display:none }
+.fc .fc-actions button { padding:7px 10px; border-radius:14px; gap:6px; background:#ece8dc; color:#3e574f; min-height:36px; font-size:13px }
+.fc .fc-actions .fc-undo { color:#9d4728 }
+.fc .fc-actions .fc-export { background:#d9e8db; color:#1c604e }
+.fc .fc-scroll .fc-explain,.fc .fc-scroll .fc-private { font-size:13px; margin:0; line-height:1.55; color:#746c60 }
+@media(max-width:640px), (max-height:690px) {
+  .fc .fc-write { gap:9px }
+  .fc .fc-write input[type=text] { padding:12px; margin-bottom:2px }
+  .fc .fc-choice button { min-height:46px; flex-direction:row; gap:4px }
+  .fc .fc-choice svg { width:17px; height:17px }
+}
+@media(max-height:570px) {
+  .fc #fc-panel:has(.fc-write) .fc-head { min-height:48px; padding:4px 10px 0 }
+  .fc #fc-panel:has(.fc-write) .fc-head .fc-kicker { visibility:hidden }
+  .fc .fc-write .fc-confirm { position:absolute; left:16px; top:8px; min-height:38px; padding:6px 16px }
+  .fc .fc-scroll:has(.fc-write) { padding:4px 16px 14px }
+  .fc .fc-scroll:has(.fc-write) h2 { font-size:21px; margin-bottom:4px }
+}
+@media(max-width:430px) {
+  .fc .fc-add { padding-inline:13px }
+  .fc .fc-list { padding-inline:10px }
+  .fc .fc-list svg { display:none }
+}
+@media(max-width:370px) {
+  .fc .fc-add svg, .fc .fc-list span { display:none }
+  .fc .fc-list svg { display:block }
+  .fc .fc-list { padding-inline:7px }
+}
 @media(prefers-reduced-motion:reduce) { .fc * { transition:none!important } }
 `;

@@ -24,8 +24,11 @@ export function backdrop(theme) {
 export function firstRecords(input) {
   if (!input || input.error || input.next || input.partial === true || input.complete === false || input.authorized === false)
     throw new Error('记录不完整或未获授权，已保留上一次的岛。');
-  const list = Array.isArray(input) ? input : input.events ?? input.notes ?? input.memories;
+  const sets = Array.isArray(input) ? [input] : ['events', 'notes', 'memories'].filter(k => Object.hasOwn(input, k)).map(k => input[k]);
+  if (sets.length > 1) throw new Error('每次请选择一份记录列表。');
+  const [list] = sets;
   if (!Array.isArray(list)) throw new Error('请给出记录数组或含 events、notes、memories 的文件。');
+  const branches = new WeakSet();
   const rows = new Map(), queue = list.map(value => ({ value, parent: null }));
   for (let i = 0; i < queue.length; i++) {
     const { value, parent } = queue[i];
@@ -33,7 +36,7 @@ export function firstRecords(input) {
     if (!row || typeof row !== 'object' || Array.isArray(row)) throw new Error('记录格式不正确，已保留上一次的岛。');
     const id = row.id == null ? 'local.' + i : string(row.id);
     if (!id || id === '__proto__' || id === 'constructor' || id === 'prototype') throw new Error('记录需要有效的编号。');
-    const removed = row.state === 'cancelled' || row.excluded === true || row.allowed === false;
+    const removed = row.state === 'cancelled' || row.excluded === true || row.allowed === false || row.authorized === false;
     const ps = row.parents ?? (row.parent == null ? [] : [row.parent]);
     if (!Array.isArray(ps) || (row.children != null && !Array.isArray(row.children))) throw new Error('记录的上下级应当是数组。');
     const parents = ps.map(p => string(typeof p === 'string' ? p : p?.id));
@@ -48,7 +51,11 @@ export function firstRecords(input) {
     } else {
       rows.set(id, { id, row, title, synthetic: row.id == null, parents: new Set(parents), removed });
     }
-    for (const child of row.children || []) queue.push({ value: child, parent: id });
+    if (row.children?.length) {
+      if (branches.has(row)) throw new Error('下级记录不能重复嵌套同一组对象。');
+      branches.add(row);
+      for (const child of row.children) queue.push({ value: child, parent: id });
+    }
   }
   // 从可用根向下走。单独的循环引用和无来处的子项都不会被当成授权。
   const children = new Map(), live = new Set();

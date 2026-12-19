@@ -89,6 +89,11 @@ test('初见 · 不带入已撤回的记录、后代或重复编号，保留有�
   assert.deepEqual(rows.map(r => r.title), ['出门', '在路上']);
   assert.deepEqual(rows.at(-1).parents, ['b']);
   assert.deepEqual(firstRecords([{ id: 'gone', allowed: false }]), []);
+  assert.deepEqual(firstRecords([{ title: '未获授权', authorized: false, children: ['不能显示'] }]), []);
+  assert.throws(() => firstRecords({ notes: ['两份记录'], events: [] }));
+  const loop = { title: '循环对象' };
+  loop.children = [loop];
+  assert.throws(() => firstRecords([loop]));
   for (const invalid of [null, {}, { partial: true, events: [] }, { authorized: false, events: [] },
     { next: 'more', events: [] }, [null], [{ id: 'x', parent: 'x', title: '环' }], [{}], [{ id: '__proto__', title: '注入' }]]) {
     assert.throws(() => firstRecords(invalid));
@@ -150,6 +155,19 @@ test('离线 · 单独给文件不看旁边的快照，标题和摘要从配对�
   assert.equal(load('mine.json').notes.length, 1);
   run(['--first']);
   assert(!existsSync(file('fangcun.first.local.json')));
+});
+
+test('离线 · 网页保存的小清单会在下次生成时保留林谷，显式选景优先', { skip: !bundled }, t => {
+  const { file, run, save } = sandbox(t);
+  const notes = [{ title: '林地里的一张照片', item: 'camera' }, { title: '溪流边的蘑菇', item: 'mushrooms' }];
+  save('my-notes.json', { format: 'fangcun-notes-1', theme: 'forest', notes });
+  run(['--input', 'my-notes.json']);
+  const page = () => exported(file('fangcun.first.html')).world.first;
+  assert.equal(page().theme, 'forest');
+  assert.deepEqual(page().spots.map(s => s.kind), ['camera', 'mushrooms']);
+  run(['--input', 'my-notes.json', '--theme', 'bay']);
+  assert.equal(page().theme, 'bay');
+  assert.deepEqual(page().spots.map(s => s.kind), ['camera', 'post']);
 });
 
 test('离线 · 缺调性先安放。补齐后预览独立输出，确认换景才改变已生成的岛', { skip: !bundled }, t => {
