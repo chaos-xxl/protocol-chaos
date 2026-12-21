@@ -1,14 +1,24 @@
 # 方寸 · OpenWorld
 
-让助手把你记下的事变成一座能转动的小岛。打开私人版，点一台相机，就能读到当初想去拍的地方。
+方寸把你和 AI 助手聊过的事变成一个可以离线探索的 3D 小世界。点开有标记的物件，回看相关记录。
 
 OpenWorld (方寸) turns the things you tell your assistant into a tiny 3D world you can explore offline.
 
-[给海岛下一场雨](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=zh&weather=rain) · [去森林找一支旧竹笛](https://chaos-xxl.github.io/protocol-chaos/worlds/ranger.html?world=ranger&lang=zh&visit=below) · [Explore in English](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=en) · [Source](https://github.com/chaos-xxl/protocol-chaos/tree/main/fangcun)
+[在线演示](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=zh) · [生成自己的世界](https://github.com/chaos-xxl/protocol-chaos/blob/main/docs/README.zh-CN.md#你自己的世界) · [English demo](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=en) · [Source](https://github.com/chaos-xxl/protocol-chaos/tree/main/fangcun)
 
-**0.7.0** · 给小岛下一场雨，再吹一阵风。顺着一件还在做的事，走进岩层里的书房，找回你曾经搁下的心愿。
+## 先放一件事上岛 · Start with one note
 
-Try the [island in the rain](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=en&weather=rain) and send a gust across the water. In the [forest](https://chaos-xxl.github.io/protocol-chaos/worlds/ranger.html?world=ranger&lang=en&visit=below), follow a ranger’s recordings to an old bamboo flute. The eight interactive examples are fictional.
+在电脑上准备好 Node.js 20 或更新版本。下方命令使用 npm 已发布的 0.8.0，无需先接入助手、导入记忆或克隆仓库。
+
+~~~sh
+npx protocol-chaos-fangcun@0.8.0 --first --open
+~~~
+
+点「带一件事上岛」，写一句话，挑一件物品，点「放上岛」。离开前点「保存小清单」，下次在起步岛导入它。文件含明文，请留在自己的设备上。
+
+Use Node.js 20 or later. The command opens a preset bay without reading your previous records. Append `?lang=en` to the local page address. Choose **Bring a story**, write a note, choose an object and click **Bring it here**. Choose **Save notes** before closing, then **Import notes** next time. Keep that plain-text file private.
+
+The [online demo](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=en) uses eight sets of fictional records. Select an object to see the records linked to it.
 
 From the source checkout, ask your assistant to follow [the guide](JUDGE.md). With your permission, `node fangcun/user/fangcun.mjs --private` makes a private page with readable titles and a separate scenery page. Add `--summaries` only if you want to include existing progress notes. Keep `*.private.html` and `*.local.json` private. They contain unencrypted text. The eight sample tours are scripted. For English controls, append `?lang=en` to the page URL. Your own notes stay in their original language.
 
@@ -31,7 +41,7 @@ npm install --prefix fangcun/viewer
 node fangcun/user/examples/preview.mjs /tmp/fangcun-examples.html
 ```
 
-八个样例都是虚构的。先去海边咖啡馆，点右边小屋上的红点。屋顶让开后，试着把鼠标停在猫身上，再点一下，顺着细线就能读到麦芽和饮水机的故事。也可以点「走近看看」，搜「半小时」，看看这家店为什么改成九点开门。
+八个场景分别由八组虚构记录生成。打开任意场景，放大建筑或物件可以看到标记。点开标记查看相关记录，也可以点「走近看看」按关键词查找。
 
 切到「潜水小岛」，点「下场雨」，再点「吹阵风」。雨丝被吹斜，浪花涌上沙滩。天气菜单里可以调强度，也可以按住看晴天。按 1 到 5 依次选晴、云、雨、风、雪，G 吹一阵风。天气只影响这次观看，重新打开就恢复初始设置。
 
@@ -39,14 +49,14 @@ node fangcun/user/examples/preview.mjs /tmp/fangcun-examples.html
 
 ### 从一句话开始 · 源码版
 
-手里只有一句话也可以试。用 Node.js 20 或更新版本，在上一步装好绘图依赖后运行任意一行。这里的命令用当前仓库的源码，npm 0.7.0 仍走下面的事情库流程。
+手里只有一句话也可以试。用 Node.js 20 或更新版本，在上一步装好绘图依赖后运行任意一行。这里使用仓库源码。用 npm 时可直接运行上方的起步命令。
 
 ```sh
 node fangcun/user/fangcun.mjs --first --open
 node fangcun/user/fangcun.mjs --first --theme forest --open
 ```
 
-第一行去海湾，第二行去林谷。试试点亮灯塔，再点「带一件事上岛」。比如写「周日带上老相机，给妈妈拍张照片」，选相机，点「放上岛」。没想好用什么物件就放进信箱。走近以后，可以换物件或撤回。
+上面两条命令分别打开预置海湾和林谷。点「带一件事上岛」，写下记录，选一个物件，点「放上岛」。也可以选择信箱。打开记录后，可以更换物件或撤回。
 
 - 关掉网页前，点「保存小清单」。它只保存风景选择、标题和物件。下次在起步岛里「导入小清单」就能接上。别把这份明文文件发给别人。
 - 已有几句愿意带来的话，可以[让助手存成一份小清单](JUDGE.md#先从一件事开始)，运行 `node fangcun/user/fangcun.mjs --input notes.json --private --open`。这条命令不需要连接事情库。
@@ -66,7 +76,7 @@ node fangcun/user/fangcun.mjs --first --theme forest --open
 node fangcun/user/fangcun.mjs --private --open
 ```
 
-`fangcun.private.html` 打开就能读到自己的事。标题保存在本机文件里，重新打开也在。把 `fangcun.html` 留给只看风景的人。两份画面相同。文件默认在 `~/.protocol-chaos/fangcun/`。如果用的是 npm 版，先看 `npx protocol-chaos-fangcun@latest guide` 是否提到 `--private`。已发布的 0.7.0 可以用下方的分开保管方式。
+`fangcun.private.html` 打开就能读到自己的事。标题保存在本机文件里，重新打开也在。把 `fangcun.html` 留给只看风景的人。两份画面相同。文件默认在 `~/.protocol-chaos/fangcun/`。如果用的是 npm 版，先看 `npx protocol-chaos-fangcun@latest guide` 是否提到 `--private`。旧版 0.7.0 请用下方的分开保管方式。
 
 拖动旋转，滚轮或双指缩放，双击回到正面。全景里只标出几处能走近的地方。点建筑或对它放大，屋里的物件才会露出圆点。鼠标停在圆点上看提示，点开读图注。没有圆点的地方也可以直接点，或用「走近看看」查找。
 
@@ -110,7 +120,7 @@ npx protocol-chaos-fangcun item <地标物件.js>
 | `fangcun.html` | 离线风景版，不含记录 |
 | `fangcun.private.html` | 选用 `--private` 时另存的私人版，含明文标题、获准的近况和图注 |
 | `fangcun.local.json` | 仅选用 `--explore` 时写出，可能含私密信息 |
-| `fangcun.bay.html`、`fangcun.forest.html` | 源码版的两座起步岛，分别保存 |
+| `fangcun.bay.html`、`fangcun.forest.html` | 两座起步岛，分别保存 |
 | `fangcun.first.html` | 源码版通过 `--input` 生成的个人小岛，私人版为 `fangcun.first.private.html`，配对版记录为 `fangcun.first.local.json` |
 | `*.island` | 源码版通过 `--desktop` 另存的风景，网页中也可以手动导出 |
 | `user/items/` | 地标物件（助手照 `ITEMS.md` 写） |

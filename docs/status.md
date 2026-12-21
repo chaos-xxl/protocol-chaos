@@ -1,6 +1,6 @@
 # Status: what runs, what is verified, what is not
 
-Last updated 2026-12-02, at `protocol-chaos` 0.3.1 (draft 0.3).
+Verification snapshot from 2026-12-02, tested with `protocol-chaos` 0.3.1 (draft 0.3). See the [changelog](../CHANGELOG.md) for subsequent releases and [npm](https://www.npmjs.com/package/protocol-chaos) for the current package. The results below apply to the tested version.
 
 This page exists because "supports 11 assistants" and "verified on 11 assistants" are different
 claims, and only the first one is true today. Everything below is derived from the code and the

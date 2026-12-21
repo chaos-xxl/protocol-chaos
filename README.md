@@ -1,25 +1,159 @@
+<h1 align="center">OpenWorld</h1>
+
+<p align="center"><strong>Turn memories from your AI conversations into a 3D world you can explore.</strong></p>
+
+<p align="center">The records you choose shape the landscape, buildings and objects.<br>Rotate the scene, zoom in and click an object to read the memories linked to it.</p>
+
+<p align="center"><strong><a href="https://chaos-xxl.github.io/protocol-chaos/?world=diver&amp;lang=en">Live demo</a></strong> · <a href="#your-own-world">Setup</a> · <a href="#protocol-chaos-in-detail">Protocol</a> · <a href="docs/README.zh-CN.md">简体中文</a></p>
+
+<a name="eight-people-eight-worlds"></a>
+
 <p align="center">
-  <a href="https://chaos-xxl.github.io/protocol-chaos/">
+  <a href="https://chaos-xxl.github.io/protocol-chaos/?world=diver&amp;lang=en">
     <picture>
-      <source type="image/avif" srcset="https://raw.githubusercontent.com/chaos-xxl/protocol-chaos/main/docs/media/hero-en.avif">
-      <img src="https://raw.githubusercontent.com/chaos-xxl/protocol-chaos/main/docs/media/hero-en.jpg" width="100%" alt="Seven small 3D worlds, slowly turning: a lake with a running track, a harbour town, a snowy mountain, a terraced farm, an island, a forest valley and a flat in the city. Each grew from one fictional person's matters. The eighth tile says: the next world could be yours to build.">
+      <source media="(prefers-reduced-motion: no-preference)" type="image/avif" srcset="docs/media/openworld/overview.avif">
+      <img src="docs/media/openworld/overview.jpg" width="100%" alt="Three sets of records produced a forest, an island and a snowy mountain. Click to open the live demo.">
     </picture>
   </a>
 </p>
 
-<h1 align="center">OpenWorld</h1>
+<p align="center">Explore a <a href="https://chaos-xxl.github.io/protocol-chaos/worlds/ranger.html?world=ranger&amp;lang=en">forest</a>, <a href="https://chaos-xxl.github.io/protocol-chaos/worlds/diver.html?world=diver&amp;lang=en">island</a> and <a href="https://chaos-xxl.github.io/protocol-chaos/worlds/skier.html?world=skier&amp;lang=en">snowy mountain</a> built from different memories.<br><sub>The demo uses fictional records. No installation or sign-in required.</sub></p>
 
-<p align="center"><sub>Built on <a href="#underneath-protocol-chaos-keeps-the-matters">Protocol Chaos</a></sub></p>
+## Your own world
 
-<p align="center"><b>The things you live for grow into a world.</b></p>
+OpenWorld generates a web page on your computer that you can open offline. Use your saved memories to build a world, or [try it with one note](#try-it-with-one-note).
+
+<a name="when-one-story-becomes-many"></a>
+
+### Build from saved memories
+
+OpenWorld reads the records you choose from [Protocol Chaos](#protocol-chaos-in-detail), the open memory protocol in this repository. It lets authorised AI assistants share the same records.
+
+1. On macOS or Linux with Node.js 20 or later, send the instructions below to an assistant that can run commands on your computer.
+2. Review the [setup and import options](integrations/skills/openworld/SKILL.md) on first use. Choose the records to include. Your assistant groups them by subject, and OpenWorld builds the scene.
+3. Open the private page and click a marked object to see its records. By default, you see the titles. You can also [keep the text in a separate file](fangcun/user/README.md#在本机看物件和事情的联系) and load it when needed.
+
+<details>
+<summary>Copy these instructions for your AI assistant</summary>
+
+~~~text
+Read https://github.com/chaos-xxl/protocol-chaos/blob/main/integrations/skills/openworld/SKILL.md
+Check whether Protocol Chaos is connected. Show me a dry run and wait for my approval before installing or importing anything.
+Use only the records I choose. Ask whether to put them in a private page or in a separate file.
+Show me how to open my world and which files contain personal information.
+~~~
+
+</details>
+
+Private pages and notes files contain plain text. Your assistant may send what it reads to its model provider. [Review data and permissions](#your-data).
+
+### Try it with one note
+
+Place one note in a preset bay without connecting an assistant or importing any history. With [Node.js 20 or later](https://nodejs.org/) on your computer, run this in a terminal.
+
+~~~sh
+npx protocol-chaos-fangcun@0.8.0 --first --open
+~~~
+
+For English controls, append `?lang=en` to the local page address.
+
+1. Choose **Bring a story**, write a note, pick an object and select **Bring it here**.
+2. Click the object in the scene to read your note.
+3. **Choose Save notes before you close the page.** Next time, choose **Bring a story → Import notes** and select the file. Keep it private. It contains plain text.
+
+<details>
+<summary>Watch how to add and read a note using fictional data</summary>
 
 <p align="center">
-  <a href="https://chaos-xxl.github.io/protocol-chaos/"><b>See the worlds move</b></a> ·
-  <a href="#run-it">Run it</a> ·
-  <a href="#how-it-works">How it works</a> ·
-  <a href="#build-it-with-us">Build it with us</a> ·
-  <a href="docs/README.zh-CN.md">简体中文</a>
+  <a href="fangcun/user/README.md">
+    <picture>
+      <source media="(prefers-reduced-motion: no-preference)" type="image/avif" srcset="docs/media/openworld/camera-en.avif">
+      <img src="docs/media/openworld/camera-en.jpg" width="100%" alt="Add one note to a preset scene, choose an object and click it to read the note.">
+    </picture>
+  </a>
 </p>
+
+</details>
+
+## Explore your world
+
+- **Find a memory.** On your private page, use **Explore** to search for a record and locate its object. Follow links to older records when available.
+- **Change the view.** Switch the weather and art style, hide markers or save a picture of the scene.
+- **Keep it on your desktop.** The desktop app can fold into a small floating window. [Supported platforms and build instructions](fangcun/desktop/README.md).
+
+<details>
+<summary>Watch the weather and art style change</summary>
+
+<p align="center">
+  <a href="https://chaos-xxl.github.io/protocol-chaos/worlds/diver.html?world=diver&amp;lang=en&amp;weather=rain">
+    <picture>
+      <source media="(prefers-reduced-motion: no-preference)" type="image/avif" srcset="docs/media/openworld/weather.avif">
+      <img src="docs/media/openworld/weather.jpg" width="100%" alt="Rain falls on the same island before it changes from clay to ink.">
+    </picture>
+  </a>
+</p>
+
+</details>
+
+<details>
+<summary>See the desktop window expand and fold</summary>
+
+<p align="center">
+  <a href="fangcun/desktop/README.md">
+    <picture>
+      <source media="(prefers-reduced-motion: no-preference)" type="image/avif" srcset="docs/media/openworld/desktop-en.avif">
+      <img src="docs/media/openworld/desktop-en.jpg" width="100%" alt="The full bay and its compact desktop view with weather controls.">
+    </picture>
+  </a>
+</p>
+
+</details>
+
+## How it works
+
+<a name="on-top-openworld-draws-them"></a>
+
+Your assistant groups related records and identifies places and objects. The largest group determines the terrain. Two other groups add details. OpenWorld renders the scene locally with three.js. The one-note trial uses a preset scene. The online demos include hand-written tours.
+
+[How records shape a scene](docs/openworld-guide.md) · [Composition rules](fangcun/user/COMPOSE.md) · [Source code](fangcun/README.md)
+
+<a name="run-it"></a>
+<a name="the-eight-worlds-on-your-computer"></a>
+
+[Explore eight scenes in your browser](https://chaos-xxl.github.io/protocol-chaos/?lang=en) or [run them from source](fangcun/README.md#run-it).
+
+## Protocol Chaos in detail
+
+<a name="underneath-protocol-chaos-keeps-the-matters"></a>
+
+**Protocol Chaos is an open memory protocol for AI assistants.** This repository includes a standalone MCP server. Keep your records on your own computer or server and let authorised assistants use them across conversations.
+
+Each record preserves the original words, its revision history and links to related records. You can review what each assistant has read and revoke its access. OpenWorld uses these records to build a 3D scene.
+
+<a name="for-personal-agent-builders"></a>
+<a name="what-the-protocol-defines"></a>
+<a name="implementing-the-protocol"></a>
+
+### Use the memory on its own
+
+On macOS or Linux with Node.js 20+, preview setup first. If you agree with the proposed changes, run it again without `--dry-run`.
+
+~~~sh
+npx protocol-chaos init --dry-run
+~~~
+
+[Installer and background organiser](server/README.md#installer) · [Agent plugin](integrations/agent-plugin/README.md) · [Manual MCP setup](docs/protocol-guide.md#use-the-memory-on-its-own) · [For agent builders](docs/protocol-guide.md#for-personal-agent-builders) · [Data model](docs/protocol-guide.md#what-the-protocol-defines)
+
+### Your data
+
+- Save the starter’s notes file, `*.private.html` and `*.local.json` on your device. They contain **unencrypted text**. Share a scenery image only after checking what the scene reveals.
+- The offline renderer does not upload your records. A connected assistant may send the content it reads to its model provider. Review permissions, imports and background processing [before connecting](docs/protocol-guide.md#your-data).
+
+<a name="next-for-the-protocol"></a>
+<a name="faq"></a>
+<a name="repository-contents"></a>
+
+## Where it stands
 
 <p align="center">
   <a href="https://www.npmjs.com/package/protocol-chaos"><img alt="npm: protocol-chaos" src="https://img.shields.io/npm/v/protocol-chaos?label=protocol-chaos"></a>
@@ -29,328 +163,15 @@
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache_2.0-blue"></a>
 </p>
 
-Tell your AI assistants about your life as it goes, and OpenWorld grows it into a small 3D place of your own. The matter with the most going on decides what kind of place it is: a hill town, a harbour, an island, a snowy mountain, a terraced farm, a family house, a flat in the city, a lake with a running track or a forest valley. The next two change a part of it, and the sizes follow how much each one holds.
+The protocol is at **draft 0.3**. The [Node](server/README.md) and [Python](implementations/python/README.md) implementations pass the [89 conformance checks](conformance/README.md). A [round-trip test](server/test/portability.test.mjs) moves records from Node to Python and back. Eleven assistants have setup adapters. [Real-session evidence](docs/status.md) covers a smaller set.
 
-The matters are kept by **Protocol Chaos**, the open memory protocol in this repository. Your assistants (Claude Code, Codex, Hermes, Kiro and others) record what you tell them in one repository that you own: as matters, in your own words, with every change on record, so that one assistant can pick up where another left off. OpenWorld reads a snapshot of that repository and draws it. The world is the top layer of this project, and the protocol is the layer it stands on.
-
-> [!IMPORTANT]
-> **OpenWorld is early, and looking for people who make 3D worlds.** The product, its rules and its road are worked out, and the whole path runs today, from a sentence you tell an assistant to a world on your screen. The worlds themselves (terrain, water, light, materials, motion) are where help is needed most. [Build it with us](#build-it-with-us).
->
-> If you would like a world of your own one day, ⭐ star the repo to follow along.
-
-## Eight people, eight worlds
-
-Eight fictional people live in [fangcun/user/examples/](fangcun/user/examples/README.md), and seven of their worlds are above. Each has a life story and about 115 matters, kept as a Protocol Chaos repository. Nothing is placed by hand: one set of rules computes every world from its repository. Here are three, with what each part grew from. Click a picture to open the live world.
-
-<table>
-<tr>
-<td width="40%" valign="top"><a href="https://chaos-xxl.github.io/protocol-chaos/worlds/newmom.html"><img src="https://raw.githubusercontent.com/chaos-xxl/protocol-chaos/main/docs/media/worlds/newmom.jpg" width="100%" alt="A family house with a yard. Its front is cut open, showing six rooms."></a></td>
-<td valign="top">
-
-**A family house.** A product designer with a nine-month-old daughter.
-
-- **Her daughter, 79 matters.** The largest makes this a family house with a yard, its front cut open like a doll's house, with one room for each part of that matter. The crib is in the nursery, the tall cabinets and curtains from the renovation are in the living room, the stroller waits on the path and the toys lie on a blanket.
-- **Her job, 14.** Two buildings at the side, for its two largest parts.
-- **Recovering from the birth, 7.** A running loop in the yard.
-- **Landmarks come from matters too.** The giant panda is a family trip planned for the week her daughter turns one, and the tower stands in the park across from the flat they are moving into.
-
-</td>
-</tr>
-<tr>
-<td width="40%" valign="top"><a href="https://chaos-xxl.github.io/protocol-chaos/worlds/cafe.html"><img src="https://raw.githubusercontent.com/chaos-xxl/protocol-chaos/main/docs/media/worlds/cafe.jpg" width="100%" alt="A harbour town: three buildings along a stone quay, and the sea in front with a temple on a rock."></a></td>
-<td valign="top">
-
-**A harbour town.** He runs a café, roasts his own beans and surfs before opening.
-
-- **The café, 57 matters.** A harbour town: three buildings along the quay, one for each of the café's three largest parts, with floors by the number of matters in each. The part with the espresso machine sets tables and parasols out on the promenade.
-- **Surfing, 16.** The sea takes the front third, cut open to show what is under the water, with palms and a surfboard on the sand.
-- **Home, 29.** He lives above the café with his partner and a ginger cat: a cut-away cottage on the slope.
-- **Landmarks.** The temple on the rock is a sunset he plans to see in Bali during a surf camp. The TV tower behind is Shanghai, where he is looking at spaces for a second café.
-
-</td>
-</tr>
-<tr>
-<td width="40%" valign="top"><a href="https://chaos-xxl.github.io/protocol-chaos/worlds/skier.html"><img src="https://raw.githubusercontent.com/chaos-xxl/protocol-chaos/main/docs/media/worlds/skier.jpg" width="100%" alt="A snowy mountain with pine forest, a chairlift and a lake at its foot."></a></td>
-<td valign="top">
-
-**A snowy mountain.** A software engineer who spends every winter weekend teaching snowboarding.
-
-- **Snowboarding, 50 matters.** A snowy mountain 11 metres high, with two runs through the pines and a chairlift whose chairs move. Snow falls over the whole mountain, because one of these matters is about skiing.
-- **Home, 27.** A cut-away log cabin at the foot, with the tall cabinets and curtains of the flat he is renovating for his parents.
-- **Work, 18.** Two office buildings at the foot of the mountain, for its two largest parts.
-- **Landmarks.** The ski jump is the one his seasonal flat looks out on, and the cathedral stands two streets from his parents' home.
-
-</td>
-</tr>
-</table>
-
-<p align="center"><img src="https://raw.githubusercontent.com/chaos-xxl/protocol-chaos/main/docs/media/turn-family-house.jpg" width="100%" alt="The family house seen from the front, the right, the back and the left."></p>
-
-<p align="center"><sub>The family house from the front, the right, the back and the left. On the <a href="https://chaos-xxl.github.io/protocol-chaos/">live page</a>, drag to turn a world and switch on its sound.</sub></p>
-
-## How it works
-
-~~~mermaid
-flowchart LR
-  you(["You"]) -->|talk| agents["Your AI assistants<br/>Claude Code · Codex<br/>Hermes · Kiro · …"]
-  agents <-->|"read and record<br/>over MCP"| repo[("Your repository<br/>matters · your words<br/>every change")]
-  repo -->|"read-only<br/>snapshot"| world["OpenWorld<br/>one offline page"]
-~~~
-
-### Underneath: Protocol Chaos keeps the matters
-
-People tell their assistants about trips, renovations, a new job, a child, a training plan. Each sounds like a one-off, and most belong to something larger. Protocol Chaos keeps them as **matters** (Events, in the specification) in one repository the user holds, where every connected assistant can read them, add to them and connect them.
-
-- **A matter** has a title and a state, where it stands now, and its goal, constraints and plan in plain language. It can belong to larger matters, and it can refer to the people, places and things involved.
-- **Your words are kept as you said them.** An assistant marks what it infers, with the basis, and your corrections win.
-- **Every change is a revision** naming the assistant that made it and the words it rests on. Assistants write under their own names, never as you, and the server never reorganises matters on its own.
-- **Answer first, record after.** An assistant answers you, then records what changed. An organizer folds the recorded words into the matters later, so the next conversation, in the same assistant or another, starts from where things stand.
-- **The repository is yours.** It is a file on your computer, or on your own server when several computers share it. Protocol Chaos runs no service of its own.
-
-Any MCP client can take part. The [specification](PROTOCOL.md) defines the records and operations, and the [conformance tests](conformance/README.md) check any server against it.
-
-This is part of the designer's repository, the one the family house grew from. Each number counts a matter together with all its parts.
-
-~~~text
-79  Her daughter, born in March 2026
-16  ├── Renovating a flat across from the park, moving in summer 2027
- 9  ├── Feeding: breast milk, frozen milk and first solids
- 8  ├── Family money: mortgage, rent and the renovation
- 7  ├── Living with her mother-in-law, who came to help
- 6  ├── Sleep: night waking and sleep training
- 6  ├── Eczema since she was two months old
-    └── …
-14  Product designer, back at work after maternity leave
- 7  Postpartum recovery
-~~~
-
-### On top: OpenWorld draws them
-
-By default, OpenWorld reads a snapshot with each matter's id, title, state and parents.
-
-1. **Count.** A top-level matter counts itself and all its parts. Cancelled ones are left out, and top-level matters about the same kind of place are counted together.
-2. **Judge.** Your own assistant reads the titles and decides which kind of place each top-level matter belongs to, and which objects a matter involves: a crib, a surfboard, a chairlift, a landmark. It writes this down in a file next to the snapshot. OpenWorld itself calls no model.
-3. **Build.** The largest matter picks the landform, and the next two change a part of it. Sizes follow the counts: a building for each part, with floors by its number of matters; a cut-away room for each part; the height of the mountain; the width of a field. Landmarks are small programs your assistant writes, which OpenWorld checks before drawing them ([ITEMS.md](fangcun/user/ITEMS.md)).
-4. **Pack.** JavaScript builds the geometry and surface patterns, and three.js r187 draws the scene. The scenery page opens offline and contains no matter titles.
-
-The same data always grows the same world. In the source version, [choose how to read your stories](fangcun/user/README.md#在本机看物件和事情的联系). A private copy opens with the titles already in place. You can also keep the text separate and select it each time. Keep both `*.private.html` and `*.local.json` on your device. They contain unencrypted text.
-
-| When the largest matter is about | The place is |
-|---|---|
-| Work, a shop, a studio | A hill town, or a harbour town when one of the next two is the sea |
-| The sea: diving, surfing, islands | An island |
-| Skiing, climbing, travel | A snowy mountain |
-| A garden or fields | A terraced farm |
-| Home, with a child or a dog | A family house with a yard |
-| Home, with neither | A flat in an old block in the city |
-| Running and other sport | A lake with a running track |
-| A forest: hiking, camping | A forest valley |
-
-The full rules, including what the other two matters become in each place, are in [COMPOSE.md](fangcun/user/COMPOSE.md), in Chinese for now.
-
-## Run it
-
-### The eight worlds, on your computer
-
-No accounts and no API keys. Requires Node.js 20 or later.
-
-~~~sh
-git clone https://github.com/chaos-xxl/protocol-chaos
-cd protocol-chaos
-npm install --prefix fangcun/viewer
-node fangcun/user/serve.mjs
-~~~
-
-**Why does this café open at nine?** With the local server running, open `http://127.0.0.1:5176/b/?world=cafe&style=paper`. Hover over the red dot on the café, then click to read the owner's story in the margin. Switch between 手绘 (ink) and 黏土 (clay) to see the same harbour from the same angle. The sample stories and controls are in Chinese.
-
-Drag to turn a world, double-click to return to the front, or choose 沉浸 to hide the dots and captions. [More examples and controls](fangcun/README.md#run-it).
-
-### Your own world
-
-1. **Connect your assistants to one repository.** On macOS or Linux, with Node.js 20 or later:
-
-   ~~~sh
-   npx protocol-chaos init
-   ~~~
-
-   The installer finds the assistants on your computer and connects the ones you choose. It has setup for Claude Code, Codex, DeepSeek Harness, Hermes, Kiro, Cursor, OpenCode, OpenClaw, Claude Desktop, GitHub Copilot and Pi, and it can import their existing memory files after showing you what it would read. [Setup details](server/README.md#installer).
-
-   Or, in Claude Code, Codex or GitHub Copilot CLI, install the plugin instead. It brings the same server, a skill with its instructions, and a map of your open matters before the first answer of a session ([integrations/agent-plugin](integrations/agent-plugin/README.md)). In Claude Code:
-   ~~~text
-   /plugin marketplace add chaos-xxl/protocol-chaos
-   /plugin install protocol-chaos@protocol-chaos
-   ~~~
-2. **Talk as you usually do.** Plans, trips, work and family become matters as they come up.
-3. **Ask to see your little world.** Give an assistant that can run commands on your computer this guide, and ask it to show you your world:
-
-   ~~~text
-   https://github.com/chaos-xxl/protocol-chaos/blob/main/fangcun/user/JUDGE.md
-   ~~~
-
-   Tell your assistant which titles it can save locally. With a source checkout, it can run `node fangcun/user/fangcun.mjs --private`. Open **`fangcun.private.html`** to read your stories. Share a saved image or the scenery page, `fangcun.html`, after checking the scene. If your installed package's `guide` doesn't list `--private`, use `--explore` and choose the matching file on the page.
-
-## Where it stands
-
-| | What works | Not yet |
-|---|---|---|
-| **OpenWorld on main** | Nine kinds of place, eight fictional examples and one offline page for your own world. Switch between clay and ink, look inside a building or pick an object to see its story. | More testing on real phones, Safari, Firefox and Windows. |
-| **Protocol Chaos, draft 0.3** | The specification, 89 conformance checks, the reference server (0.3.1 on npm), and a second implementation in Python written from the specification alone. Both implementations pass every check. Setup and removal are tested for eleven assistants. | Real sessions recorded for most assistants: done for Hermes, and in part for DeepSeek Harness. Deletion, matters shared by several people, and recognising the same person across applications. |
-
-[The status page](docs/status.md) lists each assistant, what its model is shown, and how to verify it in ten minutes.
+[Specification](PROTOCOL.md) · [Implement a server](docs/protocol-guide.md#implementing-the-protocol) · [Next steps](docs/protocol-guide.md#next-for-the-protocol) · [Changelog](CHANGELOG.md) · [FAQ](docs/protocol-guide.md#faq) · [Repository map](docs/protocol-guide.md#repository-contents)
 
 ## Build it with us
 
-OpenWorld is at its beginning. I've worked out what it is, the rules a world follows and where it goes next, and I'll keep driving them. What it needs now is people who make 3D worlds: technical artists, graphics programmers, indie game developers, or anyone who builds lovely little scenes for fun. If that's you, I'd be glad to build this with you.
+[Report a mobile issue](https://github.com/chaos-xxl/protocol-chaos/issues/6), [work on a scene](docs/openworld-guide.md#build-it-with-us) or contribute to the protocol and server. If you find the project useful, you can **star the repository**.
 
-— Chaos ([@chaos-xxl](https://github.com/chaos-xxl))
-
-**Where help is wanted most**
-
-| Area | What would help |
-|---|---|
-| **Terrain and water** | More natural hills, slopes, creeks and waterfalls; the cut-away sea |
-| **Light, materials and style** | Softer light on clay and steadier ink lines as the camera moves |
-| **Motion** | Wind, water, birds and the camera, as fixed loops that never show progress |
-| **Props** | Sixty-odd procedural buildings, trees, furniture and landmarks; more of them, and finer |
-| **Phones and interaction** | Smoother zooming, easier selection of small objects and a photo mode |
-
-**How to start.** Run the eight worlds, pick one and look at it from four sides (`?az=0`, `90`, `180`, `270`). Whatever bothers you most is a good place to begin, or take one of the [good first issues](https://github.com/chaos-xxl/protocol-chaos/labels/good%20first%20issue). The code is plain JavaScript, with three.js as its only runtime library: one file per landform in [fangcun/user/core/land/](fangcun/user/core/land/) (the hill town is in [core/place/](fangcun/user/core/place/)), the props in [library.js](fangcun/user/core/library.js), and the renderer, motion and sound in [fangcun/user/b/](fangcun/user/b/). Before a pull request, look at the eight people from four directions, check that the motion stays at 60 frames, and use fictional data only.
-
-**The protocol welcomes help too.** Cases from real use where it falls short, implementations in other languages (the conformance suite tells you when yours is right), setup for more assistants (each one is an object in [server/install.mjs](server/install.mjs)), and real-session checks of an assistant you use.
-
-**Where to talk.** [Discussions](https://github.com/chaos-xxl/protocol-chaos/discussions) for questions and ideas, [issues](https://github.com/chaos-xxl/protocol-chaos/issues) for bugs and proposals, and a private report for security problems, as [SECURITY.md](SECURITY.md) describes. [CONTRIBUTING.md](CONTRIBUTING.md) explains how changes are decided.
-
-## Protocol Chaos in detail
-
-**Connected plans. Shared memory. Yours to keep.** An open memory protocol and MCP server for personal AI assistants. This part is for people who want to use the repository on its own, build on it or implement it. The server is also listed on [Glama](https://glama.ai/mcp/servers/chaos-xxl/protocol-chaos), where you can browse its tools.
-
-### Use the memory on its own
-
-After `npx protocol-chaos init`:
-
-1. **Tell one assistant about an ongoing plan.** For example: “I'd like to get into street photography, but only at weekends.”
-2. **Continue in a new conversation.** Ask what you said about photography, in the same assistant or another connected one.
-3. **Change a constraint**, and check that the next conversation reads the new plan.
-
-The installer can select a connected assistant to organize newly recorded words in the background. If none is available, your assistant is prompted to update the matter in the conversation. Hermes uses its own [plugin](integrations/hermes/protocol-chaos/README.md). [How organizing works](server/README.md#organizing-in-the-background).
-
-Use <code>npx protocol-chaos doctor</code> to check connections and <code>npx protocol-chaos uninstall</code> to undo setup. The repository is kept. [Your data](#your-data).
-
-<details>
-<summary>Manual MCP setup and multiple computers</summary>
-
-To connect an assistant by hand instead, add the reference server under the name `protocol_chaos`:
-
-- **Claude Code:**
-
-  ```sh
-  claude mcp add --scope user protocol_chaos -- npx -y protocol-chaos@0.3
-  ```
-
-- **Codex**, in `~/.codex/config.toml`:
-
-  ```toml
-  [mcp_servers.protocol_chaos]
-  command = "npx"
-  args = ["-y", "protocol-chaos@0.3"]
-  ```
-
-- **Claude Desktop, Cursor, Kiro** and other clients configured in JSON (`claude_desktop_config.json`, `~/.cursor/mcp.json`, `~/.kiro/settings/mcp.json`):
-
-  ```json
-  { "mcpServers": { "protocol_chaos": { "command": "npx", "args": ["-y", "protocol-chaos@0.3"] } } }
-  ```
-
-For assistants on several computers, run the server over HTTP and issue each assistant its own token: [remote setup](server/README.md#remote).
-
-Manual setups should include the [standing instructions](docs/agent-guide.md#server-instructions), so assistants know when to read and record. The <code>init</code> command sets these up for supported clients.
-
-</details>
-
-### For personal-agent builders
-
-A personal agent needs to keep track of the user's ongoing plans before it can decide what belongs on a home screen or in an answer. A broad goal, a plan within it and a recent change carry different meaning, even when all three could become cards. Protocol Chaos gives them a structure you can maintain over time: each matter has an identity, a current state, goals and constraints, links to larger matters, and the words and revisions behind it.
-
-OpenWorld is one view built from these records. A planning page, a daily summary, or an answer about one matter with the user's current constraints can be built from the same records. Your app decides what to show, how to rank it and how to explain the choice.
-
-Start with the directory returned by <code>context_pack</code>, read selected matters with <code>event_get_protocol</code>, and record new words with <code>event_note</code>. The [agent guide](docs/agent-guide.md) explains how to maintain them.
-
-### What the protocol defines
-
-| Part | What it is |
-|---|---|
-| **Events** | A matter: its title, state and progress; its goal, constraint and plan, in natural language; the people, places and things it involves; and the larger Events it is part of. |
-| **Accounts** | The user's words an Event rests on, kept verbatim and never edited. |
-| **Entities** | The people, animals, things and places the user refers to, the user included, each described by one-fact Statements. |
-| **Revisions** | Every change, naming who made it and the words it rests on. |
-| **Grants** | What each assistant may read, write, deliver, export or administer, for how long, and which actions need the user's own words. |
-| **Uses** | Every response that carried content: which assistant, which Events and references, at which commit. Never the words themselves. |
-| **Tasks** | One pending action with a time, kept apart from Events until the user's words make it a matter. |
-| **Writer rules** | What to record and what not to, so that every assistant writing to the same repository behaves the same way. |
-| **Levels** | Core, and the optional levels Entities, Authorization, Trace, Tasks, Search, Sync, Undo and Remote. |
-
-How a client finds the Events a conversation is about, how it ranks them and when it tidies up are left to the client. The full rules are in **[PROTOCOL.md](PROTOCOL.md)**.
-
-### Implementing the protocol
-
-1. Read [PROTOCOL.md](PROTOCOL.md) and start with the Core level (§12).
-2. Offer the operations as MCP tools (§9.1): over stdio on one computer, or over streamable HTTP, with a credential for each client, when several computers share a repository (§9.2).
-3. Test your server, whatever its language, with no need to clone anything:
-
-   ```sh
-   npx -y -p protocol-chaos@0.3 protocol-chaos-conformance --stdio "node my-server.js --data {tmp}"
-   ```
-
-   `{tmp}` becomes a fresh, empty directory for each server the suite starts. The tests write data, so they refuse to run against a repository that is not empty.
-
-The specification is meant to be enough on its own: you should not need to read the reference server to implement it.
-
-### Your data
-
-- By default, the reference server stores your repository at <code>~/.protocol-chaos/repository.json</code>. It belongs to you and can be exported and moved to another conforming server (§8.6).
-- The reference server keeps it in one file on the computer it runs on. Protocol Chaos has no server of its own, and the reference server sends nothing to one. Two things leave the computer, both to the model of an agent you connected, through that agent's provider: when `init` set up an organizer, the matter being organized and its recent words; and when you agree to an import, the text of the memory files it reads (keys, tokens and long numbers hidden). Over HTTP the server answers only assistants that hold a token you issued.
-- An assistant reads only what its Grant permits, and the owner can revoke a Grant at once (§8.7). Every response that carries content is recorded as a Use naming the assistant, the Events and references, and the commit (§8.8), so the owner can ask what was done with a person or a matter. A server without the Authorization and Trace levels reads everything and records nothing; connect only assistants you would trust with all of it. What an assistant reads enters its model context and is processed by its provider.
-- Assistants are told never to record passwords, tokens or identity-document numbers (§7).
-- OpenWorld reads a snapshot on your computer and writes one page there. Nothing is uploaded, and nothing is written back to the repository.
-
-### Next for the protocol
-
-- Real-session validation of recording, organizing and retrieval, one client at a time, recorded in [the status page](docs/status.md).
-- More agents for `init`, a few at a time: next Antigravity, Devin Desktop and Devin CLI, Cline, Kilo Code and Gemini CLI.
-- Recognising the same person across applications automatically (§13).
-- Deleting or forgetting content, and how that meets the Use log (§13).
-- Events held by several people (§13).
-
-The [changelog](CHANGELOG.md) lists every release.
-
-## FAQ
-
-**Does OpenWorld send my matters anywhere?** No. It reads a snapshot on your computer and saves the files there. Your own assistant does the judging, so the titles it reads go to that assistant's model provider, as anything else it reads does.
-
-**Do I need Blender, a GPU service or API keys?** No. The world is computed in JavaScript and drawn by three.js in your browser.
-
-**Can I just look around?** Choose 沉浸 to hide the dots and captions. The world has no countdowns or progress bars.
-
-**Do I need several assistants?** No. One assistant can use the same matters across new conversations. Connecting more lets them share the records, and the world grows from all of them.
-
-**What if my AI account becomes unavailable?** The matters already saved in your repository stay on your computer or server. Another compatible assistant can use them, or you can move them to a conforming implementation. Conversations that were never saved there are not covered.
-
-**Which assistants work with it?** Any MCP client. `init` sets up the eleven listed above. Over HTTP, the Remote level, assistants on other computers and cloud assistants that can reach your server share the same repository.
-
-**Where is my data?** The repository is stored where you run the server. Content an assistant reads, or the organizer processes, may be sent to that assistant's model provider. See [Your data](#your-data).
-
-## Repository contents
-
-| Path | |
-|---|---|
-| [fangcun/](fangcun/README.md) | OpenWorld (方寸 in Chinese): grows a small 3D world from a repository and packs it into one offline page. The guide for assistants is [JUDGE.md](fangcun/user/JUDGE.md), and the rules are in [COMPOSE.md](fangcun/user/COMPOSE.md). |
-| [PROTOCOL.md](PROTOCOL.md) | The specification. Normative. |
-| [conformance/](conformance/README.md) | Conformance tests that check any server over MCP. |
-| [server/](server/README.md) | The reference server, at every level from Core to Remote: over stdio on one computer, or over HTTP for several. |
-| [implementations/python/](implementations/python/README.md) | A second implementation, in Python, written from the specification alone by a writer who had not read the reference server, with its list of the places the text was ambiguous. |
-| [docs/agent-guide.md](docs/agent-guide.md) | How an assistant can use a repository well: answer first, record after, organise later. Not normative. |
-| [docs/cases-draft-0.3.md](docs/cases-draft-0.3.md) | Sixty cases for draft 0.3 (Grants, Uses, Tasks, strength, Links and the edges) with what the protocol expects. Not normative. |
-| [integrations/hermes/](integrations/hermes/protocol-chaos/README.md) | A plugin for [Hermes Agent](https://github.com/NousResearch/hermes-agent): a session overview, background recording and organizing, and optional per-turn context selection. |
+[Discussions](https://github.com/chaos-xxl/protocol-chaos/discussions) · [Issues](https://github.com/chaos-xxl/protocol-chaos/issues) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ## About
 
