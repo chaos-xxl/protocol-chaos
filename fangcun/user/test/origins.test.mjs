@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { deriveWorld } from '../derive.mjs';
 import { drawingWorld, openStories, storiesFor } from '../core/stories.js';
 import { reading, underground } from '../b/below.js';
-import { firstStory, origin, connection } from '../b/origins.js';
+import { firstStory, origin, connection, explorePlaces } from '../b/origins.js';
 
 const zh = value => value;
 const item = (id, title, parent, state = 'active') => ({ id, title, state, parents: parent ? [parent] : [] });
@@ -120,6 +120,20 @@ test('无关的旧事不进地下。旧文件没有说明时能回地面，不�
     memories: [{ key: here, index: 0, relation: '假线索', past: { title: '旧磁带' } }] };
   const past = []; openStories(file, file.pair, past);
   assert.ok(!past[0].relation);
+});
+
+test('私人探索只通向有来由的地点。载入和移除不会丢失风景或改变编号', () => {
+  const { places, paths, caves } = island();
+  const ids = places.slice();
+  const active = explorePlaces(places, paths, true);
+  assert.deepEqual(active, [places[0], places[1], ...caves.slice(0, 3)]);
+  assert.ok(!active.includes(caves[3]) && !active.includes(places[2]));
+  assert.equal(explorePlaces(places, paths, false), places);
+  assert.deepEqual(places, ids);
+  const plain = island([], events.filter(e => e.state === 'active'));
+  assert.deepEqual(explorePlaces(plain.places, plain.paths, true), plain.places.slice(0, 2));
+  const some = island([], events.filter(e => e.state === 'active' || e.id === 'x'));
+  assert.deepEqual(explorePlaces(some.places, some.paths, true), [...some.places.slice(0, 2), some.caves[0]]);
 });
 
 test('点击前按实际可载入的位置标记，狐狸窝、溪流和没记录的洞室不冒充待载入', () => {

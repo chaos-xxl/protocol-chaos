@@ -7,6 +7,7 @@
 //   fangcun --private        为本人另存含标题的 .private.html，打开就能看物件的来由
 //   fangcun --explore        另写 .local.json，打开风景网页后主动选取记录
 //   fangcun --summaries       与 --private 或 --explore 一起用，额外带入获准的近况
+//   fangcun --captions       额外带入逐条挑选的本机图注，和近况分开
 //   fangcun --records <文件>  使用 --world 时指定同一次生成的记录
 //   fangcun --desktop        另写同名 .island，只带桌面画法和配对码，不含文字、标志或脚本
 //   fangcun --open           打完用默认浏览器打开
@@ -180,17 +181,24 @@ if (personal || paired) {
   if (!Array.isArray(events)) { console.error('记录文件里没有事情列表。'); process.exit(1); }
   const sites = world.first ? clean.first.spots.map(s => [s.key]) : placedSites();
   const placed = new Set(sites.flat()), past = [], report = {};
-  const stories = storiesFor(world, events, { details: args.includes('--summaries'), placed, past, explain: true, report });
+  const stories = storiesFor(world, events, { details: args.includes('--summaries'), captions: args.includes('--captions'), placed, past, explain: true, report });
   const keys = Object.keys(stories);
   const visible = sites.filter(site => site.some(k => stories[k]));
   const displayed = Object.values(stories).flatMap(entry => entry.records).concat(past.map(m => m.past));
   const notes = new Set(displayed.filter(r => r.summary).map(r => JSON.stringify([r.title, r.summary]))).size;
+  const captions = new Set(displayed.filter(r => r.caption).map(r => JSON.stringify([r.title, r.caption]))).size;
+  const bare = visible.filter(site => {
+    const first = site.map(k => stories[k]?.records[0]).find(Boolean);
+    return !first.summary && !first.caption;
+  }).length + past.filter(m => !m.past.summary && !m.past.caption).length;
   coverage = { keys, sites: visible.length, rooms: past.length, notes };
   console.log(`可读内容 · 地上 ${coverage.sites} 处 · 地下 ${coverage.rooms} 件往事 · ${notes} 条近况（相同内容只算一次）`);
   if (visible.length) {
     // 配对码只防拿错文件，不参与画法和动画，也不是加密密钥。
     book = { format: 'fangcun-local-1', pair: randomUUID(), stories, ...(past.length && { memories: past }) };
-    if (!notes) console.log(args.includes('--summaries') ? '可读记录中没有近况，只展示已有标题。' : '默认只带标题。本人允许带入近况时可加 --summaries。');
+    if (args.includes('--captions')) console.log(`另带入 ${captions} 条所选图注。`);
+    if (bare) console.log(`${bare} 处首条记录只有标题。请核对是否还有本人愿意展示的近况或图注。`);
+    if (!notes && !captions) console.log(args.includes('--summaries') ? '可读记录中没有近况，只展示已有标题。' : '默认只带标题。本人允许带入近况时可加 --summaries。');
     if (world.source?.keepsakes?.length) console.log(`手选往事核实 ${report.chosen || 0} / ${world.source.keepsakes.length} 组。其余位置按现有关系查找。`);
     if (!past.length && !world.first) console.log('没有可从地上核对的往事。地下只展示风景。');
     const broad = keys.filter(k => stories[k].records[0].background);
@@ -202,7 +210,7 @@ if (personal || paired) {
     console.log('还没有可展示的记录。本次只生成起步风景，打开后可以带一件事上岛。');
     if (personal && !first) process.exitCode = 3;
   }
-} else if (args.includes('--summaries')) console.log('仅生成风景。要看自己的记录，请加 --private 或 --explore。');
+} else if (args.includes('--summaries') || args.includes('--captions')) console.log('仅生成风景。要看自己的记录，请加 --private 或 --explore。');
 
 // ---------------------------------------------------------------- 4. 风景版只带画法。私人版另存，所有文字只进入数据块。
 const pair = paired ? book?.pair : undefined;

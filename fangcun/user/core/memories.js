@@ -1,11 +1,18 @@
 // 地下最多留三件往事。位置和原文分开，入口仍是实际摆出来的物件。
 // 传给页面的只是该页已有的物件键、记录序号和题目，不带原始 id 或时间。
 const text = v => typeof v === 'string' ? v.trim() : '';
-function record(e, details) {
+// 近况与本次选定的图注分别授权。两者都没有时只带标题，不读取整份资料或对话。
+export function storyRecord(e, details, captions) {
   const title = text(e?.title);
   if (!title || title === e.id) return null;
   const summary = details && text(e.progress?.text ?? e.progress);
-  return summary ? { title, summary } : { title };
+  const caption = captions && text(e.caption);
+  return { title, ...(summary && { summary }), ...(caption && caption !== title && caption !== summary && { caption }) };
+}
+
+// 读入时合在同一张卡里，让搜索、悬浮和地下往事读到相同的文字。兼容旧版配对文件。
+export function storyText(row) {
+  return [text(row?.caption), text(row?.summary)].filter(Boolean).join('\n');
 }
 
 // 日期只在快照已有时用来排位。不要求用户补历史，也不把几次修改推断成活跃了多久。
@@ -17,13 +24,13 @@ function stamp(value) {
 
 const links = ['part', 'whole', 'peer', 'descendant', 'ancestor', 'branch'];
 
-export function memories({ by, parents, usable, sources, details, guide, picks, explain, report }) {
+export function memories({ by, parents, usable, sources, details, captions, guide, picks, explain, report }) {
   // 只给仓库虚构样例使用。每一个问题都对应原样例里能核实的两条记录。
   if (guide) {
     const rows = [];
     for (const [a, b, kind, now, old, question] of guide) {
       if (!usable(a) || !usable(b) || by.get(a).state !== 'active' || by.get(b).state !== 'dormant') continue;
-      const origin = record(by.get(a), details), past = record(by.get(b), details);
+      const origin = storyRecord(by.get(a), details, captions), past = storyRecord(by.get(b), details, captions);
       if (origin && past) rows.push({ kind, now, old, question, origin, past });
     }
     return rows.slice(0, 3);
@@ -60,7 +67,7 @@ export function memories({ by, parents, usable, sources, details, guide, picks, 
   if (Array.isArray(picks)) for (const choice of picks.slice(0, 3)) {
     const from = active.get(choice?.from), id = choice?.to, via = choice?.via;
     if (!from || by.get(id)?.state !== 'dormant' || !usable(id)) continue;
-    const past = record(by.get(id), details);
+    const past = storyRecord(by.get(id), details, captions);
     if (!past) continue;
     const a = parents.get(from.id), b = parents.get(id);
     let relation, bridge;
@@ -68,7 +75,7 @@ export function memories({ by, parents, usable, sources, details, guide, picks, 
     else if (a.includes(id)) relation = 'whole';
     else if (a.some(p => usable(p) && b.includes(p))) relation = 'peer';
     else if (via !== id && via !== from.id && usable(via)) {
-      bridge = record(by.get(via), false)?.title;
+      bridge = storyRecord(by.get(via), false)?.title;
       if (!bridge) continue;
       const middle = parents.get(via);
       if (b.includes(via) && middle.includes(from.id)) relation = 'descendant';
@@ -87,7 +94,7 @@ export function memories({ by, parents, usable, sources, details, guide, picks, 
     const parent = active.get(ps.find(p => active.has(p)));
     const from = parent || childOf.get(id) || childOf.get(ps.find(p => childOf.has(p)));
     const relation = parent ? 'part' : childOf.has(id) ? 'whole' : 'peer';
-    const past = from && record(e, details);
+    const past = from && storyRecord(e, details, captions);
     if (!past) continue;
     const first = stamp(e.createdAt), last = stamp(e.progress?.timestamp);
     const span = first !== null && last !== null ? Math.max(0, last - first) : 0;
@@ -113,7 +120,7 @@ export function readMemories(data, stories) {
     const key = row?.key, index = row?.index;
     if (typeof key !== 'string' || !Object.hasOwn(stories, key) || !Number.isInteger(index) || index < 0) continue;
     if (!stories[key].records[index] || data.stories[key].records.length !== stories[key].records.length) continue;
-    const title = text(row.past?.title), summary = text(row.past?.summary);
+    const title = text(row.past?.title), summary = storyText(row.past);
     const relation = links.includes(row.relation) ? row.relation : null;
     const bridge = ['descendant', 'ancestor', 'branch'].includes(relation) && text(row.bridge);
     if (title) rows.push({ key, index, past: summary ? { title, summary } : { title },

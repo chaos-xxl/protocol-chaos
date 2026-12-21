@@ -3,7 +3,7 @@
 import { firstDrawing, withdrawnIds } from './first.js';
 import { worldSeed } from './scene.js';
 import { connect, readLinks } from './threads.js';
-import { memories, readMemories } from './memories.js';
+import { memories, readMemories, storyRecord, storyText } from './memories.js';
 
 const text = value => typeof value === 'string' ? value.trim() : '';
 
@@ -44,7 +44,7 @@ export function drawingWorld(world, { report = false, visit = null } = {}) {
 }
 
 /** 只关联直接来源；可额外指定一件直属的小事。进展只在明确要求时读取，绝不从标题生成引语。 */
-export function storiesFor(world, events, { details = false, highlights = world.source?.highlights || {}, placed, trail, past, guide, explain = false, report } = {}) {
+export function storiesFor(world, events, { details = false, captions = false, highlights = world.source?.highlights || {}, placed, trail, past, guide, explain = false, report } = {}) {
   const removed = withdrawnIds(events);
   const by = new Map(), parents = new Map(), alive = new Map();
   for (const e of events || []) if (typeof e?.id === 'string' && e.id) {
@@ -90,12 +90,11 @@ export function storiesFor(world, events, { details = false, highlights = world.
     if (shared) for (const id of ids) if (!shared.has(id)) focus.push(id);
     const records = [];
     for (const id of new Set([...focus, ...ids])) {
-      const e = by.get(id), title = text(e.title);
-      if (!title || title === id) continue;
-      const summary = details && text(e.progress?.text ?? e.progress);
+      const record = storyRecord(by.get(id), details, captions);
+      if (!record) continue;
       if (!shared?.has(id)) sources.push({ key, id, kind: src.kind, index: records.length });
       const background = object && (shared?.has(id) || (owners.get(id) > 1 && ids.length === 1));
-      records.push({ title, ...(summary && { summary }), ...(background && { background: true }) });
+      records.push(background ? { ...record, background: true } : record);
     }
     if (records.length) {
       const label = text(src.label) || text(by.get(ids[0])?.label);
@@ -105,7 +104,7 @@ export function storiesFor(world, events, { details = false, highlights = world.
   drawingWorld(world, { visit });
   const fictional = world.source?.fictional === true;
   connect(result, sources, parents, usable, fictional ? trail : null);
-  if (past) past.push(...memories({ by, parents, usable, sources, details, guide: fictional ? guide : null, picks: world.source?.keepsakes, explain, report }));
+  if (past) past.push(...memories({ by, parents, usable, sources, details, captions, guide: fictional ? guide : null, picks: world.source?.keepsakes, explain, report }));
   return result;
 }
 
@@ -116,7 +115,7 @@ export function openStories(data, pair, past) {
   for (const [key, value] of Object.entries(data.stories || {})) {
     if (!/^r\d+(?:p\d+(?:i\d+)?)?$/.test(key) || !Array.isArray(value?.records)) continue;
     const records = value.records.filter(r => text(r?.title)).map(r => ({
-      title: text(r.title), summary: text(r.summary), ...(r.background === true && { background: true }),
+      title: text(r.title), summary: storyText(r), ...(r.background === true && { background: true }),
     }));
     if (records.length) out[key] = { label: text(value.label), records };
   }

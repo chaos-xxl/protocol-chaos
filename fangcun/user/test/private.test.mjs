@@ -9,9 +9,9 @@ import { spawnSync } from 'node:child_process';
 import { loadWorld } from '../web/load.js';
 import { exported } from '../core/local.mjs';
 import { openStories } from '../core/stories.js';
-import { featuresOf } from '../b/features.js';
+import { featuresOf, describe, matchStory } from '../b/features.js';
 import { reading, underground } from '../b/below.js';
-import { firstStory } from '../b/origins.js';
+import { firstStory, explorePlaces } from '../b/origins.js';
 
 const cli = fileURLToPath(new URL('../fangcun.mjs', import.meta.url));
 const ready = existsSync(new URL('../dist/fangcun.js', import.meta.url)) || existsSync(new URL('../../viewer/node_modules/three', import.meta.url));
@@ -76,6 +76,69 @@ runTest('私人版 · 一句话也能首次打开和重开。风景、桌角、�
   run([...input, '--private', '--summaries']);
   assert.match(read('sea.private.html'), /橙色相机带/);
   assert.doesNotMatch(read('sea.html'), /橙色相机带/);
+});
+
+runTest('标题、图注和近况分别选择。起步岛能按图注搜索，风景和桌角不带文字', async t => {
+  const { save, run, read, page } = setup(t);
+  const caption = '旧灯塔下拍过一只白鹭。';
+  save('mine.json', [{ ...one, caption, facts: { plan: '未选择的整份计划' } }]);
+  const args = ['--input', 'mine.json', '--private', '--out', 'bay.html'];
+  assert.match(run(args), /1 处首条记录只有标题/);
+  assert.doesNotMatch(read('bay.private.html'), /一只白鹭|橙色相机带|整份计划/);
+  run([...args, '--summaries']);
+  assert.doesNotMatch(read('bay.private.html'), /一只白鹭|整份计划/);
+  const log = run([...args, '--captions', '--desktop', '--explore']);
+  assert.match(log, /0 条近况/);
+  assert.match(log, /1 条所选图注/);
+  assert.doesNotMatch(log, /首条记录只有标题|一只白鹭/);
+  for (const f of ['bay.private.html', 'bay.local.json']) {
+    assert.match(read(f), /一只白鹭/);
+    assert.doesNotMatch(read(f), /橙色相机带|整份计划/);
+  }
+  for (const f of ['bay.html', 'bay.island']) assert.doesNotMatch(read(f), /一只白鹭|橙色相机带|整份计划/);
+  run([...args, '--summaries', '--captions']);
+  const { scene, stories } = await open(page('bay.private.html'));
+  const { entries } = featuresOf(scene);
+  const { paths } = reading(entries, [], stories);
+  const node = firstStory(entries, paths);
+  assert.equal(node.record.summary, caption + '\n' + one.progress.text);
+  assert.equal(paths.at(node.f, '白鹭'), node);
+  assert.match(matchStory(node.f, describe(node.f, stories), '白鹭').line, /一只白鹭/);
+});
+
+runTest('无近况的地标与地下往事显示各自的图注。拒绝撤回的文字，不能凭空产生第四间房', async t => {
+  const { save, run, read, page } = setup(t);
+  const rows = [
+    { id: 'port', title: '老港游记', state: 'active' },
+    { id: 'bridge', parent: 'port', title: '初夏的桥', state: 'active', caption: '和姨妈在桥边喝了一壶桂花茶。' },
+    { id: 'film', parent: 'bridge', title: '旧照片', state: 'dormant', caption: '底片收在蓝色的铁盒里。</script><em>只当文字</em>' },
+    { id: 'other', parent: 'bridge', title: '不展示', state: 'dormant', caption: '不该写出去的图注', allowed: false },
+  ];
+  save('snapshot.json', { version: 'day', events: rows });
+  save('judgement.json', { repositoryVersion: 'day', tones: { port: 'street' },
+    items: { bridge: [{ kind: 'landmark', name: 'bridge', label: '石桥', category: 'ruin' }] },
+    keepsakes: [{ from: 'bridge', to: 'film' }] });
+  const args = ['--private', '--explore', '--summaries'];
+  const before = run(args);
+  assert.match(before, /首条记录只有标题/);
+  assert.doesNotMatch(read('fangcun.private.html'), /桂花茶|蓝色的铁盒/);
+  const log = run([...args, '--captions']);
+  assert.match(log, /2 条所选图注/);
+  assert.doesNotMatch(log, /桂花茶|蓝色的铁盒/);
+  assert.doesNotMatch(read('fangcun.html'), /桂花茶|蓝色的铁盒/);
+  for (const f of ['fangcun.private.html', 'fangcun.local.json']) assert.doesNotMatch(read(f), /不该写出去/);
+  assert.doesNotMatch(read('fangcun.private.html'), /<em>只当文字/);
+  const { scene, stories, past } = await open(page('fangcun.private.html'));
+  const { entries } = featuresOf(scene);
+  const caves = underground(entries, { rooms: [0, 1, 2].map(key => ({ key, s: 1, u: 1, level: 0 })),
+    den: { key: 3, s: 0, u: 1, level: 0 } }, zh => zh);
+  const { paths } = reading(entries, caves, stories, past);
+  const active = explorePlaces(entries, paths, true);
+  assert.deepEqual(active.filter(f => f.chamber), [caves[0]]);
+  const marker = active.find(f => f.kind === 'landmark');
+  assert.equal(paths.at(marker).record.summary, rows[1].caption);
+  assert.equal(paths.at(caves[0]).record.summary, rows[2].caption);
+  assert.equal(paths.at(caves[0]).origin.record.summary, rows[1].caption);
 });
 
 runTest('私人版 · 选择打开时指向本人文件。切回风景只清理能核实的同组副本', t => {

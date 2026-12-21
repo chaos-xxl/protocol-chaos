@@ -83,9 +83,10 @@ export function firstRecords(input) {
   for (const { id, row, title, parents } of rows.values()) {
     if (!live.has(id) || !title || title === id) continue;
     const progress = string(row.progress?.text ?? row.progress) || string(row.summary);
+    const caption = string(row.caption);
     const items = Array.isArray(row.items) ? row.items : row.item ? [row.item] : [];
     records.push({ id, title, parents: [...parents].filter(p => live.has(p) && rows.get(p).title && rows.get(p).title !== p),
-      tone: row.tone, items, ...(progress && { progress }) });
+      tone: row.tone, items, ...(progress && { progress }), ...(caption && { caption }) });
   }
   if (list.length && !records.length && ![...rows.values()].some(r => r.removed))
     throw new Error('没有可展示的记录，请检查标题或上下级。已保留上一次的岛。');

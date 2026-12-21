@@ -11,6 +11,11 @@ export function origin(f, paths, pending, coverage) {
   return 'scenery';
 }
 
+// 有本人记录时，目录、圆点和镜头只能到达有来源的地方。风景版和虚构导览保持原样。
+export function explorePlaces(places, paths, withRecords) {
+  return withRecords ? places.filter(f => paths.records(f).length > 0) : places;
+}
+
 export const priorityOf = { story: 0, context: 1, waiting: 2, scenery: 3 };
 
 export function tag(state, tr) {

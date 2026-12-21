@@ -4,7 +4,7 @@ import { notebook } from './first.js';
 import { openStories } from '../core/stories.js';
 import { describe, featuresOf, matchStory } from './features.js';
 import { onward } from './trails.js';
-import { connection, firstStory, origin, priorityOf, tag } from './origins.js';
+import { connection, explorePlaces, firstStory, origin, priorityOf, tag } from './origins.js';
 import { underground, locateRoom, roomAt, roomView, reading } from './below.js';
 import { gestures } from './view.js';
 import { sight, blocks } from './sight.js';
@@ -229,6 +229,7 @@ export function explore({ canvas, camera, world, meshes, moving, swap, landing, 
     else select(caves[0]);
   }, true, 'fc-below fc-float');
   function showBelow() {
+    below.hidden = open || (!!stories && !fictional && !pairs.length);
     const label = pairs.length ? tr('岛下往事', 'Past stories') :
       pair && !stories && (coverage?.rooms || !coverage) ? tr('去岛下', 'Go below') : tr('岛下风景', 'Scenery below');
     below.querySelector('span').textContent = label;
@@ -311,7 +312,7 @@ export function explore({ canvas, camera, world, meshes, moving, swap, landing, 
     pointer.set((x - rect.left) / rect.width * 2 - 1, 1 - (y - rect.top) / rect.height * 2);
     ray.setFromCamera(pointer, camera);
     const cave = roomAt(caves, orbit.pose, ray.ray, cliffs?.expanded);
-    if (cave) return cave;
+    if (cave) return ordered.includes(cave) ? cave : null;
     hits.length = 0;
     ray.intersectObjects(touch ? liveSurfaces : pickable, false, hits);
     for (const h of hits) {
@@ -323,7 +324,7 @@ export function explore({ canvas, camera, world, meshes, moving, swap, landing, 
         const kind = touchKind(h);
         if (kind) { answer(kind, h.point); return; }
       }
-      if (f || !meta.def?.water) return first && !ordered.includes(f) ? null : f;
+      if (f || !meta.def?.water) return ordered.includes(f) ? f : null;
     }
   }
   function hover(e) {
@@ -464,7 +465,7 @@ export function explore({ canvas, camera, world, meshes, moving, swap, landing, 
     panel.hidden = !open;
     panel.classList.toggle('focused', !!f);
     start.hidden = hint.hidden = open || !entries.length;
-    below.hidden = open;
+    showBelow();
     if (first) showWelcome();
     start.setAttribute('aria-expanded', open);
     content.replaceChildren(); head.replaceChildren(); nav.replaceChildren();
@@ -610,7 +611,7 @@ export function explore({ canvas, camera, world, meshes, moving, swap, landing, 
       // 同一条近况只属于共同的事，不作为每个物件的近况反复展开。
       if (r.summary && r.background) {
         const more = el('details', 'fc-also');
-        more.append(el('summary', '', tr('看这件事的近况', 'Read the shared update')), el('p', '', r.summary));
+        more.append(el('summary', '', tr('看这件事的详情', 'Read the shared details')), el('p', '', r.summary));
         const term = query.trim().toLowerCase();
         more.open = !!term && r.summary.toLowerCase().includes(term);
         more.ontoggle = measure;
@@ -661,12 +662,12 @@ export function explore({ canvas, camera, world, meshes, moving, swap, landing, 
       }
     }
     if (first && current) content.append(journal.tools(f, current.record, writeNote));
-    const companion = f.companion && entries.find(t => t.keys.includes(f.companion));
+    const companion = f.companion && ordered.find(t => t.keys.includes(f.companion));
     if (companion && !current?.options.some(link => link.node.f === companion) && !walked.some(n => n.f === companion))
       content.append(button(tr('转过去看', 'Find ') + describe(companion, stories).title, 'compass', () => select(companion), true, 'fc-link'));
   }
   function select(f, node = null, action = 'start') {
-    if (!enabled || quiet || (first && !ordered.includes(f)) || (active === f && (!node || node === current))) return;
+    if (!enabled || quiet || !ordered.includes(f) || (active === f && (!node || node === current))) return;
     if (forest && node && node === story?.source?.crossing?.node) sound.tap(3);
     const same = active === f;
     if (fictional && !node && current) {
@@ -678,7 +679,7 @@ export function explore({ canvas, camera, world, meshes, moving, swap, landing, 
     if (action === 'switch' && walked.at(-1) === node) walked.pop();
     current = node || paths.at(f, query);
     const parent = points[f.id].parent?.f;
-    const back = !query.trim() && parent && (parent === active || parent === room?.f);
+    const back = !query.trim() && parent && ordered.includes(parent) && (parent === active || parent === room?.f);
     if (f.chamber?.level === 2) cliffs.deepen(true);
     openPanel(f);
     if (f.chamber) {
@@ -831,6 +832,11 @@ export function explore({ canvas, camera, world, meshes, moving, swap, landing, 
   }
   function updateOrigins() {
     const pending = pair && !stories;
+    if (!first) {
+      // 配套记录可以载入和移除。每次从完整地点开始，避免上一次的筛选或圆点残留。
+      for (const p of points) { p.pin.hidden = true; p.matches = true; }
+      pins = explorePlaces(places, paths, !!stories && !fictional).map(f => points[f.id]);
+    }
     const rank = p => first && p.f.kind === 'post' ? -1 : p.rank < 0 ? 50 : p.rank;
     for (const p of pins) {
       const state = origin(p.f, paths, pending, coverage);
@@ -862,7 +868,7 @@ export function explore({ canvas, camera, world, meshes, moving, swap, landing, 
     } else hint.textContent = welcomeHint;
   }
   function replaceBook(data, past) {
-    ({ stories, paths, pairs } = reading(ordered, caves, data, past));
+    ({ stories, paths, pairs } = reading(first ? ordered : places, caves, data, past));
     clearTrail(); showSource(); showBelow();
     updateOrigins();
   }
