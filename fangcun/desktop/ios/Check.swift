@@ -30,6 +30,24 @@ enum Check {
             do { try save(list, text, "sun"); fatalError("无效数据替换了风景") } catch {}
             precondition(store.read()?.revision == first.revision && store.read()?.sky == .rain)
         }
+        let source = try JSONSerialization.jsonObject(with: Data(island.utf8)) as! [String: Any]
+        func withRooms(_ count: Any, paired: Bool = true) throws -> String {
+            var data = source
+            if paired { data["pair"] = UUID().uuidString.lowercased() }
+            data["rooms"] = count
+            return String(decoding: try JSONSerialization.data(withJSONObject: data), as: UTF8.self)
+        }
+        for count in 0...3 {
+            let text = try withRooms(count)
+            try save(pictures, text, "rain")
+            precondition(store.read()?.island == text)
+        }
+        let keep = store.read()!.revision
+        for bad in try [withRooms(1, paired: false), withRooms(-1), withRooms(4), withRooms(true),
+                        withRooms(1.5), withRooms("1"), withRooms(NSNull())] {
+            do { try save(pictures, bad, "sun"); fatalError("无效洞室数替换了风景") } catch {}
+            precondition(store.read()?.revision == keep)
+        }
         try save(pictures, island, "wind")
         try store.choose(.snow, for: first.revision)
         let second = store.read()!
@@ -38,6 +56,6 @@ enum Check {
         try store.choose(.rain, for: second.revision)
         precondition(store.read() == nil)
         try store.forget()
-        print("共享目录读写、旧按钮、无效图像、清空均通过。")
+        print("共享目录读写、配对洞室数、旧按钮、无效图像、清空均通过。")
     }
 }

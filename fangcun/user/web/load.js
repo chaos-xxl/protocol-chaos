@@ -38,8 +38,8 @@ export async function loadWorld(base = '/data/', { layout = 'place', file = 'wor
       const past = [], stories = openStories(data.personal, data.edition, past);
       return { ...built, fictional: false, personal: true, stories, past, roomCount: past.length, lines: [...notes, ...built.lines] };
     }
-    // 关闭界面拍图时也按同一份往事开洞。旧配对文件没有数量，仍需给载入后的记录留位置。
-    const roomCount = data.pair ? (data.coverage?.rooms ?? 3) : (data.personal?.memories?.length ?? 0);
+    // 配对网页有完整清单，桌角只带洞室数。0 表示没有往事，仅给缺少数量的旧文件预留位置。
+    const roomCount = data.pair ? (data.coverage?.rooms ?? data.rooms ?? 3) : (data.personal?.memories?.length ?? 0);
     return { ...built, fictional, roomCount, pair: data.pair, coverage: data.pair ? data.coverage : null,
       scenery: !window.__fcDesk && !data.pair && !data.personal && !fictional, lines: [...notes, ...built.lines] };
   }

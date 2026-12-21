@@ -1,7 +1,11 @@
 // 由本机宿主发来的操作只有固定几种。测试不打开浏览器，也不读取磁盘里的岛。
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { prepare } from './boot.js';
+import { exportData } from '../user/b/lodge.js';
+import { loadWorld } from '../user/web/load.js';
 import { readIsland, packIsland } from '../user/core/island.js';
 import { firstWorld } from '../user/core/first.js';
 
@@ -38,7 +42,40 @@ async function shell(t, platform, input = '') {
   return { script, dispatch, calls, messages, host };
 }
 
+const diver = JSON.parse(readFileSync(new URL('../user/examples/diver/world.json', import.meta.url)));
+const current = () => loadWorld('/examples/diver/', { withStories: true, editable: true });
+
+test('网页另存只带洞室数，不带完整地点清单。取消配对时连数量一起移除', async t => {
+  const { script } = await shell(t, 'mac');
+  const pair = randomUUID(), ui = { files: () => null };
+  for (const rooms of [0, 1, 2, 3]) {
+    script.textContent = JSON.stringify({ world: diver, pair, coverage: { rooms, keys: ['only-in-page'], sites: 12, notes: 8 } });
+    const saved = await exportData(ui, 'paper');
+    assert.equal(readIsland(saved).rooms, rooms);
+    assert.doesNotMatch(saved, /coverage|only-in-page|sites|notes/);
+    script.textContent = saved;
+    assert.equal((await current()).roomCount, rooms);
+    assert.equal(await exportData(ui, 'paper'), saved);
+  }
+  script.textContent = await packIsland(diver, { pair });
+  assert.equal((await current()).roomCount, 3);
+  assert.equal(readIsland(await exportData(ui, 'paper')).rooms, undefined);
+  script.textContent = await packIsland(firstWorld([]), { pair, rooms: 0 });
+  const edited = readIsland(await exportData({ files: () => ({ keys: new Set(), linked: false }) }, 'soft'));
+  assert.equal(edited.pair, undefined);
+  assert.equal(edited.rooms, undefined);
+});
+
 for (const platform of ['mac', 'windows', 'android', 'ios']) {
+  test(platform + ' · 重开配对桌角文件保留实际洞室数和配对码', async t => {
+    const pair = randomUUID(), text = await packIsland(diver, { pair, rooms: 2 });
+    const { messages } = await shell(t, platform, text);
+    const view = await current();
+    assert.deepEqual(messages, []);
+    assert.equal(view.pair, pair);
+    assert.equal(view.roomCount, 2);
+    assert.equal(await exportData({ files: () => null }, 'clay'), text);
+  });
   test(platform + ' · 换岛先核对绘图数据，保护本次编辑', async t => {
     const { script, dispatch, calls, messages, host } = await shell(t, platform, '{"format":"made-up","title":"草稿"}');
     assert.deepEqual(messages.splice(0), ['invalid']);

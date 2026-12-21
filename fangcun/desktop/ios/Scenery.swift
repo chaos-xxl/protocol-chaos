@@ -62,9 +62,15 @@ struct Scenery {
         guard dto.island.utf8.count <= Self.islandLimit,
               let drawing = try JSONSerialization.jsonObject(with: Data(dto.island.utf8)) as? [String: Any],
               drawing["format"] as? String == "fangcun-island-1",
-              drawing.keys.allSatisfy({ ["format", "world", "stock", "pair", "look"].contains($0) }),
+              drawing.keys.allSatisfy({ ["format", "world", "stock", "pair", "look", "rooms"].contains($0) }),
               dto.pictures.count == Sky.allCases.count, dto.pictures.allSatisfy({ Self.image($0) != nil })
         else { throw Problem.invalid }
+        if let value = drawing["rooms"] {
+            // 兼容没有数量的旧岛。JSON 的布尔值也能桥接为 Int，须单独排除。
+            guard let pair = drawing["pair"] as? String, UUID(uuidString: pair) != nil,
+                  CFGetTypeID(value as CFTypeRef) != CFBooleanGetTypeID(),
+                  let rooms = value as? Int, (0...3).contains(rooms) else { throw Problem.invalid }
+        }
         let view = ViewData(revision: UUID(), island: dto.island, pictures: dto.pictures, sky: Sky(rawValue: dto.weather) ?? .sun)
         var folder = directory
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

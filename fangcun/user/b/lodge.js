@@ -4,7 +4,7 @@ import { placesFor, slotKey } from '../core/first.js';
 import { lodgeStyle } from './lodgeStyle.js';
 
 // 桌角文件只选取可见物件。起步岛编辑过记录或位置后不再使用旧的配对码。
-function exportData(ui, look) {
+export function exportData(ui, look) {
   const data = embeddedData(), world = data.world;
   const notes = ui.files();
   if (world.first && notes) {
@@ -13,7 +13,8 @@ function exportData(ui, look) {
     world.first.spots = placesFor(theme).filter(k => keys.has(slotKey(k))).map(kind => ({ kind }));
   }
   // 私人版也只带画法到桌角，不把内嵌记录交给桌面导出。
-  return packIsland(world, { items: data.items, stock: data.stock, pair: data.pair, look });
+  const rooms = data.coverage?.rooms ?? data.rooms;
+  return packIsland(world, { items: data.items, stock: data.stock, pair: data.pair, rooms, look });
 }
 
 function menu(ui, native, pop, phone, pack) {

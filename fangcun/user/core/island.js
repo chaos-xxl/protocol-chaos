@@ -67,12 +67,13 @@ async function known(source) {
   return index < 0 ? null : index;
 }
 
-export async function packIsland(source, { items, pair, stock, look } = {}) {
+export async function packIsland(source, { items, pair, rooms, stock, look } = {}) {
   const world = drawingWorld(source);
   check(world, pair);
   const names = aliases(world);
   const refs = stock ?? await Promise.all(names.map(name => known(Object.hasOwn(items || {}, name) ? items[name] : null)));
-  const data = { format, world, stock: refs, ...(pair && { pair }) };
+  // 只带开洞需要的数量。取消配对时，数量也一起去掉。
+  const data = { format, world, stock: refs, ...(pair && { pair, rooms }) };
   if (look !== undefined && look !== 'clay') data.look = look;
   const text = JSON.stringify(data);
   readIsland(text);
@@ -92,7 +93,7 @@ export function readIsland(text) {
     expect(typeof text === 'string' && text.length <= MAX_ISLAND);
     const data = JSON.parse(text);
     expect(data?.format === format);
-    const { pair, stock, look } = data;
+    const { pair, rooms, stock, look } = data;
     expect(look === undefined || look === 'soft' || look === 'paper');
     check(data.world, pair);
     const world = drawingWorld(data.world);
@@ -100,6 +101,10 @@ export function readIsland(text) {
     expect(list(stock, 512) && names.length === stock.length);
     for (const id of stock) expect(id === null || (Number.isInteger(id) && id >= 0 && id < exhibits.length));
     const canonical = { format, world, stock: [...stock], ...(pair && { pair }) };
+    if (rooms !== undefined) {
+      expect(pair && Number.isInteger(rooms) && rooms >= 0 && rooms <= 3);
+      canonical.rooms = rooms;
+    }
     if (look) canonical.look = look;
     expect(equal(canonical, data));
     return canonical;

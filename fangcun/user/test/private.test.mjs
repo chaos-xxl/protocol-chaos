@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { loadWorld } from '../web/load.js';
 import { exported } from '../core/local.mjs';
+import { readIsland } from '../core/island.js';
 import { openStories } from '../core/stories.js';
 import { featuresOf, describe, matchStory } from '../b/features.js';
 import { reading, underground } from '../b/below.js';
@@ -119,7 +120,7 @@ runTest('无近况的地标与地下往事显示各自的图注。拒绝撤回�
   save('judgement.json', { repositoryVersion: 'day', tones: { port: 'street' },
     items: { bridge: [{ kind: 'landmark', name: 'bridge', label: '石桥', category: 'ruin' }] },
     keepsakes: [{ from: 'bridge', to: 'film' }] });
-  const args = ['--private', '--explore', '--summaries'];
+  const args = ['--private', '--explore', '--summaries', '--desktop'];
   const before = run(args);
   assert.match(before, /首条记录只有标题/);
   assert.doesNotMatch(read('fangcun.private.html'), /桂花茶|蓝色的铁盒/);
@@ -134,6 +135,9 @@ runTest('无近况的地标与地下往事显示各自的图注。拒绝撤回�
   assert.equal(roomCount, 1);
   assert.equal((await open(mine, false)).roomCount, 1);
   assert.equal((await open(page('fangcun.html'))).roomCount, 1);
+  const desk = () => open(readIsland(read('fangcun.island')));
+  assert.equal((await desk()).roomCount, 1);
+  assert.doesNotMatch(read('fangcun.island'), /桂花茶|蓝色的铁盒|不展示|旧照片/);
   const { entries } = featuresOf(scene);
   const caves = underground(entries, { rooms: [0, 1, 2].map(key => ({ key, s: 1, u: 1, level: 0 })),
     den: { key: 3, s: 0, u: 1, level: 0 } }, zh => zh);
@@ -151,6 +155,7 @@ runTest('无近况的地标与地下往事显示各自的图注。拒绝撤回�
   run(args);
   assert.equal((await open(page('fangcun.private.html'))).roomCount, 0);
   assert.equal((await open(page('fangcun.html'))).roomCount, 0);
+  assert.equal((await desk()).roomCount, 0);
 });
 
 test('随助手分发的本人查看说明与命令行 guide 保持一致', () => {
@@ -302,6 +307,7 @@ runTest('私人版 · 虚构行程里的地标、地下旧事和文字边界一�
   const { paths, pairs } = reading(entries, caves, stories, past);
   assert.equal(paths.at(top.find(f => f.kind === 'landmark')).record.title, rows[1].title);
   assert.equal(pairs.length, 3);
+  assert.equal((await open(readIsland(read('fangcun.island')))).roomCount, 3);
   assert.equal(pairs[0].source.record.title, rows[1].title);
   assert.equal(paths.at(caves[0]).record.title, '另一本相册');
   assert.equal(paths.at(caves[0]).record.summary, rows[5].progress.text);

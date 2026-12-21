@@ -9,7 +9,7 @@
 //   fangcun --summaries       与 --private 或 --explore 一起用，额外带入获准的近况
 //   fangcun --captions       额外带入逐条挑选的本机图注，和近况分开
 //   fangcun --records <文件>  使用 --world 时指定同一次生成的记录
-//   fangcun --desktop        另写同名 .island，只带桌面画法和配对码，不含文字、标志或脚本
+//   fangcun --desktop        另写同名 .island，配对时带配对码和洞室数，不含文字、标志或脚本
 //   fangcun --open           打完用默认浏览器打开，单独使用不会清理旧记录
 //   fangcun --remove-unselected  明确移除上次配套、本次未选的私人版或记录副本
 //   fangcun mcp              仅在对话中看虚构风景。启动时可用 --island <文件> 选一座岛
@@ -271,7 +271,7 @@ if (present(privateFile) && (edition || prior?.edition)) {
 }
 if (edition) files.push([privateFile, page(true)]);
 if (companion || (matched && (paired || removeUnselected))) files.push([local, companion || null]);
-if (desktop) files.push([desktop, await packIsland(clean, { pair, items: shapes })]);
+if (desktop) files.push([desktop, await packIsland(clean, { pair, rooms: coverage?.rooms, items: shapes })]);
 saveGroup(files);
 if (files.some(([file, value]) => file === privateFile && value === null)) console.log('已切换输出方式，已移除上次与此网页配套的私人版。');
 if (files.some(([file, value]) => file === local && value === null)) console.log('已移除上次与此网页配套的 .local.json。');

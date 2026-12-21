@@ -87,6 +87,22 @@ test('桌角 · 起步场景的配对码可留，标题和私人编号不随岛�
   assert.equal(await packIsland(parsed.world, { pair }), text);
 });
 
+test('桌角 · 往事数量仅随配对文件传递，拒绝其他类型和额外记录字段，兼容旧文件', async () => {
+  const pair = randomUUID(), world = JSON.parse(open('examples/diver/world.json'));
+  const legacy = readIsland(await packIsland(world, { pair }));
+  assert.equal(legacy.rooms, undefined);
+  for (const rooms of [0, 1, 2, 3]) {
+    const saved = readIsland(await packIsland(world, { pair, rooms }));
+    assert.deepEqual(saved, { ...legacy, rooms });
+  }
+  for (const rooms of [-1, 4, 1.5, true, false, null, '2', [1], { title: '不能带走' }]) {
+    assert.throws(() => readIsland(JSON.stringify({ ...legacy, rooms })), /\.island/);
+    await assert.rejects(packIsland(world, { pair, rooms }), /\.island/);
+  }
+  assert.throws(() => readIsland(JSON.stringify({ ...legacy, pair: undefined, rooms: 0 })), /\.island/);
+  assert.throws(() => readIsland(JSON.stringify({ ...legacy, coverage: { rooms: 1, keys: ['id'] } })), /\.island/);
+});
+
 test('桌角 · 准备输出失败时不留下半套网页和记录', t => {
   const root = fs.mkdtempSync(join(tmpdir(), 'fc-bundle-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -118,6 +134,7 @@ test('桌角 · 显式开关才另存桌面数据，错名文件保留原样', {
   assert.equal(run('--desktop').status, 0);
   const saved = readIsland(fs.readFileSync(island, 'utf8'));
   assert.equal(saved.pair, exported(html).pair);
+  assert.equal(saved.rooms, 0);
   assert.equal(saved.pair, JSON.parse(fs.readFileSync(join(root, 'home.local.json'), 'utf8')).pair);
 });
 test('桌角 · 手捏和手绘可带到其他设备，默认画风省略字段，拒绝自定义内容', async () => {
