@@ -127,7 +127,8 @@ let selectedSky = Object.hasOwn(skyNames, params.get('weather')) ? params.get('w
 let strength = Math.max(.16, Math.min(1, Number(params.get('strength')) || 1));
 let drawnAngle = null;
 const sound = byId('sound');
-const copy = byId('copy-prompt');
+const copy = byId('copy-prompt'), starter = byId('copy-starter');
+starter.hidden = false;
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const frontTime = 5; // Assembly followed by three seconds of life.
 let language = document.documentElement.lang === 'en' ? 'en' : 'zh';
@@ -176,7 +177,7 @@ function updateLink() {
 
 function address(visit) {
   const key = worlds[current].key;
-  const q = new URLSearchParams({world: key, lang: language, v: 'first1'});
+  const q = new URLSearchParams({world: key, lang: language, v: 'people1'});
   if (paper) q.set('style', 'paper');
   setSkyParams(q);
   if (visit) q.set('visit', visit);
@@ -185,6 +186,10 @@ function address(visit) {
 }
 
 function syncDestinations() {
+  const start = new URLSearchParams({ world: worlds[current].key, lang: language, draw: '1' });
+  if (paper) start.set('style', 'paper');
+  setSkyParams(start);
+  for (const link of document.querySelectorAll('.start-island')) link.href = 'worlds/first.html?' + start;
   openWorld.href = address();
   below.href = address('below');
   note.href = address('study');
@@ -302,42 +307,39 @@ function playLabel() {
   const zh = byId('drag-hint').querySelector('[data-zh]'), en = byId('drag-hint').querySelector('[data-en]');
   zh.textContent = alive ? (sea ? '点海面' : '点树梢') + ' · 拖动旋转' : '左右拖动旋转';
   en.textContent = alive ? (sea ? 'Tap sea' : 'Tap trees') + ' · Drag' : 'Drag to rotate';
-  // Keep the invitation stable while loading. The fallback movie has no hit targets.
-  const show = !motion.matches && (sea || forest) && !paused && !viewer.classList.contains('fallback');
-  document.querySelector('[data-zh] .hint').textContent = show
-    ? (sea ? '轻点海面，看鱼群散开。' : '轻点树梢，看一群鸟飞起来。') + '点开红点，读这里的故事。'
-    : '点开红点读故事，去岛下找回快忘了的事。';
-  document.querySelector('[data-en] .hint').textContent = show
-    ? (sea ? 'Tap the sea to scatter the fish. ' : 'Tap the treetops to send birds into the sky. ') + 'Tap a red dot to read a story.'
-    : 'Tap a red dot for a story, or look underground for a dream you put on hold.';
   pause.classList.toggle('paused', paused);
   label(pause, paused ? tr('播放动画', 'Play animation') : tr('暂停动画', 'Pause animation'));
 }
 
 function copyLabel() {
   copy.querySelector('span').textContent = tr('复制给助手', 'Copy prompt');
+  starter.querySelector('span').textContent = tr('复制命令', 'Copy command');
 }
+
+byId('record-toggle').onclick = event => {
+  const text = byId('story');
+  text.hidden = !text.hidden;
+  event.currentTarget.setAttribute('aria-expanded', String(!text.hidden));
+};
 
 function translate() {
   const world = worlds[current];
-  const [, name, story, annotation] = world[language];
+  const [scene, name, story] = world[language];
   document.documentElement.lang = tr('zh-CN', 'en');
-  for (const link of document.querySelectorAll('.start-island')) {
-    link.href = 'worlds/first.html?world=cafe&lang=' + language;
-  }
-  document.title = tr('方寸 · 让你的故事长成' + world.land, 'OpenWorld · Your life in miniature');
-  byId('landscape').textContent = world.land;
-  byId('person').textContent = name;
-  byId('story').textContent = story;
-  note.querySelector('b').textContent = annotation;
-  label(note, tr('去地下书房 · ', 'Enter the hidden study · ') + annotation);
+  document.title = tr('方寸 · 把记忆变成 3D 小世界', 'OpenWorld · Explore your AI memories in 3D');
+  byId('person').textContent = scene;
+  byId('story').textContent = name + ' · ' + story;
+  byId('story').hidden = true;
+  byId('record-toggle').setAttribute('aria-expanded', 'false');
+  note.querySelector('b').textContent = tr('查看示例记录', 'View a sample note');
+  label(note, tr('查看示例记录', 'View a sample note'));
   gallery.setAttribute('aria-label', tr('选择一个世界', 'Choose a world'));
   worlds.forEach((item, i) => {
     const button = gallery.children[i];
     button.querySelector('span').textContent = item[language][0];
-    button.setAttribute('aria-label', item[language][1]);
+    button.setAttribute('aria-label', item[language][0]);
   });
-  label(turn, name + tr('，用左右方向键旋转，按 Home 回正', '. Use arrow keys to rotate and Home to reset.'));
+  label(turn, scene + tr('，用左右方向键旋转，按 Home 回正', '. Use arrow keys to rotate and Home to reset.'));
   label(openWorld, tr('走近看看，点选物件读故事', 'Explore the full scene and read its stories'));
   looks.setAttribute('aria-label', tr('切换画风', 'Art style'));
   ink.title = tr('手绘 · 墨线与纸纹来自 Little City', 'Ink · Lines and paper grain from Little City');
@@ -607,22 +609,24 @@ new IntersectionObserver(([entry]) => {
   syncPlayback();
 }).observe(stage);
 
-copy.onclick = async () => {
+copy.onclick = () => copyText(copy, byId('prompt').querySelector('[data-' + language + ']'));
+starter.onclick = () => copyText(starter, byId('starter-line'));
+async function copyText(button, prompt) {
   clearTimeout(copyTimer);
-  const prompt = byId('prompt').querySelector('[data-' + language + ']');
+  copyLabel();
   try {
     await navigator.clipboard.writeText(prompt.textContent);
-    copy.querySelector('span').textContent = tr('已复制', 'Copied');
+    button.querySelector('span').textContent = tr('已复制', 'Copied');
   } catch {
     const range = document.createRange();
     range.selectNodeContents(prompt);
     const selection = getSelection();
     selection.removeAllRanges();
     selection.addRange(range);
-    copy.querySelector('span').textContent = tr('已选中，请手动复制', 'Selected · copy manually');
+    button.querySelector('span').textContent = tr('已选中，请手动复制', 'Selected · copy manually');
   }
   copyTimer = setTimeout(copyLabel, 3000);
-};
+}
 
 const ambient = window.OpenWorldAmbient?.create();
 select(Math.max(0, worlds.findIndex(world => world.key === params.get('world'))));

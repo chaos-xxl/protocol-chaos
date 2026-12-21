@@ -5,34 +5,70 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#efe9e1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; connect-src 'self' data:; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
-  <title>方寸 · 带一件事上岛</title>
-  <style>
-    html,body{background:#efe9e1;height:100%;margin:0;overflow:hidden}
-    #opening{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;color:#21564b;font:16px/1.65 system-ui,sans-serif;text-align:center;padding:28px}
-    #opening svg{width:58px;margin-bottom:10px}
-    #opening a{color:#265e51}
-    .fc-brand a{display:flex;align-items:center;gap:7px;color:inherit;text-decoration:none;min-height:38px}
-    .fc-brand a::before{content:'';width:8px;height:8px;border-left:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin:0 0 0 5px}
-    @media(max-width:739px){.fc-brand a{gap:2px}.fc .fc-brand a strong{display:none}}
-  </style>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>方寸 · 今天，去谁的岛？</title>
+  <link rel="stylesheet" href="first.css?v=people1">
 </head>
 <body>
-  <div id="opening" role="status">
-    <svg viewBox="0 0 64 64" aria-hidden="true">
-      <path d="M3 34 32 19 61 34v10L32 59 3 44Z" fill="#99573e"/>
-      <path d="M3 27 32 12 61 27v9L32 51 3 36Z" fill="#307463"/>
-      <path d="M3 27 32 12 61 27 32 42Z" fill="#89ba8a"/>
-      <path d="M3 27 14 21Q25 33 45 35L32 42Z" fill="#7ec7d1"/>
-      <path d="M28 29V14H41V29Z" fill="#ffebbb"/>
-      <path d="M24 16 34 5 45 16Z" fill="#c35d3f"/>
-      <path d="M32 29V21H37V29Z" fill="#865437"/>
-    </svg>
-    <span>正在搭起你的海湾…</span>
-    <noscript>请启用 JavaScript 体验小岛。</noscript>
-    <a id="fc-home" href="../?world=cafe">回到画廊</a>
-  </div>
-  <script id="fangcun-data" type="application/json">{"world":{"version":1,"seed":2783812517,"layout":"place","regions":[],"ground":{"count":0},"first":{"theme":"bay","spots":[]}}}</script>
-  <script type="module" src="first.js?v=first1"></script>
+  <header>
+    <a id="home" href="../?world=cafe">
+      <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+      <svg viewBox="0 0 48 48" width="36" aria-hidden="true">
+        <path fill="#8c5c3b" d="M2 25 24 34 46 25V35L24 45 2 35Z"/>
+        <path fill="#b17a4d" d="M2 25 24 34V45L2 35Z"/>
+        <path fill="#668a60" d="M2 23 24 31 46 23V29L24 39 2 29Z"/>
+        <path fill="#9cb674" d="M2 23 24 13 46 23 24 33Z"/>
+        <path fill="#76b8bd" d="m2 23 8-3 5 1 3 4 6 2 10 1.5L24 33Z"/>
+        <path fill="#5a949e" d="M2 23 24 33V39L2 29Z"/>
+        <path fill="#f4dc9d" d="M13 17 21 12 30 17V24L22 27 13 23Z"/>
+        <path fill="#fff1c7" d="m13 16 5-6 4 9v8l-9-4Z"/>
+        <path fill="#734a36" d="M16 24V18L19 19V25ZM24 20 28 18V22L24 24Z"/>
+        <path fill="#a85236" d="m11 17 6-9 10-4 6 10-11 6-5-9-4 7Z"/>
+        <path fill="#cf7141" d="m17 8 10-4 6 10-11 5Z"/>
+        <path fill="#795037" d="M35 13H37V25H35Z"/>
+        <path fill="#356b4e" d="m36 3 5 10h-2l4 8-7 2-7-2 4-8h-2Z"/>
+        <path fill="#548258" d="m36 3-5 10h2l-4 8 7 2Z"/>
+      </svg>
+      <strong data-zh>方寸</strong><span>OpenWorld</span>
+    </a>
+    <button id="lang" type="button"><span data-zh lang="en">English</span><span data-en lang="zh-CN">中文</span></button>
+  </header>
+  <main>
+    <h1><span data-zh>今天，去<em>谁的岛</em>？</span><span data-en>Whose <em>island</em> today?</span></h1>
+    <div id="deck" hidden>
+      <figure>
+        <svg id="picture" aria-hidden="true" viewBox="0 0 420 324"><use/></svg>
+        <figcaption>
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span id="place"></span>
+          <svg class="postmark" aria-hidden="true" viewBox="0 0 122 64">
+            <path d="M2 27q11-6 23 0t23 0 23 0M2 34q11-6 23 0t23 0 23 0M2 41q11-6 23 0t23 0 23 0"/>
+            <circle cx="89" cy="32" r="29"/><circle cx="89" cy="32" r="25" stroke-dasharray="2 3"/>
+            <path d="M72 37h34m-31 4h27m-23 4h19M78 34a11 11 0 0 1 22 0M89 15v4m-13 0 3 4m20 0 3-4M71 27l4 2m28 0 4-2"/>
+          </svg>
+        </figcaption>
+      </figure>
+      <article>
+        <div aria-live="polite" aria-atomic="true" id="bio">
+          <div class="counter"><span data-zh>虚构岛主</span><span data-en>Fictional islander</span> <b id="no"></b><span id="total"></span></div>
+          <div class="identity"><h2 id="name"></h2><span id="role"></span></div>
+          <p id="story"></p>
+        </div>
+        <div class="actions">
+          <a id="build"><span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+          <button type="button" id="shuffle">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <g transform="rotate(15 12 12)"><rect x="3" y="3" width="18" height="18" rx="4"/>
+                <path stroke-width="3" d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/></g>
+            </svg>
+            <span data-zh>随机换人</span><span data-en>Shuffle</span>
+          </button>
+        </div>
+      </article>
+    </div>
+    <div id="cast" role="group"></div>
+    <p id="backup">若人物没有出现，可<a href="cafe.html?world=cafe&amp;grow=1">直接去海边咖啡馆</a>。 <a href="cafe.html?world=cafe&amp;grow=1&amp;lang=en" lang="en">Visit the café →</a></p>
+  </main>
+  <script type="module" src="first.js?v=people1"></script>
 </body>
 </html>
