@@ -8,7 +8,9 @@
 
 先区分这次要交付的文件。本人同意在本机网页里保留所选标题时，用 `--private`，把生成的 **`*.private.html`** 交给本人。打开和重开都能读到标题，无需再选记录。提前说明文件含未加密的文字，别转发。只有本人明确要求展示近况且来源已有相关文字时才加 `--summaries`。本人希望看到事情经过时，按第一节选取获准的图注，用 `--captions` 带入。两项可以同时使用。用户只要风景时不带这些参数，交付不带记录的 `*.html` 或「存图」得到的图片。
 
-用户希望把记录和画面分开保管时，用 `--explore`。旧版 0.7.0 也可以这么做。先检查当前运行的 `guide` 是否列出了 `--private`。旧版会忽略未知参数，不能把普通风景网页当成私人版交付。打开页面只在用户需要时加 `--open`，其余情况直接给文件链接。
+先用这次实际运行的命令查看 `guide`，例如 `npx protocol-chaos-fangcun guide` 或 `node fangcun/user/fangcun.mjs guide`。不要只看版本号。只有说明列出 `--private` 时才用它，旧版可能忽略未知参数。本人需要立即查看时再加 `--open`，其余情况直接给文件链接。单独的 `--open` 只负责打开页面，不会带入记录。
+
+本人想分开保管时用 `--explore`。npm 0.7.0 支持 `--explore`，但没有私人网页。用这个版本时，先选本机私人目录下未用过的完整输出路径，运行 `npx protocol-chaos-fangcun --explore --out <新网页路径> --open`，告诉本人怎样载入同名 `.local.json`。若需要打开就能读的私人版，请改用支持 `--private` 的源码。不要把风景网页当成私人版交付。
 
 ## 先从一件事开始
 
@@ -140,4 +142,6 @@ node fangcun/user/fangcun.mjs --private
 
 `judgement.json` 一直留着。库变了，重新导快照，按 id 复用判断，只有新出现的顶层大事要补调性。重导前核对同一来源上一版的图注，保留仍然获准且有事实依据的细节。记录撤回或不再匹配时，连同旧图注一起移除。不要按照地标、物件名或摆放位置跨记录搬运文字。
 
-同名重新生成时，只替换能和上一次网页核对的私人版及配套记录。切换成纯风景会清理这些旧副本。要保留前一版就用 `--out 新名字.html`。`snapshot.json`、`judgement.json`、`world.auto.json`、`fangcun.html` 和可选的 `fangcun.private.html`、`fangcun.local.json` 默认都只在 `~/.protocol-chaos/fangcun/`，不进仓库、不发出去，也不往用户的库里写任何东西。要分享，用「存图」存下来的分享卡，图上没有文字。
+同名更新要带齐本人仍然需要的 `--private`、`--explore` 及获准的文字选项。漏选上一版的输出方式时，新版会在重新生成前退出，保留原来的成套文件。要另存风景或保留上一版，用 `--out` 指向本机私人目录下未用过的网页路径。只有本人明确要移除本次未选的配套副本时才用 `--remove-unselected`，不要为了解除提示自行添加。
+
+`snapshot.json`、`judgement.json`、`world.auto.json`、`fangcun.html` 和可选的 `fangcun.private.html`、`fangcun.local.json` 默认都只在 `~/.protocol-chaos/fangcun/`，不进仓库、不发出去，也不往用户的库里写任何东西。要分享，用「存图」存下来的分享卡，图上没有文字。

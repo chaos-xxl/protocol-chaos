@@ -84,7 +84,9 @@ node fangcun/user/fangcun.mjs --private --open
 npx protocol-chaos-fangcun@latest --explore --open
 ```
 
-**`*.private.html` 和 `*.local.json` 都含未加密的文字，请勿转发。** 需要两种本人查看方式时，源码版可同时用 `--private --explore`。同名重新生成会替换本次选择的文件，并清理已配对、这次没有选择的旧副本。要保留旧版可以换一个 `--out` 文件名。
+旧版 0.7.0 没有同名保护。如果同一目录已经有一份岛，给上面的命令加 `--out`，指定本机私人目录下未用过的网页路径。
+
+**`*.private.html` 和 `*.local.json` 都含未加密的文字，请勿转发。** 需要两种本人查看方式时，源码版可同时用 `--private --explore`。使用新版源码同名更新时，请沿用上次选择的 `--private`、`--explore` 或两者。若漏选，程序会保留原文件并提示，单独传 `--open` 也不会删掉私人版。另存风景可用 `--out` 指定一个新网页路径。只有确定要移除这次未选的配套副本时，才加 `--remove-unselected`。
 
 其他用法：
 

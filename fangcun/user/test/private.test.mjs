@@ -79,7 +79,7 @@ runTest('私人版 · 一句话也能首次打开和重开。风景、桌角、�
 });
 
 runTest('标题、图注和近况分别选择。起步岛能按图注搜索，风景和桌角不带文字', async t => {
-  const { save, run, read, page } = setup(t);
+  const { file, save, run, read, page } = setup(t);
   const caption = '旧灯塔下拍过一只白鹭。';
   save('mine.json', [{ ...one, caption, facts: { plan: '未选择的整份计划' } }]);
   const args = ['--input', 'mine.json', '--private', '--out', 'bay.html'];
@@ -96,7 +96,8 @@ runTest('标题、图注和近况分别选择。起步岛能按图注搜索，�
     assert.doesNotMatch(read(f), /橙色相机带|整份计划/);
   }
   for (const f of ['bay.html', 'bay.island']) assert.doesNotMatch(read(f), /一只白鹭|橙色相机带|整份计划/);
-  run([...args, '--summaries', '--captions']);
+  run([...args, '--summaries', '--captions', '--remove-unselected']);
+  assert.ok(!existsSync(file('bay.local.json')));
   const { scene, stories } = await open(page('bay.private.html'));
   const { entries } = featuresOf(scene);
   const { paths } = reading(entries, [], stories);
@@ -152,7 +153,56 @@ runTest('无近况的地标与地下往事显示各自的图注。拒绝撤回�
   assert.equal((await open(page('fangcun.html'))).roomCount, 0);
 });
 
-runTest('私人版 · 选择打开时指向本人文件。切回风景只清理能核实的同组副本', t => {
+test('随助手分发的本人查看说明与命令行 guide 保持一致', () => {
+  const guide = new URL('../JUDGE.md', import.meta.url);
+  const copy = new URL('../../../integrations/skills/openworld/references/JUDGE.md', import.meta.url);
+  if (existsSync(copy)) assert.equal(readFileSync(copy, 'utf8'), readFileSync(guide, 'utf8'));
+});
+
+runTest('旧助手 · 同名只传 --open 或漏选输出时，保留已配套的整组文件，不打开错页', t => {
+  const { file, save, read, run, page } = setup(t);
+  const launch = process.platform === 'win32' ? [] : ['--open'];
+  save('snapshot.json', { version: 1, events: [{ ...one, caption: '灯塔在海湾的西侧' }] });
+  run(['--private', '--summaries', '--captions', ...launch]);
+  if (launch.length) assert.equal(read('target'), file('fangcun.private.html'));
+  const keep = (...names) => {
+    const originals = names.map(read);
+    return () => names.forEach((f, i) => assert.ok(read(f) === originals[i], f));
+  };
+  const intact = keep('fangcun.html', 'fangcun.private.html');
+  const sameWorld = keep('world.auto.json');
+  if (launch.length) rmSync(file('target'));
+  save('snapshot.json', { version: 2, events: [{ ...one, title: '改到周日拍照' }] });
+  const log = run(launch, 1);
+  assert.match(log, /--private/);
+  assert.match(log, /--out/);
+  assert.doesNotMatch(log, /白沙港|灯塔在海湾|橙色相机带/);
+  assert.ok(!existsSync(file('target')));
+  intact(); sameWorld();
+  run(['--explore'], 1);
+  intact(); sameWorld();
+  run(['--out', 'view.html']);
+  assert.ok(!page('view.html').edition);
+  intact();
+  run(['--private', '--explore', '--desktop', ...launch]);
+  assert.match(read('fangcun.private.html'), /改到周日拍照/);
+  const both = keep('fangcun.html', 'fangcun.private.html', 'fangcun.local.json', 'fangcun.island', 'world.auto.json', 'snapshot.json');
+  for (const flags of [[], ['--desktop'], ['--private'], ['--explore']]) {
+    assert.match(run(flags, 1), /--remove-unselected/);
+    both();
+  }
+  run(['--explore', '--remove-unselected']);
+  assert.ok(!existsSync(file('fangcun.private.html')));
+  const pair = keep('fangcun.html', 'fangcun.local.json');
+  assert.match(run(launch, 1), /--explore/);
+  pair();
+  assert.equal(page('fangcun.html').pair, JSON.parse(read('fangcun.local.json')).pair);
+  save('fangcun.local.json', { format: 'fangcun-local-1', pair: 'unrelated' });
+  run(['--remove-unselected']);
+  assert.equal(JSON.parse(read('fangcun.local.json')).pair, 'unrelated');
+});
+
+runTest('私人版 · 选择打开时指向本人文件。明确移除旧副本时只清理能核实的同组文件', t => {
   const { file, save, read, run, page } = setup(t);
   const args = ['--input', 'notes.json', '--out', '小岛.html'];
   save('notes.json', [one]);
@@ -169,7 +219,7 @@ runTest('私人版 · 选择打开时指向本人文件。切回风景只清理�
   run([...args, '--private', '--explore']);
   assert.throws(() => openStories(old, page('小岛.html').pair), /不匹配/);
   assert.doesNotMatch(read('小岛.private.html'), /白沙港等雾散/);
-  const report = run([...args, ...launch]);
+  const report = run([...args, '--remove-unselected', ...launch]);
   if (launch.length) assert.equal(read('target'), file('小岛.html'));
   assert.match(report, /已移除上次.*私人版/);
   assert.ok(!existsSync(file('小岛.private.html')) && !existsSync(file('小岛.local.json')));
@@ -258,6 +308,6 @@ runTest('私人版 · 虚构行程里的地标、地下旧事和文字边界一�
   assert.equal(plain.coverage.sites, top.filter(f => paths.at(f)).length);
   assert.match(report, new RegExp('地上 ' + plain.coverage.sites + ' 处 · 地下 3 件往事'));
   save('judgement.json', { ...judgement, repositoryVersion: 'stale' });
-  assert.match(run(['--private']), /已改为自动查找/);
+  assert.match(run(['--private', '--explore']), /已改为自动查找/);
   assert.notEqual(page('fangcun.private.html').personal.memories[0].past.title, '另一本相册');
 });

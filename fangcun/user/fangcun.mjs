@@ -10,7 +10,8 @@
 //   fangcun --captions       额外带入逐条挑选的本机图注，和近况分开
 //   fangcun --records <文件>  使用 --world 时指定同一次生成的记录
 //   fangcun --desktop        另写同名 .island，只带桌面画法和配对码，不含文字、标志或脚本
-//   fangcun --open           打完用默认浏览器打开
+//   fangcun --open           打完用默认浏览器打开，单独使用不会清理旧记录
+//   fangcun --remove-unselected  明确移除上次配套、本次未选的私人版或记录副本
 //   fangcun mcp              仅在对话中看虚构风景。启动时可用 --island <文件> 选一座岛
 //   fangcun guide            打出给助手的说明（JUDGE.md）
 //   fangcun --world <文件>    直接用指定的 world.json，不长（物件和公司标志从它旁边的 user/items/、assets/logos/ 找）
@@ -75,6 +76,7 @@ const filename = first ? `fangcun.${theme || 'bay'}.html` : input ? 'fangcun.fir
 const out = path.resolve(opt('--out') || path.join(DATA, filename));
 const stem = out.replace(/\.html?$/i, ''), local = stem + '.local.json';
 const personal = args.includes('--private'), paired = args.includes('--explore');
+const removeUnselected = args.includes('--remove-unselected');
 const privateFile = stem + '.private.html';
 if (/\.private\.html?$/i.test(out)) throw new Error('请给 --out 指定风景网页的名字。私人版会自动加上 .private.html。');
 const desktop = args.includes('--desktop') ? stem + '.island' : null;
@@ -86,6 +88,15 @@ if (preview && [path.resolve(DATA, 'fangcun.html'), path.resolve(DATA, 'fangcun.
   throw new Error('预览请另存，不要覆盖原来的岛。');
 for (const source of [input, worldFile, opt('--records'), ...['snapshot.json', 'judgement.json', 'world.auto.json', 'world.json'].map(f => path.join(DATA, f))]) {
   if (source && [out, local, privateFile, desktop].includes(path.resolve(source))) throw new Error('请将输出另存，不要覆盖输入文件。');
+}
+// 旧助手可能只传 --open。先核对输出方式，避免重写地形或把私人版悄悄换成风景版。
+const prior = (present(local) || present(privateFile)) ? exported(out) : null;
+const hadPrivate = prior?.edition && present(privateFile), hadPair = prior?.pair && present(local);
+if (!removeUnselected && ((hadPrivate && !personal) || (hadPair && !paired))) {
+  const previous = [hadPrivate && '--private', hadPair && '--explore'].filter(Boolean).join(' ');
+  console.error(`上次的网页和记录已保留，未打开新页面。更新原文件请用 ${previous}，或用 --out 新名字.html 另存。`);
+  console.error('只有确定要移除本次未选的配套副本时，才加 --remove-unselected。');
+  process.exit(1);
 }
 if (independent) {
   const source = input ? readJSON(input) : [];
@@ -241,7 +252,6 @@ function page(mine) {
 }
 
 // 只有旧网页和旁边的记录配对时才移除这份过期副本。用户给的快照和同名无关文件保留。
-const prior = (present(local) || present(privateFile)) ? exported(out) : null;
 let matched = false;
 if (present(local)) {
   try {
@@ -257,14 +267,14 @@ if (present(privateFile) && (edition || prior?.edition)) {
   const ours = !!prior?.edition && prior.edition === old?.edition &&
     old.personal?.format === 'fangcun-local-1' && old.personal.pair === old.edition;
   if (!ours && edition) throw new Error('同名私人版无法核对。请用 --out 指定新文件名。');
-  if (ours && !edition) files.push([privateFile, null]);
+  if (ours && !edition && (personal || removeUnselected)) files.push([privateFile, null]);
 }
 if (edition) files.push([privateFile, page(true)]);
-if (companion || matched) files.push([local, companion || null]);
+if (companion || (matched && (paired || removeUnselected))) files.push([local, companion || null]);
 if (desktop) files.push([desktop, await packIsland(clean, { pair, items: shapes })]);
 saveGroup(files);
 if (files.some(([file, value]) => file === privateFile && value === null)) console.log('已切换输出方式，已移除上次与此网页配套的私人版。');
-if (matched && !companion) console.log('已移除上次与此网页配套的 .local.json。');
+if (files.some(([file, value]) => file === local && value === null)) console.log('已移除上次与此网页配套的 .local.json。');
 if (companion) {
   console.log(`仅供本人查看：${local}（包含事情，请勿转发）。打开网页后点「载入记录」选择它。`);
 }

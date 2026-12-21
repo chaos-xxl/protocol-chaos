@@ -1,7 +1,7 @@
 ---
 name: openworld
 description: 用户想看自己的 3D 小世界时使用。用户说「看看我的小世界」「我的世界」「我的空间」「我的小天地」，或者 "show me my world"、"my little world" 时，把他记在 Protocol Chaos 里的事情长成一个只属于他的 3D 小世界（OpenWorld，中文名方寸），打开给他看；还没装 Protocol Chaos 的，先帮他装好。用户明说的是游戏《我的世界》（Minecraft）时不用。
-version: 1.0.0
+version: 1.0.1
 ---
 
 # OpenWorld 小世界
@@ -45,7 +45,10 @@ Protocol Chaos 是一个开源的记忆协议和 MCP 服务。用户的事情记
 
 ### 3. 接上了：照 `references/JUDGE.md` 把世界长出来
 
-一共四步：用 `context_pack` 导出一份只读快照；跑 `npx protocol-chaos-fangcun --open`；退出码是 2 时，判断每件顶层大事的调性，写进 `judgement.json` 再跑；网页打开后，把路径告诉用户。细节、物件词表和退出码都在 `references/JUDGE.md`。
+1. 先说明私人网页和配套记录都会在本机以明文保存。只导出本人同意展示的标题。需要已有近况或所选图注时，按 `references/JUDGE.md` 分别处理。用 `context_pack` 取齐获准的快照，不能用空数组代替读取失败。
+2. 先看实际要运行的 `npx protocol-chaos-fangcun guide`。如果从源码运行，把命令前缀换为 `node fangcun/user/fangcun.mjs`，检查同一份源码的 `guide`。
+3. 说明列出 `--private` 且本人同意时，用 `npx protocol-chaos-fangcun --private --open`，交付 `*.private.html`。若本人希望分开保管，或当前是只支持 `--explore` 的 0.7.0，改用 `--explore --open`，用 `--out` 另存到本机私人目录下的新路径，并说明如何载入同名 `.local.json`。只传 `--open` 得到的风景页不能代替私人版。
+4. 退出码 2 时补齐 `judgement.json`，再用相同选项重跑。退出码 3 时核对记录来源。遇到输出方式不一致，保留原文件，按本人的选择补齐选项或另存。成功后核对本次生成的文件和可读地点数，再告诉本人打开哪一份。
 
 - 整个过程只读，不往用户的库里写任何东西。
 - 快照、判断和网页都只在 `~/.protocol-chaos/fangcun/`，不发出去。
