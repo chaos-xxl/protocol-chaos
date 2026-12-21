@@ -1,8 +1,8 @@
 # 方寸 · OpenWorld
 
-从你的 Protocol Chaos 事情库长出一个小小的三维世界，打成一个双击就能打开的网页。
+让助手把你记下的事变成一座能转动的小岛。打开私人版，点一台相机，就能读到当初想去拍的地方。
 
-OpenWorld (方寸) grows a tiny 3D world from your Protocol Chaos matter repository and packs it into one HTML page that opens offline.
+OpenWorld (方寸) turns the things you tell your assistant into a tiny 3D world you can explore offline.
 
 [给海岛下一场雨](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=zh&weather=rain) · [去森林找一支旧竹笛](https://chaos-xxl.github.io/protocol-chaos/worlds/ranger.html?world=ranger&lang=zh&visit=below) · [Explore in English](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=en) · [Source](https://github.com/chaos-xxl/protocol-chaos/tree/main/fangcun)
 
@@ -10,7 +10,7 @@ OpenWorld (方寸) grows a tiny 3D world from your Protocol Chaos matter reposit
 
 Try the [island in the rain](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=en&weather=rain) and send a gust across the water. In the [forest](https://chaos-xxl.github.io/protocol-chaos/worlds/ranger.html?world=ranger&lang=en&visit=below), follow a ranger’s recordings to an old bamboo flute. The eight interactive examples are fictional.
 
-Run `npx protocol-chaos-fangcun@latest guide` with a connected assistant to get started. Use `--explore` to export a separate, private file of object notes. Open the HTML page and select that file to see your notes. Keep the unencrypted JSON file on your device. For English controls, append `?lang=en` to the page URL. Your own notes stay in their original language.
+From the source checkout, ask your assistant to follow [the guide](JUDGE.md). With your permission, `node fangcun/user/fangcun.mjs --private` makes a private page with readable titles and a separate scenery page. Add `--summaries` only if you want to include existing progress notes. Keep `*.private.html` and `*.local.json` private. They contain unencrypted text. The eight sample tours are scripted. For English controls, append `?lang=en` to the page URL. Your own notes stay in their original language.
 
 ## 它是什么
 
@@ -49,23 +49,24 @@ node fangcun/user/fangcun.mjs --first --theme forest --open
 第一行去海湾，第二行去林谷。试试点亮灯塔，再点「带一件事上岛」。比如写「周日带上老相机，给妈妈拍张照片」，选相机，点「放上岛」。没想好用什么物件就放进信箱。走近以后，可以换物件或撤回。
 
 - 关掉网页前，点「保存小清单」。它只保存风景选择、标题和物件。下次在起步岛里「导入小清单」就能接上。别把这份明文文件发给别人。
-- 已有几句愿意带来的话，可以[让助手存成一份小清单](JUDGE.md#先从一件事开始)，运行 `node fangcun/user/fangcun.mjs --input notes.json --explore --open`。这条命令不需要连接事情库。
+- 已有几句愿意带来的话，可以[让助手存成一份小清单](JUDGE.md#先从一件事开始)，运行 `node fangcun/user/fangcun.mjs --input notes.json --private --open`。这条命令不需要连接事情库。
 - 切到「手捏」，再和「黏土」「手绘」对照。想放在电脑一角，导出 `.island`。它只带风景与物件，个人文字需另选文件。[桌面、手机组件和助手预览](../desktop/README.md)有各自的构建步骤。
 
-**From source** · Run either command above, choose **Bring a story**, write a line and pick an object. **Save notes** before you leave. You can also give `--input` a small JSON file. The scenery opens offline. Your note file is plain text and stays separate.
+**From source** · Run either command above, choose **Bring a story**, write a line and pick an object. **Save notes** before you leave. You can also give `--input` a small JSON file. The scenery opens offline. Use `--private` to keep the titles in a separate page for yourself.
 
 ## 用事情库生成完整世界
 
 这条路径需要 Node.js 20 或更新的版本，并且你的助手（Codex、Claude、Hermes、Kiro 等）连着 Protocol Chaos 的 MCP 服务。
 
-1. 跟助手说「看看我的方寸」，让它先跑 `npx protocol-chaos-fangcun@latest guide` 读给助手的说明，再照着做两件事：导出一份事情库的只读快照，再判断每件大事属于哪种地方、摆哪些东西。助手不会往你的库里写任何东西。
-2. 运行：
+可以直接跟助手说「看看我的小世界。把我选的事情标题留在本机，生成私人版和风景版。」让它先读[这份说明](JUDGE.md)，导出只读快照，选地形和物件。它不用往事情库写任何东西。
 
-```
-npx protocol-chaos-fangcun@latest --open
+在仓库根目录运行以下命令，打开私人版。只想先生成文件时去掉 `--open`。
+
+```sh
+node fangcun/user/fangcun.mjs --private --open
 ```
 
-命令会把世界长出来，写出 `~/.protocol-chaos/fangcun/fangcun.html`，再用默认浏览器打开。还缺判断时，它会停下来列出要判断的地方，交给助手补完再跑一次。
+`fangcun.private.html` 打开就能读到自己的事。标题保存在本机文件里，重新打开也在。把 `fangcun.html` 留给只看风景的人。两份画面相同。文件默认在 `~/.protocol-chaos/fangcun/`。如果用的是 npm 版，先看 `npx protocol-chaos-fangcun@latest guide` 是否提到 `--private`。已发布的 0.7.0 可以用下方的分开保管方式。
 
 拖动旋转，滚轮或双指缩放，双击回到正面。全景里只标出几处能走近的地方。点建筑或对它放大，屋里的物件才会露出圆点。鼠标停在圆点上看提示，点开读图注。没有圆点的地方也可以直接点，或用「走近看看」查找。
 
@@ -73,15 +74,16 @@ npx protocol-chaos-fangcun@latest --open
 
 ### 在本机看物件和事情的联系
 
-默认生成的网页只看景和物件。想查看自己物件背后的故事，可以在已有快照和判断后运行下方命令。
+- **自己看。** 私人版首屏有一条可以点开的记录。实心红点有自己的来由，浅色红圈表示几个物件共用一件大事，白色空心点只看风景。点「走近看看」能搜标题。房间里的相机和海边的相机可以记着不同的事。
+- **找回往事。** 岛下最多有三件与地上相连的往事。进洞后能看到来由，也能回到原来的物件。没有合适的旧事，洞室就留作风景。示例有预设导览，个人页只用自己记录里能核对的联系。
+- **带上近况。** 默认只带标题和物件名。本人希望读到已有近况时，给 `--private` 或 `--explore` 加 `--summaries`。生成后会报告有记录的地上地点、地下往事和近况各有多少。没有记录的起步岛可以先写一句话。
+- **分开保管。** 用下面的命令得到风景网页和配套记录。在网页点「载入记录」，选同一次生成的 `fangcun.local.json`，就能从第一条记录读起。菱形标记表示这里有记录待载入。移除或关闭页面后，下次打开要重新选文件。
 
 ```sh
 npx protocol-chaos-fangcun@latest --explore --open
 ```
 
-网页打开后，点左上角「载入记录」，选择本次生成的 `fangcun.local.json`。停在物件上预览，点开读完整标题，也能按词查找。用「移除记录」清掉本页的文字，原文件留在本机。重新生成后需要用新网页和新记录配对。
-
-配套文件保存能走近的地点和物件的标题、物件名。方寸还会从与它们相关的事里，选出最多三件暂时搁下的往事，放进同一份本机记录。没有可核对的关联时，仍然可以点「去岛下」看风景。本人想看近况且快照已包含相应文字时，加 `--summaries`。记录文件是**未加密的明文**，请单独保管。网页不会自行加载它。
+**`*.private.html` 和 `*.local.json` 都含未加密的文字，请勿转发。** 需要两种本人查看方式时，源码版可同时用 `--private --explore`。同名重新生成会替换本次选择的文件，并清理已配对、这次没有选择的旧副本。要保留旧版可以换一个 `--out` 文件名。
 
 其他用法：
 
@@ -102,15 +104,16 @@ npx protocol-chaos-fangcun item <地标物件.js>
 | `snapshot.json` | 事情库的目录快照，默认只有 id、标题、状态、上级，近况可选 |
 | `judgement.json` | 助手的判断：调性、分法、物件 |
 | `world.auto.json` | 长出来的世界 |
-| `fangcun.html` | 双击就能打开的网页 |
+| `fangcun.html` | 离线风景版，不含记录 |
+| `fangcun.private.html` | 选用 `--private` 时另存的私人版，含明文标题和获准的近况 |
 | `fangcun.local.json` | 仅选用 `--explore` 时写出，可能含私密信息 |
 | `fangcun.bay.html`、`fangcun.forest.html` | 源码版的两座起步岛，分别保存 |
-| `fangcun.first.html` | 源码版通过 `--input` 生成的个人小岛，`--explore` 的配套文件名为 `fangcun.first.local.json` |
+| `fangcun.first.html` | 源码版通过 `--input` 生成的个人小岛，私人版为 `fangcun.first.private.html`，配对版记录为 `fangcun.first.local.json` |
 | `*.island` | 源码版通过 `--desktop` 另存的风景，网页中也可以手动导出 |
 | `user/items/` | 地标物件（助手照 `ITEMS.md` 写） |
 | `assets/logos/` | 公司标志（可选） |
 
-生成和浏览都可在本机完成。个人网页不带事情标题或来源编号，但自建地标的代码、标志和物件本身仍可能辨认出身份。分享时建议先检查「存图」得到的图片，只发愿意公开的画面。
+生成和浏览都可在本机完成。风景版网页不带事情标题或来源编号，但自建地标的代码、标志和物件本身仍可能辨认出身份。分享时建议先检查「存图」得到的图片，只发愿意公开的画面。
 
 ## 许可
 

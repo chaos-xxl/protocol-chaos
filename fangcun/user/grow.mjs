@@ -75,8 +75,16 @@ for (const [id, list] of Object.entries(judgement.items || {})) {
 for (const [name, category] of landmarks) if (!fs.existsSync(file(`user/items/${name}.js`))) notes.push(`地标 ${name} 还没有物件文件 user/items/${name}.js，先用${fallbackName(category)}`);
 if (judgement.repositoryVersion && judgement.repositoryVersion !== snap.version) notes.push(`判断是照 ${judgement.repositoryVersion} 做的，快照是 ${snap.version}：只有新出现的顶层大事要补调性，新的事要不要摆东西看情况`);
 
+// 旧判断仍保留地点和物件的位置。过期的往事选择不沿用，改由本次快照里的真实关系补足。
+let keepsakes;
+if (judgement.keepsakes !== undefined) {
+  if (!Array.isArray(judgement.keepsakes)) problems.push('keepsakes 请填写从地上到地下的记录对。');
+  else if (snap.version == null || judgement.repositoryVersion !== snap.version) notes.push('往事选择没有对应当前快照版本，已改为自动查找。');
+  else keepsakes = judgement.keepsakes.slice(0, 3).map(row => ({ from: row?.from, to: row?.to, via: row?.via }));
+}
+
 // ---------------------------------------------------------------- 算世界
-const { world: rich, lines, needTone, tree } = deriveWorld(events, { judgement, source: { protocolVersion: snap.protocolVersion, repositoryVersion: snap.version, judgedFor: judgement.repositoryVersion || null, highlights: judgement.highlights } });
+const { world: rich, lines, needTone, tree } = deriveWorld(events, { judgement, source: { protocolVersion: snap.protocolVersion, repositoryVersion: snap.version, judgedFor: judgement.repositoryVersion || null, highlights: judgement.highlights, keepsakes } });
 for (const n of notes) console.log('注意：' + n);
 for (const p of problems) console.log('问题：' + p);
 if (problems.length) process.exit(1);

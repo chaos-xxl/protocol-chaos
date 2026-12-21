@@ -4,9 +4,10 @@
 //   fangcun --first          不读取任何旧记录，从海湾开始。--theme forest 可选林谷
 //   fangcun --input <文件>   只带入明确给出的几条记录，支持独立或嵌套条目
 //   fangcun --preview-full   将补齐了层级的完整地形写成另一份。--full 确认换景
-//   fangcun --explore        另写一份仅留在本机的 .local.json，主动选中后能看物件的来由
-//   fangcun --summaries       与 --explore 一起用，记录里额外带快照已有的近况
-//   fangcun --records <文件>  使用 --world 时为 --explore 指定同一次生成的记录
+//   fangcun --private        为本人另存含标题的 .private.html，打开就能看物件的来由
+//   fangcun --explore        另写 .local.json，打开风景网页后主动选取记录
+//   fangcun --summaries       与 --private 或 --explore 一起用，额外带入获准的近况
+//   fangcun --records <文件>  使用 --world 时指定同一次生成的记录
 //   fangcun --desktop        另写同名 .island，只带桌面画法和配对码，不含文字、标志或脚本
 //   fangcun --open           打完用默认浏览器打开
 //   fangcun mcp              仅在对话中看虚构风景。启动时可用 --island <文件> 选一座岛
@@ -14,7 +15,7 @@
 //   fangcun --world <文件>    直接用指定的 world.json，不长（物件和公司标志从它旁边的 user/items/、assets/logos/ 找）
 //   fangcun --out <文件>      写到别处
 //   fangcun item <文件>       检查一个地标物件文件（照 ITEMS.md 写的）；fangcun materials 看调色板
-// 页面不用联网、不用起服务。里面不带事情的标题和 id（页面可能被转发），长相的种子事先算好，和带标题时一模一样。
+// 页面不用联网、不用起服务。风景版不带事情的标题和 id，长相的种子事先算好，和带标题时一模一样。
 // 拖动可以转，双击回正面；右上角「开声音」放环境声，「存图」存两倍、三倍两张没有文字的 PNG（分享卡）。
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -72,6 +73,9 @@ if ((theme && !THEMES.includes(theme)) || [independent, !!worldFile, preview, fu
 const filename = first ? `fangcun.${theme || 'bay'}.html` : input ? 'fangcun.first.html' : preview ? 'fangcun.preview.html' : 'fangcun.html';
 const out = path.resolve(opt('--out') || path.join(DATA, filename));
 const stem = out.replace(/\.html?$/i, ''), local = stem + '.local.json';
+const personal = args.includes('--private'), paired = args.includes('--explore');
+const privateFile = stem + '.private.html';
+if (/\.private\.html?$/i.test(out)) throw new Error('请给 --out 指定风景网页的名字。私人版会自动加上 .private.html。');
 const desktop = args.includes('--desktop') ? stem + '.island' : null;
 if (desktop && present(desktop)) {
   if (fs.statSync(desktop).size > MAX_ISLAND) throw new Error('请用 --out 另起文件名。');
@@ -80,7 +84,7 @@ if (desktop && present(desktop)) {
 if (preview && [path.resolve(DATA, 'fangcun.html'), path.resolve(DATA, 'fangcun.first.html')].includes(out))
   throw new Error('预览请另存，不要覆盖原来的岛。');
 for (const source of [input, worldFile, opt('--records'), ...['snapshot.json', 'judgement.json', 'world.auto.json', 'world.json'].map(f => path.join(DATA, f))]) {
-  if (source && [out, local, desktop].includes(path.resolve(source))) throw new Error('请将输出另存，不要覆盖输入文件。');
+  if (source && [out, local, privateFile, desktop].includes(path.resolve(source))) throw new Error('请将输出另存，不要覆盖输入文件。');
 }
 if (independent) {
   const source = input ? readJSON(input) : [];
@@ -140,8 +144,8 @@ for (const it of landmarks(clean)) {
   it.name = name;
 }
 // 装入本机记录之前先按同一套摆放规则走一遍。没摆出来的分区、放不下的物件都不带出。
-// 仅在 --explore 打包时执行。地标只读约定的数字高度来排座次，绝不在 Node 里执行物件源码。
-function placedKeys() {
+// 仅为本人版或配对版打包时执行。地标只读约定的数字高度来排座次，绝不在 Node 里执行物件源码。
+function placedSites() {
   const marks = new Map();
   for (const [name, src] of Object.entries(shapes)) {
     const meta = src.match(/export\s+const\s+meta\s*=\s*\{([^{}]*)\}/)?.[1];
@@ -149,11 +153,14 @@ function placedKeys() {
     marks.set(name, { meta: { height }, default(b) { b.box(-0.5, -0.5, 0, 0.5, 0.5, 1, 'stone'); } });
   }
   const { scene } = buildWorld(clean, { items: marks });
-  return new Set(scene.features.flatMap(f => f.keys));
+  // 和浏览器 featuresOf 一致。外摆区和店内可能属于同一地点，一个地点也可能挂了几条记录。
+  const sites = new Map();
+  for (const f of scene.features) if (f.keys.length) sites.set(f.kind + '/' + f.keys.join('/'), f.keys);
+  return [...sites.values()];
 }
 
-let pair, companion;
-if (args.includes('--explore')) {
+let book, coverage;
+if (personal || paired) {
   // 指定了世界时只读明确提供的配套记录，不去另一个人的目录里找同名 id。
   const recordsFile = opt('--records') || (opt('--world') ? null : path.join(dir, 'snapshot.json'));
   if (!records && (!recordsFile || !present(recordsFile))) {
@@ -165,30 +172,52 @@ if (args.includes('--explore')) {
     console.error('记录不完整或未获授权，已保留上一次的岛。');
     process.exit(1);
   }
-  if (world.source?.repositoryVersion && source.version !== world.source.repositoryVersion) {
+  if (world.source?.repositoryVersion != null && source.version !== world.source.repositoryVersion) {
     console.error('世界与快照版本不匹配。请用同一份快照重新生成。');
     process.exit(1);
   }
   const events = records || (world.first ? firstRecords(source) : Array.isArray(source) ? source : source.events);
   if (!Array.isArray(events)) { console.error('记录文件里没有事情列表。'); process.exit(1); }
-  const placed = world.first ? new Set(clean.first.spots.map(s => s.key)) : placedKeys(), past = [];
-  const stories = storiesFor(world, events, { details: args.includes('--summaries'), placed, past });
-  if (Object.keys(stories).length) {
-    // 配对码仅用于防止拿错文件，不参与画法和动画，也不是加密密钥。
-    pair = randomUUID();
-    companion = JSON.stringify({ format: 'fangcun-local-1', pair, stories, ...(past.length && { memories: past }) });
-  } else if (!world.first || events.length) console.log('没有找到可核对的来源，保留纯画面。');
-}
+  const sites = world.first ? clean.first.spots.map(s => [s.key]) : placedSites();
+  const placed = new Set(sites.flat()), past = [], report = {};
+  const stories = storiesFor(world, events, { details: args.includes('--summaries'), placed, past, explain: true, report });
+  const keys = Object.keys(stories);
+  const visible = sites.filter(site => site.some(k => stories[k]));
+  const displayed = Object.values(stories).flatMap(entry => entry.records).concat(past.map(m => m.past));
+  const notes = new Set(displayed.filter(r => r.summary).map(r => JSON.stringify([r.title, r.summary]))).size;
+  coverage = { keys, sites: visible.length, rooms: past.length, notes };
+  console.log(`可读内容 · 地上 ${coverage.sites} 处 · 地下 ${coverage.rooms} 件往事 · ${notes} 条近况（相同内容只算一次）`);
+  if (visible.length) {
+    // 配对码只防拿错文件，不参与画法和动画，也不是加密密钥。
+    book = { format: 'fangcun-local-1', pair: randomUUID(), stories, ...(past.length && { memories: past }) };
+    if (!notes) console.log(args.includes('--summaries') ? '可读记录中没有近况，只展示已有标题。' : '默认只带标题。本人允许带入近况时可加 --summaries。');
+    if (world.source?.keepsakes?.length) console.log(`手选往事核实 ${report.chosen || 0} / ${world.source.keepsakes.length} 组。其余位置按现有关系查找。`);
+    if (!past.length && !world.first) console.log('没有可从地上核对的往事。地下只展示风景。');
+    const broad = keys.filter(k => stories[k].records[0].background);
+    if (broad.length) console.log(`${broad.length} 处物件只有共同背景。可在 judgement.json 的 items 里分别选定具体小事（detail）。`);
+  } else if (events.length || !world.first) {
+    console.error('没有找到可核对的来源。请核对世界和记录是否来自同一次生成，并给已摆出的物件指定具体来源。未替换已有网页。');
+    process.exit(3);
+  } else {
+    console.log('还没有可展示的记录。本次只生成起步风景，打开后可以带一件事上岛。');
+    if (personal && !first) process.exitCode = 3;
+  }
+} else if (args.includes('--summaries')) console.log('仅生成风景。要看自己的记录，请加 --private 或 --explore。');
 
-// ---------------------------------------------------------------- 4. 一个 HTML
-const json = JSON.stringify({ world: clean, logo, items: shapes, pair }).replace(/</g, '\\u003c');
+// ---------------------------------------------------------------- 4. 风景版只带画法。私人版另存，所有文字只进入数据块。
+const pair = paired ? book?.pair : undefined;
+const companion = pair && JSON.stringify(book);
+const edition = personal ? book?.pair : undefined;
 const code = fs.readFileSync(dist, 'utf8').replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
-const html = `<!doctype html>
+function page(mine) {
+  const data = mine ? { personal: book, edition } : { pair, edition, coverage: pair ? coverage : undefined };
+  const json = JSON.stringify({ world: clean, logo, items: shapes, ...data }).replace(/</g, '\\u003c');
+  return `<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>方寸</title>
+<title>${mine ? '方寸 · 私人版 · 请勿转发' : '方寸'}</title>
 <style>
   html, body { margin: 0; height: 100%; background: #EFE9E1; }
   body { display: grid; place-items: center; overflow: hidden; }
@@ -201,28 +230,45 @@ const html = `<!doctype html>
 </body>
 </html>
 `;
+}
+
 // 只有旧网页和旁边的记录配对时才移除这份过期副本。用户给的快照和同名无关文件保留。
+const prior = (present(local) || present(privateFile)) ? exported(out) : null;
 let matched = false;
 if (present(local)) {
   try {
     const book = readJSON(local);
-    matched = book?.format === 'fangcun-local-1' && !!book.pair && book.pair === exported(out)?.pair;
+    matched = book?.format === 'fangcun-local-1' && !!book.pair && book.pair === prior?.pair;
   } catch { /* 无法核实来源，原文件保持原样。 */ }
 }
 if (companion && present(local) && !matched)
   throw new Error('旁边已有不配套的同名记录。请用 --out 指定一个新文件名。');
-const files = [[out, html]];
+const html = page(false), files = [[out, html]];
+if (present(privateFile) && (edition || prior?.edition)) {
+  const old = exported(privateFile);
+  const ours = !!prior?.edition && prior.edition === old?.edition &&
+    old.personal?.format === 'fangcun-local-1' && old.personal.pair === old.edition;
+  if (!ours && edition) throw new Error('同名私人版无法核对。请用 --out 指定新文件名。');
+  if (ours && !edition) files.push([privateFile, null]);
+}
+if (edition) files.push([privateFile, page(true)]);
 if (companion || matched) files.push([local, companion || null]);
 if (desktop) files.push([desktop, await packIsland(clean, { pair, items: shapes })]);
 saveGroup(files);
+if (files.some(([file, value]) => file === privateFile && value === null)) console.log('已切换输出方式，已移除上次与此网页配套的私人版。');
+if (matched && !companion) console.log('已移除上次与此网页配套的 .local.json。');
 if (companion) {
   console.log(`仅供本人查看：${local}（包含事情，请勿转发）。打开网页后点「载入记录」选择它。`);
 }
 if (desktop) {
   console.log('桌角小岛：' + desktop + '（不含标题。自定义地标使用模板，标志留白）。');
 }
-console.log(`写好了：${out}（${Math.round(Buffer.byteLength(html) / 1024)} KB）。双击就能打开，不用联网。`);
-if (args.includes('--open')) {
-  const [cmd, ...rest] = process.platform === 'darwin' ? ['open', out] : process.platform === 'win32' ? ['cmd', '/c', 'start', '', out] : ['xdg-open', out];
-  spawnSync(cmd, rest, { stdio: 'ignore' });
+console.log(`风景版：${out}（${Math.round(Buffer.byteLength(html) / 1024)} KB）。不含记录。`);
+if (edition) console.log(`本人请打开：${privateFile}（内含明文记录，请勿转发）。`);
+else if (!paired && !first && !world.first) console.log('想打开就看到自己的事，请在本机用 --private --open 重新生成。');
+if (args.includes('--open') && !process.exitCode) {
+  const target = edition ? privateFile : out;
+  const [cmd, ...rest] = process.platform === 'darwin' ? ['open', target] : process.platform === 'win32' ? ['cmd', '/c', 'start', '', target] : ['xdg-open', target];
+  const result = spawnSync(cmd, rest, { stdio: 'ignore' });
+  if (result.status !== 0) console.error('未能自动打开，请双击 ' + target);
 }

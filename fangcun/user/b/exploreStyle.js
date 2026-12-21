@@ -123,6 +123,31 @@ body.fc { --ink: #243e38; --warm: #b44b2c; --soft: #716c62; --line: #77694527; -
   box-shadow:0 1px 4px #5b311651,0 0 0 4px #fff9e639; transition:transform .16s,box-shadow .16s; }
 .fc .fc-pin:hover::before,.fc .fc-pin:focus-visible::before { transform:scale(1.32); box-shadow:0 2px 6px #51291b61,0 0 0 5px #fff8e65e; }
 .fc .fc-pin:focus-visible { outline-offset:0 }
+.fc .fc-pin[data-state=scenery]::before { width:7px; height:7px; background:#567e7547; border-color:#fffdf4; box-shadow:0 0 0 1px #29453d77,0 1px 4px #203f3844 }
+.fc .fc-pin[data-state=waiting]::before { width:7px; height:7px; background:#ce8732; border-radius:3px; rotate:45deg }
+.fc .fc-pin[data-state=context]::before { background:#ffefd7; box-shadow:0 0 0 2px #bb664b }
+.fc .fc-edition { color:#5d685e; font-size:12px; font-weight:600; white-space:nowrap; padding:5px 9px; border-radius:20px; background:#fff9eeee }
+.fc .fc-edition.mine { background:#e1ece2; color:#225343 }
+.fc .fc-bottom .fc-hint.with-entry { display:flex; flex-direction:column; gap:5px; align-items:center; max-width:calc(100vw - 24px) }
+.fc .fc-hint.with-entry>span { color:#534e43; font-size:12px; line-height:1.35 }
+.fc .fc-entry { background:#fffaf0f7; padding:8px 13px; min-height:40px; max-width:min(490px,calc(100vw - 24px)); font-size:14px;
+  color:#24473d; box-shadow:0 3px 14px #533f1c16,0 0 0 1px #955d2d21; gap:9px; line-height:1.5; }
+.fc .fc-entry:not(.load)::before { content:""; flex:none; width:7px; height:7px; border-radius:50%; background:#d15d3f }
+.fc .fc-entry small { white-space:nowrap; font-weight:500; color:#775b42; font-size:12px; max-width:35%; text-overflow:ellipsis; overflow:hidden }
+.fc .fc-entry b { font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.fc .fc-entry.load small { max-width:none }
+.fc .fc-entry:hover:not(:disabled) { background:#fff3dc }
+.fc .fc-entry svg { color:#b24e30; width:16px; height:16px }
+.fc #fc-panel p.fc-context { font-size:13px; line-height:1.65; border-left:2px solid #bb744b66; padding-left:11px; margin:14px 0 4px; color:#665843 }
+.fc .fc-index button[data-state=scenery] i { background:#edf0e8; color:#63776b }
+.fc .fc-index button[data-state=waiting] i { background:#f8edd6; color:#9b6227 }
+@media(max-width:700px){
+  .fc .fc-entry { font-size:13px; padding-inline:11px; gap:6px; min-height:38px }
+  .fc .fc-edition { font-size:11px; padding:5px 6px }
+  .fc .fc-brand:has(.fc-edition) strong { display:none }
+}
+@media(max-width:415px){ .fc .fc-brand:has(.fc-edition) .fc-logo { display:none } }
+@media(max-height:520px){ .fc .fc-hint.with-entry>span { display:none } .fc .fc-entry { min-height:32px; font-size:12px; padding-block:5px } }
 .fc .fc-immerse svg { width:17px; height:17px; }
 .fc.immersed #fc-stage::after,.fc.immersed #fc-stage::before { opacity:0; }
 .fc.immersed .fc-brand,.fc.immersed #fc-panel,.fc.immersed .fc-bottom,.fc.immersed .fc-tools .fc-modes,
@@ -173,6 +198,9 @@ body.fc { --ink: #243e38; --warm: #b44b2c; --soft: #716c62; --line: #77694527; -
 .fc .fc-head button:last-child { margin-left:auto; }
 .fc .fc-head .fc-kicker { margin:0 auto 0 7px; }
 .fc .fc-nav { border-top:1px solid var(--line); padding:11px 14px; gap:6px }
+.fc .fc-nav .fc-return { min-width:0 }
+.fc .fc-nav .fc-return span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.fc .fc-nav .fc-return + button { flex:none }
 .fc .fc-nav .fc-pager { color:var(--soft); font-variant-numeric:tabular-nums; font-size:12px }
 .fc .fc-scroll { padding:8px 24px 22px; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#c6bca9 transparent }
 .fc .fc-scroll h2 { font:700 26px/1.3 'Songti SC','Noto Serif CJK SC',serif; margin:4px 0 10px; text-wrap:balance; overflow-wrap:anywhere }

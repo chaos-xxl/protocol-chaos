@@ -202,7 +202,7 @@ let compact = false;
 const who = sample || params.get('world');
 const base = who && /^[a-z0-9_-]+$/.test(who) ? `/examples/${who}/` : '/data/';
 const file = !who && params.get('auto') === '1' ? 'world.auto.json' : 'world.json';
-const { scene: world, occluders, lines, stories, past, pair, fictional } = await loadWorld(base, { layout: params.get('layout') || 'place', file, withStories: interactive, editable: interactive });
+const { scene: world, occluders, lines, stories, past, pair, fictional, personal, coverage, scenery } = await loadWorld(base, { layout: params.get('layout') || 'place', file, withStories: interactive, editable: interactive });
 const tBuild = performance.now();
 const F = frame(world, occluders, W, H, S);
 const renderer = new THREE.WebGLRenderer({
@@ -423,7 +423,7 @@ const card = (scale = 2, widget = false) => {
 const hash = () => { let h = 2166136261 >>> 0; const u8 = new Uint8Array(Float32Array.from(world.pos).buffer); for (let i = 0; i < u8.length; i++) { h ^= u8[i]; h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); };
 if (interactive) {
   ui = explore({
-    canvas: renderer.domElement, camera, world, meshes, orbit, compose, reveal, sound, card, who, pair, stories, past, cliffs, art, sky, still,
+    canvas: renderer.domElement, camera, world, meshes, orbit, compose, reveal, sound, card, who, pair, stories, past, fictional, personal, coverage, scenery, cliffs, art, sky, still,
     landing,
     swap(keys) { landing?.cancel(); exchangeSlots(keys); clay?.refresh(); },
     moving: scene.children.filter(m => m.userData.ownerFace != null),

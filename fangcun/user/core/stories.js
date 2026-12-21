@@ -1,4 +1,4 @@
-// 一次生成有两份结果。画面只需要局部编号和画法。事情的标题、来由只进本人选择载入的记录。
+// 画面只需要局部编号和画法。事情的标题、来由只进本人明确选择的私人版或配套记录。
 // 编号由原始顺序决定，在排序、合并和分配空位之前生成。哪怕有三台相机，也各自对应自己的来源。
 import { firstDrawing, withdrawnIds } from './first.js';
 import { worldSeed } from './scene.js';
@@ -44,7 +44,7 @@ export function drawingWorld(world, { report = false, visit = null } = {}) {
 }
 
 /** 只关联直接来源；可额外指定一件直属的小事。进展只在明确要求时读取，绝不从标题生成引语。 */
-export function storiesFor(world, events, { details = false, highlights = world.source?.highlights || {}, placed, trail, past, guide } = {}) {
+export function storiesFor(world, events, { details = false, highlights = world.source?.highlights || {}, placed, trail, past, guide, explain = false, report } = {}) {
   const removed = withdrawnIds(events);
   const by = new Map(), parents = new Map(), alive = new Map();
   for (const e of events || []) if (typeof e?.id === 'string' && e.id) {
@@ -67,17 +67,24 @@ export function storiesFor(world, events, { details = false, highlights = world.
     const lead = region.eventIds?.[0];
     if (lead && region.title && by.get(lead)?.title !== region.title && world.source?.derived) return {};
   }
-  const result = {}, sources = [];
+  const result = {}, sources = [], owners = new Map();
+  // 同一条笼统的记录挂了几样东西时，保留来处，但不把它写成每个物件自己的详细经历。
+  if (!world.first) drawingWorld(world, { visit(src, key) {
+    if (!src.kind || (placed && !placed.has(key))) return;
+    for (const id of new Set(src.eventIds || [])) owners.set(id, (owners.get(id) || 0) + 1);
+  } });
   function visit(src, key) {
     if (placed && !placed.has(key)) return;
     const ids = Array.isArray(src.eventIds) ? src.eventIds.filter(usable) : [];
     // 一只猫可能既出现在「家里两只猫」，也出现在自己的就诊记录里。
     // 先读这只猫直接关联的小事，再读共用的背景。共用上级选的另一只猫不能挤到前面。
-    const shared = src.kind && ids.length > 1 ? new Set(ids.flatMap(id => parents.get(id))) : null;
+    const object = src.kind && !world.first;
+    const shared = object && ids.length > 1 ? new Set(ids.flatMap(id => parents.get(id))) : null;
     const focus = [];
     for (const id of ids) {
       if (shared?.has(id)) continue;
-      const child = highlights[id] || by.get(id).highlight;
+      // 地点的重点不能覆盖机柜、相机等物件的直接来源。只有虚构样例保留作者写在原记录上的导览。
+      const child = object ? (world.source?.fictional && by.get(id).highlight) : highlights[id] || by.get(id).highlight;
       if (child && usable(child) && parents.get(child).includes(id)) focus.push(child);
     }
     if (shared) for (const id of ids) if (!shared.has(id)) focus.push(id);
@@ -87,7 +94,8 @@ export function storiesFor(world, events, { details = false, highlights = world.
       if (!title || title === id) continue;
       const summary = details && text(e.progress?.text ?? e.progress);
       if (!shared?.has(id)) sources.push({ key, id, kind: src.kind, index: records.length });
-      records.push(summary ? { title, summary } : { title });
+      const background = object && (shared?.has(id) || (owners.get(id) > 1 && ids.length === 1));
+      records.push({ title, ...(summary && { summary }), ...(background && { background: true }) });
     }
     if (records.length) {
       const label = text(src.label) || text(by.get(ids[0])?.label);
@@ -97,7 +105,7 @@ export function storiesFor(world, events, { details = false, highlights = world.
   drawingWorld(world, { visit });
   const fictional = world.source?.fictional === true;
   connect(result, sources, parents, usable, fictional ? trail : null);
-  if (past) past.push(...memories({ by, parents, usable, sources, details, guide: fictional ? guide : null }));
+  if (past) past.push(...memories({ by, parents, usable, sources, details, guide: fictional ? guide : null, picks: world.source?.keepsakes, explain, report }));
   return result;
 }
 
@@ -107,7 +115,9 @@ export function openStories(data, pair, past) {
   const out = {};
   for (const [key, value] of Object.entries(data.stories || {})) {
     if (!/^r\d+(?:p\d+(?:i\d+)?)?$/.test(key) || !Array.isArray(value?.records)) continue;
-    const records = value.records.filter(r => text(r?.title)).map(r => ({ title: text(r.title), summary: text(r.summary) }));
+    const records = value.records.filter(r => text(r?.title)).map(r => ({
+      title: text(r.title), summary: text(r.summary), ...(r.background === true && { background: true }),
+    }));
     if (records.length) out[key] = { label: text(value.label), records };
   }
   if (!Object.keys(out).length) throw new Error('这份文件里没有能查看的记录。');

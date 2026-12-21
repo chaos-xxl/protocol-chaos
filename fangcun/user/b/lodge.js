@@ -12,7 +12,8 @@ function exportData(ui, look) {
     if (!linked || spots.length !== keys.size || !spots.every(s => keys.has(s.key))) delete data.pair;
     world.first.spots = placesFor(theme).filter(k => keys.has(slotKey(k))).map(kind => ({ kind }));
   }
-  return packIsland(world, { ...data, look });
+  // 私人版也只带画法到桌角，不把内嵌记录交给桌面导出。
+  return packIsland(world, { items: data.items, stock: data.stock, pair: data.pair, look });
 }
 
 function menu(ui, native, pop, phone, pack) {

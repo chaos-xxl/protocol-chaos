@@ -1,6 +1,6 @@
 // 浏览器里读私人数据：world.json、公司标志、用户物件（先过检查再读）。A、B 两个页面共用。
 // 两种来源：本机服务（serve.mjs 的 /data/）；或者离线的那一份 HTML（fangcun.mjs 打出来的），数据都嵌在页面的 #fangcun-data 里。
-import { storiesFor } from '../core/stories.js';
+import { openStories, storiesFor } from '../core/stories.js';
 import { checkItemSource } from '../core/check.js';
 import { svgMask } from '../core/svg.js';
 import { buildWorld, landmarkNames } from '../core/world.js';
@@ -30,11 +30,16 @@ export async function loadWorld(base = '/data/', { layout = 'place', file = 'wor
     const logo = data.logo ? { mask: svgMask(data.logo.svg, 32, 32), hex: data.logo.hex || '888888' } : null;
     const built = buildWorld(data.world, { logo, items, layout, editable });
     // examples/preview.mjs 只装入仓库内的虚构样例。个人导出没有此标记，也不能由网址开启。
-    const fictional = !!data.example && !data.pair && base === '/examples/' + data.example + '/';
+    const fictional = !!data.example && !data.pair && !data.personal && base === '/examples/' + data.example + '/';
     if (withStories && fictional)
       return { ...built, fictional, stories: data.stories, past: data.past, lines: [...notes, ...built.lines] };
-    // 离线页面没有权力自行打开本机记录。只有主动选取的配对文件能补上文字。
-    return { ...built, fictional, pair: data.pair, lines: [...notes, ...built.lines] };
+    // 只有明确导出的本人版内含记录。不请求相邻文件，网址参数也不能把风景版切换成私人版。
+    if (withStories && data.personal && !window.__fcDesk) {
+      const past = [], stories = openStories(data.personal, data.edition, past);
+      return { ...built, fictional: false, personal: true, stories, past, lines: [...notes, ...built.lines] };
+    }
+    return { ...built, fictional, pair: data.pair, coverage: data.pair ? data.coverage : null,
+      scenery: !window.__fcDesk && !data.pair && !data.personal && !fictional, lines: [...notes, ...built.lines] };
   }
   const world = await (await fetch(`${base}${file}`)).json();
   let logo = null;

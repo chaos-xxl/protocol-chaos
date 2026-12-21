@@ -70,8 +70,17 @@ export function buildTree(events, judgement = {}) {
   const judged = (e) => !!judgement.tones && e.id in judgement.tones;
   const toneOf = (e) => (judged(e) ? judgement.tones[e.id] : e.tone) || null;
   // 搬到另一处、同类合并之前就记下来。不能按最后摆放的位置猜来源。
-  const itemsOf = (e) => [...(e.items || []), ...((judgement.items || {})[e.id] || [])]
-    .map(it => ({ ...(typeof it === 'string' ? { kind: it } : it), eventIds: [e.id] }));
+  const item = (it, id) => ({ ...(typeof it === 'string' ? { kind: it } : it), eventIds: [id] });
+  const itemsOf = e => [
+    ...(e.items || []).map(it => item(it, e.id)),
+    ...((judgement.items || {})[e.id] || []).map(it => {
+      const row = item(it, e.id);
+      // 已摆好的物件可以补一条更具体的来源，不改变摆放位置。只接受判断里明确选中的直属小事。
+      if (typeof row.detail === 'string' && children(e.id).some(c => c.id === row.detail)) row.eventIds.push(row.detail);
+      delete row.detail;
+      return row;
+    }),
+  ];
   const roots = ok.filter((e) => !parentsOf(e).length);
   return { by, ok, roots, children, subtree, size, toneOf, judged, itemsOf };
 }

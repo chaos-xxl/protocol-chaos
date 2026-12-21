@@ -27,7 +27,7 @@ Try `http://127.0.0.1:5176/b/?world=cafe&style=paper` to visit the café in ink.
 
 Try `http://127.0.0.1:5176/b/?world=diver&lang=en`. Click **Make it rain**, then **Send a gust**. Watch the boat lean into the waves while the rain slants sideways. Open the weather menu and press **Hold for sun** to compare the same view.
 
-In `?world=ranger&lang=en` choose **Past stories**. Follow the ranger’s recordings into a study under the forest, then down to the crystal cave and the deepest chamber. The sample notes are in Chinese. In a personal world, related notes appear only after you load the private file made with `--explore`.
+In `?world=ranger&lang=en` choose **Past stories**. Follow the ranger’s recordings into a study under the forest, then down to the crystal cave and the deepest chamber. These fictional tours have handpicked stories in Chinese. For your own notes, have your assistant follow [the guide](user/JUDGE.md). Run `node fangcun/user/fangcun.mjs --private` to open stories directly in `fangcun.private.html`. Keep that page private. The separate `fangcun.html` contains no notes. With `--explore` you can keep the text in a separate file and choose it each time.
 
 ### Start with one thing you care about
 
@@ -84,7 +84,7 @@ Start with a [good first issue](https://github.com/chaos-xxl/protocol-chaos/labe
 
 在 `?world=diver` 里点「下场雨」，再点「吹阵风」。看雨丝被吹斜，船跟着浪起伏，水顺着岩阶流进雾里。天气菜单里有「按住看晴天」，松手就回到刚才的雨里。
 
-在 `?world=ranger` 里点「岛下往事」。沿着巡护员最近在录的林间声音，走进地下书房，找到他没拼完的声音地图。再往下走，岛底还会展开一层。自己的世界需要主动载入 `--explore` 生成的记录，才会显示有关的往事。
+在 `?world=ranger` 里点「岛下往事」。沿着巡护员最近在录的林间声音，走进地下书房，找到他没拼完的声音地图。再往下走，岛底还会展开一层。虚构样例含预设导览。想看自己的事，让助手读[生成说明](user/JUDGE.md)。用 `node fangcun/user/fangcun.mjs --private` 生成后，打开 `fangcun.private.html` 就能查看。另存的 `fangcun.html` 不含记录。想把记录单独保管时用 `--explore`。
 
 **从一句话开始**　用源码运行 `node fangcun/user/fangcun.mjs --first --open` 去海湾，加 `--theme forest` 去林谷。点「带一件事上岛」，写下周末想做的事，给它挑件物品。关掉网页前点「保存小清单」，下次可以重新导入。试试点灯塔、碰风车，或者切到「手捏」看松枝。想把同一座岛放在电脑、手机或助手里，见[桌角说明](desktop/README.md)。
 

@@ -76,12 +76,21 @@ export function reading(places, caves, book, past = []) {
     if (!record || !f) continue;
     const source = { f, record, options: [], label: row.now };
     stories[dest.keys[0]] = { label: row.old, records: [row.past] };
-    pairs.push({ source, dest, question: row.question });
+    pairs.push({ source, dest, question: row.question, relation: row.relation, bridge: row.bridge, guided: !!row.origin });
   }
   const paths = trails(places, stories);
   for (const [i, pair] of pairs.entries()) {
-    const { source, dest, question } = pair;
+    const { source, dest, question, relation, guided } = pair;
     const memory = paths.at(dest);
+    // 个人路线留在对应的那一条记录上。一个物件可通往多个房间，不把下一间无关的事串成续集。
+    if (!guided) {
+      const node = paths.records(source.f).find(n => n.record === source.record);
+      pair.source = memory.origin = node;
+      memory.relation = relation;
+      memory.bridge = pair.bridge;
+      (node.memories ??= []).push({ node: memory, reason: 'past', relation });
+      continue;
+    }
     source.crossing = { node: memory, reason: 'past', question };
     memory.origin = source;
     const next = pairs[i + 1]?.source;

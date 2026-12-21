@@ -7,6 +7,8 @@ __pycache__/
 # Experiment runs and local model lists (keys live in eval/.env.local, covered by *.local)
 eval/runs/
 *.local.json
+# 方寸本人版内含明文标题和获准的近况
+*.private.html
 eval/external/
 
 # 方寸查看器的构建产物（会带上本机私人资产）

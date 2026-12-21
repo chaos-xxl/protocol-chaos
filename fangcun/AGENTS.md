@@ -41,7 +41,9 @@ node fangcun/user/serve.mjs
 ```
 如果提示端口被占用，说明服务器已经在跑，直接用就行。
 
-截图（macOS 上的 Chrome；world、az、t 按需要换）：
+截图优先用应用内浏览器的后台标签页，只打开上面带虚构样例名的地址。macOS 上若这台机器曾因测试 Chrome 弹出钥匙串提示，后续不要再批量启动 Chrome。不要动系统钥匙串、用户的浏览器设置或正在使用的窗口。测试自动打开时使用替身命令，只核对目标路径。
+
+以下 Chrome 命令仅供没有上述弹窗的环境使用，world、az、t 按需要换。
 ```sh
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --use-angle=metal --enable-gpu --ignore-gpu-blocklist --virtual-time-budget=6000 --window-size=960,800 --screenshot=/tmp/astra/<任务>-diver-0-t3-before.png "http://127.0.0.1:5176/b/?world=diver&still=1&t=3&ui=0&az=0"
 ```

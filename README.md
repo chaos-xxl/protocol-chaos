@@ -131,9 +131,9 @@ By default, OpenWorld reads a snapshot with each matter's id, title, state and p
 1. **Count.** A top-level matter counts itself and all its parts. Cancelled ones are left out, and top-level matters about the same kind of place are counted together.
 2. **Judge.** Your own assistant reads the titles and decides which kind of place each top-level matter belongs to, and which objects a matter involves: a crib, a surfboard, a chairlift, a landmark. It writes this down in a file next to the snapshot. OpenWorld itself calls no model.
 3. **Build.** The largest matter picks the landform, and the next two change a part of it. Sizes follow the counts: a building for each part, with floors by its number of matters; a cut-away room for each part; the height of the mountain; the width of a field. Landmarks are small programs your assistant writes, which OpenWorld checks before drawing them ([ITEMS.md](fangcun/user/ITEMS.md)).
-4. **Pack.** JavaScript builds the geometry and surface patterns, and three.js r187 draws the scene. Your personal HTML page opens offline and contains no matter titles.
+4. **Pack.** JavaScript builds the geometry and surface patterns, and three.js r187 draws the scene. The scenery page opens offline and contains no matter titles.
 
-The same data always grows the same world. In the source version, you can [load a separate file of your own records](fangcun/user/README.md#在本机看物件和事情的联系) to read the story behind an object. Keep that plain-text file private.
+The same data always grows the same world. In the source version, [choose how to read your stories](fangcun/user/README.md#在本机看物件和事情的联系). A private copy opens with the titles already in place. You can also keep the text separate and select it each time. Keep both `*.private.html` and `*.local.json` on your device. They contain unencrypted text.
 
 | When the largest matter is about | The place is |
 |---|---|
@@ -187,7 +187,7 @@ Drag to turn a world, double-click to return to the front, or choose 沉浸 to h
    https://github.com/chaos-xxl/protocol-chaos/blob/main/fangcun/user/JUDGE.md
    ~~~
 
-   It exports a read-only snapshot, judges each top-level matter and runs `npx protocol-chaos-fangcun --open`. The page is written to `~/.protocol-chaos/fangcun/fangcun.html`. To share your world, save a share card from the corner of the page: it has no text on it.
+   Tell your assistant which titles it can save locally. With a source checkout, it can run `node fangcun/user/fangcun.mjs --private`. Open **`fangcun.private.html`** to read your stories. Share a saved image or the scenery page, `fangcun.html`, after checking the scene. If your installed package's `guide` doesn't list `--private`, use `--explore` and choose the matching file on the page.
 
 ## Where it stands
 
@@ -325,7 +325,7 @@ The [changelog](CHANGELOG.md) lists every release.
 
 ## FAQ
 
-**Does OpenWorld send my matters anywhere?** No. It reads a snapshot on your computer and writes one page there. Your own assistant does the judging, so the titles it reads go to that assistant's model provider, as anything else it reads does.
+**Does OpenWorld send my matters anywhere?** No. It reads a snapshot on your computer and saves the files there. Your own assistant does the judging, so the titles it reads go to that assistant's model provider, as anything else it reads does.
 
 **Do I need Blender, a GPU service or API keys?** No. The world is computed in JavaScript and drawn by three.js in your browser.
 
