@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#efe9e1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; connect-src 'self' data:; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+  <title>方寸 · 带一件事上岛</title>
+  <style>
+    html,body{background:#efe9e1;height:100%;margin:0;overflow:hidden}
+    #opening{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;color:#21564b;font:16px/1.65 system-ui,sans-serif;text-align:center;padding:28px}
+    #opening svg{width:58px;margin-bottom:10px}
+    #opening a{color:#265e51}
+    .fc-brand a{display:flex;align-items:center;gap:7px;color:inherit;text-decoration:none;min-height:38px}
+    .fc-brand a::before{content:'';width:8px;height:8px;border-left:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin:0 0 0 5px}
+    @media(max-width:739px){.fc-brand a{gap:2px}.fc .fc-brand a strong{display:none}}
+  </style>
+</head>
+<body>
+  <div id="opening" role="status">
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M3 34 32 19 61 34v10L32 59 3 44Z" fill="#99573e"/>
+      <path d="M3 27 32 12 61 27v9L32 51 3 36Z" fill="#307463"/>
+      <path d="M3 27 32 12 61 27 32 42Z" fill="#89ba8a"/>
+      <path d="M3 27 14 21Q25 33 45 35L32 42Z" fill="#7ec7d1"/>
+      <path d="M28 29V14H41V29Z" fill="#ffebbb"/>
+      <path d="M24 16 34 5 45 16Z" fill="#c35d3f"/>
+      <path d="M32 29V21H37V29Z" fill="#865437"/>
+    </svg>
+    <span>正在搭起你的海湾…</span>
+    <noscript>请启用 JavaScript 体验小岛。</noscript>
+    <a id="fc-home" href="../?world=cafe">回到画廊</a>
+  </div>
+  <script id="fangcun-data" type="application/json">{"world":{"version":1,"seed":2783812517,"layout":"place","regions":[],"ground":{"count":0},"first":{"theme":"bay","spots":[]}}}</script>
+  <script type="module" src="first.js?v=first1"></script>
+</body>
+</html>

@@ -176,7 +176,7 @@ function updateLink() {
 
 function address(visit) {
   const key = worlds[current].key;
-  const q = new URLSearchParams({world: key, lang: language, v: 'touch1'});
+  const q = new URLSearchParams({world: key, lang: language, v: 'first1'});
   if (paper) q.set('style', 'paper');
   setSkyParams(q);
   if (visit) q.set('visit', visit);
@@ -322,6 +322,9 @@ function translate() {
   const world = worlds[current];
   const [, name, story, annotation] = world[language];
   document.documentElement.lang = tr('zh-CN', 'en');
+  for (const link of document.querySelectorAll('.start-island')) {
+    link.href = 'worlds/first.html?world=cafe&lang=' + language;
+  }
   document.title = tr('方寸 · 让你的故事长成' + world.land, 'OpenWorld · Your life in miniature');
   byId('landscape').textContent = world.land;
   byId('person').textContent = name;

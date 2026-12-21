@@ -20,7 +20,7 @@
   <meta name="twitter:description" content="Give the island a little rain. Follow a trail from a recording in the forest to a forgotten bamboo flute. Eight interactive worlds, built from stories.">
   <meta name="twitter:image:alt" content="A clay island with waterfalls and a hand-drawn forest with a tiny study beneath the trees.">
   <meta name="twitter:image" content="https://chaos-xxl.github.io/protocol-chaos/og.jpg?v=070">
-  <link rel="stylesheet" href="site.css?v=touch1">
+  <link rel="stylesheet" href="site.css?v=first1">
   <script>
     const lang = new URLSearchParams(location.search).get('lang');
     if (lang === 'en' || (lang !== 'zh' && !navigator.language.startsWith('zh'))) document.documentElement.lang = 'en';
@@ -29,7 +29,7 @@
     <style>.tools button, .collection, #grow, .viewer-tools, #copy-prompt, #preview, .hint { display: none; }</style>
   </noscript>
   <script defer src="ambient.js?v=070"></script>
-  <script defer src="site.js?v=touch1"></script>
+  <script defer src="site.js?v=first1"></script>
 </head>
 <body id="top">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -102,7 +102,7 @@
             <span data-en>OpenWorld turns the stories you tell your AI assistant into a tiny 3D world. <span class="hint">Tap the sea to scatter the fish. Tap a red dot to read a story.</span></span>
           </p>
           <div class="actions">
-            <a class="button primary" href="#make"><span data-zh>生成我的世界</span><span data-en>Make my world</span><svg aria-hidden="true"><use href="#next"/></svg></a>
+            <a class="button primary start-island" href="worlds/first.html?world=cafe&amp;lang=zh"><span data-zh>用一句话试试</span><span data-en>Try one story</span><svg aria-hidden="true"><use href="#next"/></svg></a>
             <button id="grow" type="button" disabled>
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4Z" fill="currentColor" stroke="none"/></svg>
               <span data-zh>看它拼起来</span><span data-en>Watch it build</span>
@@ -175,18 +175,22 @@
         <div>
           <p class="eyebrow"><span data-zh>生成指南</span><span data-en>Make your own</span></p>
           <h2 id="make-title"><span data-zh>你的世界会长什么样？</span><span data-en>What would yours look like?</span></h2>
-          <p data-zh>假如你最常和助手聊潜水，海就会占去大半个世界。你和朋友开的潜店在岸边。顺着码头那艘船往下找，或许还能翻出那趟想独自出发的潜水计划。</p>
-          <p data-en>If diving comes up most often, the sea might fill your world. The shop you run with a friend sits on the shore. The boat at the pier might lead back to a trip you once wanted to take on your own.</p>
-          <p data-zh>助手从你的 Protocol Chaos 事情库里读一份快照。记录最多的事决定地形，另两件添上细节。树、房子和水流都已写好，无需安装 Blender。生成的网页能离线打开，随时可以换天气、切画风和存图。</p>
-          <p data-en>OpenWorld reads a snapshot of the things you’ve saved in Protocol Chaos. The one with the most entries shapes the land. Two others add details. Trees, buildings and flowing water are built in. Your assistant makes a single offline page where you can change the weather, try both art styles and save a picture. No Blender required.</p>
+          <p data-zh>想记住哪件事？比如「周日带妈妈去海边拍照」。选一台相机，把它放在码头上。下次点开相机，还能读到这句话。</p>
+          <p data-en>What would you like to remember? Try “Take Mum to the beach for photos on Sunday.” Choose the camera and watch it land on the pier. Tap it to read your words again.</p>
+          <div class="actions">
+            <a class="button primary start-island" href="worlds/first.html?world=cafe&amp;lang=zh"><span data-zh>带一件事上岛</span><span data-en>Make my island</span><svg aria-hidden="true"><use href="#next"/></svg></a>
+            <span class="local-only"><span data-zh>不用安装，也不用登录</span><span data-en>No install or account</span></span>
+          </div>
+          <p data-zh>文字只留在这页。想再来，离开前保存私人网页，或下载小清单，下次到这里导入。两种文件都包含原文，请自己保管。</p>
+          <p data-en>Your words stay on this page. Before leaving, save your private page or download your notes and import them here next time. Keep both files private.</p>
         </div>
         <div class="instructions">
-          <h3><span data-zh>把这段话发给你的 AI 助手</span><span data-en>Send this to your AI assistant</span></h3>
-          <p data-zh>不用学建模。准备好 Codex 或 Claude Code 等能运行命令的助手、macOS 或 Linux 系统，以及 Node.js 20 或更高版本。</p>
-          <p data-en>Use an assistant that can run commands, such as Codex or Claude Code, on macOS or Linux with Node.js 20 or later.</p>
+          <h3><span data-zh>想用更多记录，交给你的助手</span><span data-en>Build from your assistant’s notes</span></h3>
+          <p data-zh>接入 Protocol Chaos 后，你的事情会决定地形和建筑。把这段话发给能运行命令的助手，如 Codex 或 Claude Code。需要 Node.js 20 或更高版本。</p>
+          <p data-en>With Protocol Chaos your stories shape the land and buildings. Send this to a coding assistant such as Codex or Claude Code. Requires Node.js 20 or later.</p>
           <blockquote id="prompt">
-            <span data-zh>请先读 https://github.com/chaos-xxl/protocol-chaos/tree/main/integrations/skills/openworld 的 SKILL.md。若还没接入，先预演，等我确认再安装。接入后运行 npx protocol-chaos-fangcun@latest guide，按最新版说明用我的事情生成方寸。用 --explore 单独导出记录，告诉我怎样在本机载入，不要把记录放进分享页。</span>
-            <span data-en>Read SKILL.md at https://github.com/chaos-xxl/protocol-chaos/tree/main/integrations/skills/openworld. If setup is needed, show me a dry run and ask before installing. Then run npx protocol-chaos-fangcun@latest guide and follow the latest instructions to build my world. Use --explore for a separate file of notes and show me how to load it locally. Keep my notes out of the shareable page.</span>
+            <span data-zh>请先读 https://github.com/chaos-xxl/protocol-chaos/tree/main/integrations/skills/openworld 的 SKILL.md。若还没接入，先预演，等我确认再安装。接入后运行 npx protocol-chaos-fangcun@latest guide，按最新版说明用我的事情生成方寸。先让我选择把标题放进本机私人网页（--private），还是单独保管（--explore）。告诉我下次打开哪个文件。分享页不要放个人文字。</span>
+            <span data-en>Read SKILL.md at https://github.com/chaos-xxl/protocol-chaos/tree/main/integrations/skills/openworld. If setup is needed, show me a dry run and ask before installing. Then run npx protocol-chaos-fangcun@latest guide and follow the latest instructions to build my world. Ask whether I want titles in a local private page (--private) or separate notes (--explore). Tell me which file to open next time. Keep my words out of the shareable page.</span>
           </blockquote>
           <div class="actions">
             <button class="button primary" id="copy-prompt" type="button">
@@ -199,7 +203,7 @@
               Read the guide<svg aria-hidden="true"><use href="#external"/></svg>
             </a>
           </div>
-          <p class="small"><span data-zh>个人记录保存在单独的 <code>.local.json</code> 明文文件里。只在自己的设备上载入。分享前，请先看一眼画面里的地标和物件。</span><span data-en>Your notes are in a separate, unencrypted <code>.local.json</code> file. Keep it on your device. Check the landmarks and objects in the scene before sharing.</span></p>
+          <p class="small"><span data-zh><code>.private.html</code> 和 <code>.local.json</code> 都含明文。请只分享风景版，分享前先看一眼画面里的地标和物件。</span><span data-en>Both <code>.private.html</code> and <code>.local.json</code> contain unencrypted notes. Share only the scenery page after checking its objects and landmarks.</span></p>
         </div>
       </div>
     </section>

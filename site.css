@@ -310,6 +310,9 @@ html[lang="en"] #note span { font-family: "Bradley Hand", "Segoe Print", Georgia
   background: var(--green);
 }
 .guide { background: #f8f5ee; }
+.guide .local-only { font-size:14px; color:var(--green); }
+.guide .start-island { width:fit-content; }
+.guide .actions:has(.start-island) { margin:24px 0; }
 .split { display: grid; grid-template-columns: 45% 46%; justify-content: space-between; padding-block: clamp(72px, 7.6vw, 116px); }
 .split > * { min-width: 0; }
 .split h2 { font-size: clamp(34px, 3.25vw, 49px); letter-spacing: -.04em; line-height: 1.22; margin: 16px 0 24px; text-wrap: balance; }

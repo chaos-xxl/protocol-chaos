@@ -12,7 +12,7 @@ if (embedded) loading.style.visibility = 'hidden';
 // Carry the guest’s choices back to the gallery. Never copy unrelated query data.
 let weather = params.get('weather'), power = params.get('strength');
 function back(ink) {
-  const q = new URLSearchParams({ world: key, lang: en ? 'en' : 'zh', v: 'touch1' });
+  const q = new URLSearchParams({ world: key, lang: en ? 'en' : 'zh', v: 'first1' });
   if (ink) q.set('style', 'paper');
   if (['sun', 'cloud', 'rain', 'wind', 'snow'].includes(weather)) {
     q.set('weather', weather);
@@ -51,7 +51,7 @@ try {
   const sample = document.getElementById('fangcun-data');
   sample.dataset.example = key;
   sample.textContent = JSON.stringify(data);
-  await import('./openworld.js?v=touch1');
+  await import('./openworld.js?v=first1');
   const brand = document.querySelector('.fc-brand');
   if (brand) {
     home.title = en ? 'Back to the gallery' : '返回八个世界';
