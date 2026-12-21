@@ -200,7 +200,7 @@ if (personal || paired) {
     if (bare) console.log(`${bare} 处首条记录只有标题。请核对是否还有本人愿意展示的近况或图注。`);
     if (!notes && !captions) console.log(args.includes('--summaries') ? '可读记录中没有近况，只展示已有标题。' : '默认只带标题。本人允许带入近况时可加 --summaries。');
     if (world.source?.keepsakes?.length) console.log(`手选往事核实 ${report.chosen || 0} / ${world.source.keepsakes.length} 组。其余位置按现有关系查找。`);
-    if (!past.length && !world.first) console.log('没有可从地上核对的往事。地下只展示风景。');
+    if (!past.length && !world.first) console.log('没有可从地上核对的往事，本次不开地下洞室。');
     const broad = keys.filter(k => stories[k].records[0].background);
     if (broad.length) console.log(`${broad.length} 处物件只有共同背景。可在 judgement.json 的 items 里分别选定具体小事（detail）。`);
   } else if (events.length || !world.first) {

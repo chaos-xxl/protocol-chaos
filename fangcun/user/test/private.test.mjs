@@ -41,11 +41,11 @@ function setup(t) {
 }
 
 // 用和网页相同的读取入口。地址中出现样例名时仍然只读自己的导出文件。
-async function open(data) {
+async function open(data, withStories = true) {
   const old = { document: globalThis.document, window: globalThis.window };
   globalThis.document = { getElementById(id) { assert.equal(id, 'fangcun-data'); return { textContent: JSON.stringify(data) }; } };
   globalThis.window = {};
-  try { return await loadWorld('/examples/diver/', { withStories: true, editable: true }); }
+  try { return await loadWorld('/examples/diver/', { withStories, editable: true }); }
   finally { for (const [k, v] of Object.entries(old)) if (v === undefined) delete globalThis[k]; else globalThis[k] = v; }
 }
 
@@ -128,7 +128,11 @@ runTest('无近况的地标与地下往事显示各自的图注。拒绝撤回�
   assert.doesNotMatch(read('fangcun.html'), /桂花茶|蓝色的铁盒/);
   for (const f of ['fangcun.private.html', 'fangcun.local.json']) assert.doesNotMatch(read(f), /不该写出去/);
   assert.doesNotMatch(read('fangcun.private.html'), /<em>只当文字/);
-  const { scene, stories, past } = await open(page('fangcun.private.html'));
+  const mine = page('fangcun.private.html');
+  const { scene, stories, past, roomCount } = await open(mine);
+  assert.equal(roomCount, 1);
+  assert.equal((await open(mine, false)).roomCount, 1);
+  assert.equal((await open(page('fangcun.html'))).roomCount, 1);
   const { entries } = featuresOf(scene);
   const caves = underground(entries, { rooms: [0, 1, 2].map(key => ({ key, s: 1, u: 1, level: 0 })),
     den: { key: 3, s: 0, u: 1, level: 0 } }, zh => zh);
@@ -139,6 +143,13 @@ runTest('无近况的地标与地下往事显示各自的图注。拒绝撤回�
   assert.equal(paths.at(marker).record.summary, rows[1].caption);
   assert.equal(paths.at(caves[0]).record.summary, rows[2].caption);
   assert.equal(paths.at(caves[0]).origin.record.summary, rows[1].caption);
+  run(['--private', '--out', 'private-only.html']);
+  assert.equal((await open(page('private-only.html'))).roomCount, 0);
+  rows[2].allowed = false;
+  save('snapshot.json', { version: 'day', events: rows });
+  run(args);
+  assert.equal((await open(page('fangcun.private.html'))).roomCount, 0);
+  assert.equal((await open(page('fangcun.html'))).roomCount, 0);
 });
 
 runTest('私人版 · 选择打开时指向本人文件。切回风景只清理能核实的同组副本', t => {

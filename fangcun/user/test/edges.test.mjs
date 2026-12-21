@@ -1,7 +1,10 @@
 // 直接取真实地形的边线，不要求测试环境安装 WebGL。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildWorld, landmarkNames } from '../core/world.js';
 import { drawingWorld } from '../core/stories.js';
 import { survey, rimView, H, xyz } from '../b/edgeMap.js';
@@ -55,3 +58,36 @@ for (const name of ['diver', 'cafe', 'ranger', 'illustrator', 'runner', 'newmom'
     if (name === 'town') assert.equal(scene.rim.outlets.length, 2);
   });
 }
+
+// 顶点指纹只覆盖地表。用查看器现有的构建依赖直接检查岩壁网格，不启动浏览器。
+const modules = fileURLToPath(new URL('../../viewer/node_modules/', import.meta.url));
+const ready = existsSync(join(modules, 'esbuild')) && existsSync(join(modules, 'three'));
+test('个人岛按往事开洞，狐狸和巢穴只在虚构样例生成', { skip: !ready }, async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'fc-cut-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const { build } = await import(pathToFileURL(join(modules, 'esbuild/lib/main.js')));
+  const outfile = join(dir, 'edges.mjs');
+  await build({ entryPoints: [fileURLToPath(new URL('../b/edges.js', import.meta.url))],
+    bundle: true, format: 'esm', nodePaths: [modules], outfile });
+  const { edges } = await import(pathToFileURL(outfile));
+  const { scene } = buildWorld({ regions: [], seed: 19, layout: 'place', ground: { count: 0 } });
+  const rim = survey(scene);
+  const draw = (fictional, n) => edges({ add() {} }, rim, { value: 0 }, true, fictional, {}, n);
+  function hasMesh(cut, id) {
+    let found = false;
+    cut.group.traverse(m => { if (m.userData.def?.id === id) found = true; });
+    return found;
+  }
+  const sample = draw(true);
+  assert.ok(sample.den && hasMesh(sample, 'den'));
+  for (const n of [0, 1, 2, 3]) {
+    const cut = draw(false, n);
+    assert.equal(cut.den, undefined);
+    assert.ok(!hasMesh(cut, 'den'));
+    assert.deepEqual(cut.rooms.map(r => r.style), ['study', 'geo', 'relic'].slice(0, n));
+    if (n === 3) cut.deepen(true);
+    assert.ok(cut.rooms.every(r => r.focus && r.eye));
+    assert.equal(hasMesh(cut, 'amber-lantern'), n > 0);
+    if (n === 3) cut.deepen(false);
+  }
+});

@@ -21,12 +21,13 @@ const props = {
   archive: ['books', 'map', 'folio'],
 };
 
-export function edges(scene, rim, clock, lite, fictional, meteo) {
+export function edges(scene, rim, clock, lite, fictional, meteo, roomCount = 0) {
   const { map, seed, form } = rim;
   const group = new T.Group(),
     stone = new Brush(),
     light = new Brush();
   const island = map.every((side) => side.spans.length === 1 && side.spans[0].sea && side.spans[0].hi - side.spans[0].lo >= 23.999);
+  const count = Number.isInteger(roomCount) ? Math.max(0, roomCount) : 0;
   const opts = {
     map,
     seed,
@@ -38,7 +39,9 @@ export function edges(scene, rim, clock, lite, fictional, meteo) {
     meteo,
     island,
     doors: [],
-    items: (fictional && props[form]) || props.archive,
+    // 个人岛先数实际往事，再开洞。全景、近景与点选都使用同一组真实洞口。
+    fictional,
+    items: fictional ? (props[form] || props.archive) : ['books', 'folio', 'books'].slice(0, count),
     sky: scene.background,
   };
   const stream = makeRills(clock, opts);

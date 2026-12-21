@@ -36,9 +36,11 @@ export async function loadWorld(base = '/data/', { layout = 'place', file = 'wor
     // 只有明确导出的本人版内含记录。不请求相邻文件，网址参数也不能把风景版切换成私人版。
     if (withStories && data.personal && !window.__fcDesk) {
       const past = [], stories = openStories(data.personal, data.edition, past);
-      return { ...built, fictional: false, personal: true, stories, past, lines: [...notes, ...built.lines] };
+      return { ...built, fictional: false, personal: true, stories, past, roomCount: past.length, lines: [...notes, ...built.lines] };
     }
-    return { ...built, fictional, pair: data.pair, coverage: data.pair ? data.coverage : null,
+    // 关闭界面拍图时也按同一份往事开洞。旧配对文件没有数量，仍需给载入后的记录留位置。
+    const roomCount = data.pair ? (data.coverage?.rooms ?? 3) : (data.personal?.memories?.length ?? 0);
+    return { ...built, fictional, roomCount, pair: data.pair, coverage: data.pair ? data.coverage : null,
       scenery: !window.__fcDesk && !data.pair && !data.personal && !fictional, lines: [...notes, ...built.lines] };
   }
   const world = await (await fetch(`${base}${file}`)).json();

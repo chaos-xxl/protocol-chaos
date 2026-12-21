@@ -74,7 +74,7 @@ function slot(s, u, key, level, style) {
   return { key, s, u, level, style, hero: study, width: w, depth, floor, rise, roof };
 }
 // 第一层完整沿用叠泉的岩壁。只在下面接续地层，留门的地方确实挖掉岩石。
-function spaces({ form, map, island, doors }) {
+function spaces({ form, map, island, doors, items }) {
   const harbor = form === 'harbor';
   const slots = [];
   const x = [harbor ? -2.5 : -4.75, 0.5, 5.5, -7.25, 7].find((u) => map[1].dry(u) > 3.88);
@@ -86,7 +86,7 @@ function spaces({ form, map, island, doors }) {
   const third = harbor ? 1 : 0;
   const u = island ? 4.75 : ([harbor ? 6.25 : -0.75, -6.5, 4.5, 8.5].find((u) => map[third].dry(u) > 2.56) ?? -5.25);
   slots.push(slot(third, u, 2, 2, 'relic'));
-  return slots;
+  return slots.slice(0, items.length);
 }
 function wall(o, side, row, level, b) {
   const { seed } = o,

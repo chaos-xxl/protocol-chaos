@@ -202,7 +202,7 @@ let compact = false;
 const who = sample || params.get('world');
 const base = who && /^[a-z0-9_-]+$/.test(who) ? `/examples/${who}/` : '/data/';
 const file = !who && params.get('auto') === '1' ? 'world.auto.json' : 'world.json';
-const { scene: world, occluders, lines, stories, past, pair, fictional, personal, coverage, scenery } = await loadWorld(base, { layout: params.get('layout') || 'place', file, withStories: interactive, editable: interactive });
+const { scene: world, occluders, lines, stories, past, pair, fictional, personal, coverage, scenery, roomCount } = await loadWorld(base, { layout: params.get('layout') || 'place', file, withStories: interactive, editable: interactive });
 const tBuild = performance.now();
 const F = frame(world, occluders, W, H, S);
 const renderer = new THREE.WebGLRenderer({
@@ -242,7 +242,7 @@ for (const l of world.lights || []) {
 }
 const sound = makeSound(world.actors || [], { seed: hashString((world.actors || []).map((a) => a.kind).join(',')) });
 const sky = weather({ scene, world, sun, clock: time, lite, options: params, skip: rim?.skip, sound });
-const cliffs = rim && edges(scene, rim, time, lite, fictional, sky.params);
+const cliffs = rim && edges(scene, rim, time, lite, fictional, sky.params, roomCount);
 const motion = grow && { hits, cliffs, feedback: !matchMedia('(prefers-reduced-motion: reduce)').matches };
 const camera = new THREE.OrthographicCamera(-W / (2 * S), W / (2 * S), H / (2 * S), -H / (2 * S), 0.1, 400);
 camera.up.set(0, 1, 0);

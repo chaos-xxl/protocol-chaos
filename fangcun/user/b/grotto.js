@@ -8,12 +8,12 @@ const rock = ['#887365', '#96785a', '#736057', '#796356', '#968574', '#60534b', 
 const timber = ['#b46837', '#a95a2e', '#bb723b', '#ae6844', '#d89a54', '#ae6c38'];
 const ink = '#4b3228',
   iron = '#453d37';
-function settle(side, form) {
+function settle(side, { form, fictional, items }) {
   const { s, dry, top } = side,
     town = form === 'harbor';
-  // 一面有主洞室，对面另藏一处发现。两侧留给崖壁和植物。
-  const hero = s === (town ? 1 : 0),
-    small = s === (town ? 3 : 2);
+  // 狐狸是虚构样例里的角色。本人没有这处来由时，连洞口也不挖，岩壁照常长出植物。
+  const hero = fictional && s === (town ? 1 : 0),
+    small = items.length >= 2 && s === (town ? 3 : 2);
   if (!hero && !small) return;
   const width = hero ? 1.94 : 1.64;
   const u = [hero ? (town ? 1.5 : -3.75) : 2, -4.5, 3, 6, -7.5, 0, 8.5].find((x) => dry(x) > width + 1.36);
@@ -30,7 +30,7 @@ function settle(side, form) {
   return { hero, u, width, floor, roof, depth: hero ? 2.49 : 1.54, rise };
 }
 export function room(opts, side) {
-  const opening = opts.entrance || settle(side, opts.form);
+  const opening = opts.entrance || settle(side, opts);
   if (!opening) return null;
   const { stone: b, light: l, seed } = opts;
   const { hero, u, width: w, floor: f, roof, depth, rise } = opening;
