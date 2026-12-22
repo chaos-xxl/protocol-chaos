@@ -4,7 +4,7 @@
 
 <p align="center">计划和决定常常散在不同的对话里。<br>点开场景里的建筑或物件，就能回看相关记录，不必翻遍过去的对话。</p>
 
-<p align="center"><strong><a href="https://chaos-xxl.github.io/protocol-chaos/?world=diver&amp;lang=zh#people">在线体验</a></strong> · <a href="#你自己的世界">生成指南</a> · <a href="#protocol-chaos-详解">混沌协议</a> · <a href="../README.md">English</a></p>
+<p align="center"><strong><a href="https://chaos-xxl.github.io/protocol-chaos/?world=diver&amp;lang=zh#people">在线体验</a></strong> · <a href="#你自己的世界">生成指南</a> · <a href="#protocol-chaos-详解" title="混沌协议">协议</a> · <a href="../README.md" title="English">EN</a></p>
 
 <a name="八个人八个世界"></a>
 

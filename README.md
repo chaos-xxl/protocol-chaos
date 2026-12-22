@@ -4,7 +4,7 @@
 
 <p align="center">Plans and decisions get scattered across chats.<br>Click a building or object to see related records together without searching through old chats.</p>
 
-<p align="center"><strong><a href="https://chaos-xxl.github.io/protocol-chaos/?world=diver&amp;lang=en#people">Live demo</a></strong> · <a href="#your-own-world">Setup</a> · <a href="#protocol-chaos-in-detail">Protocol</a> · <a href="docs/README.zh-CN.md">简体中文</a></p>
+<p align="center"><strong><a href="https://chaos-xxl.github.io/protocol-chaos/?world=diver&amp;lang=en#people" title="Live demo">Demo</a></strong> · <a href="#your-own-world">Setup</a> · <a href="#protocol-chaos-in-detail">Protocol</a> · <a href="docs/README.zh-CN.md" title="简体中文">中文</a></p>
 
 <a name="eight-people-eight-worlds"></a>
 
