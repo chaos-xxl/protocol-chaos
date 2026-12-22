@@ -1,0 +1,68 @@
+/* Shared by the eight sample pages and the old gallery link. */
+html, body { margin: 0; height: 100%; background: #efe9e1; color: #225c50; font: 15px/1.5 system-ui, sans-serif; }
+body { display: grid; place-items: center; overflow: hidden; }
+body:not(.fc) > canvas { width: auto; height: auto; max-width: 100vw; max-height: 100vh; }
+#loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; }
+#loading img { max-width: min(92vw, 640px); max-height: 60vh; object-fit: contain; }
+a { color: inherit; }
+a:focus-visible { outline: 3px solid #bd6637; outline-offset: 3px; }
+.fc-brand a { display: flex; align-items: center; gap: 8px; text-decoration: none; min-height: 36px; white-space: nowrap; }
+.fc-brand a::before { content: ''; width: 8px; height: 8px; border-left: 2px solid; border-bottom: 2px solid; transform: rotate(45deg); margin: 0 2px 0 5px; }
+.fc-brand a:hover { color: #a84e2a; }
+.fc-brand .host { width: 36px; height: 36px; border-radius: 50%; margin-left: 8px; }
+.fc-brand strong { white-space: nowrap; }
+#project {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: none;
+  min-height: 42px;
+  padding-inline: 17px;
+  border-radius: 99px;
+  background: #242c29;
+  color: #fffdf7;
+  font: 600 14px/1.2 system-ui, sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+}
+#project::before { content: ""; width: 19px; height: 19px; background: url("../media/github.svg") center / contain no-repeat; }
+#project:hover { background: #164438; }
+body > #project { position: fixed; z-index: 4; top: max(clamp(12px, 2vw, 28px), env(safe-area-inset-top)); right: clamp(12px, 2vw, 28px); }
+@media (max-width: 1160px) {
+  #project span span { display: none; }
+  #project { padding-inline: 13px; font-size: 13px; gap: 6px; }
+  .fc .fc-brand .host { margin-left: 0; }
+}
+@media (max-width: 1030px) {
+  .fc .fc-brand strong { display: none; }
+}
+@media (max-width: 739px) {
+  .fc-brand a { gap: 2px; }
+  .fc-brand .host { width: 30px; height: 30px; }
+  .fc .fc-brand { gap: 6px; }
+}
+@media (max-width: 660px) {
+  #project { min-height: 40px; }
+  #project::before { width: 17px; height: 17px; }
+  .fc .fc-tools { margin-left: auto; }
+}
+/* Leave the project beside the sharing tools. Pair style and weather on a second row. */
+@media (max-width: 640px) and (min-height: 521px), (max-width: 440px) {
+  .fc .fc-tools .fc-modes { position: absolute; top: calc(100% + 8px); right: 0; }
+  .fc.closeup #fc-panel.focused { top: max(112px, 10dvh); max-height: min(54dvh - 106px, 45dvh - 64px); }
+}
+@media (max-width: 480px) {
+  .fc .fc-brand a .fc-logo { display: none; }
+  .fc .fc-tools .fc-buttons button.fc-immerse span { display: none; }
+}
+@media (max-width: 420px) {
+  .fc .fc-brand { gap: 6px; font-size: 13px; }
+}
+@media (max-width: 369px) {
+  #project { padding-inline: 9px; }
+  .fc .fc-brand { font-size: 12px; }
+  .fc .fc-brand .host { display: none; }
+  .fc .fc-sky button { padding-inline: 7px; gap: 4px; }
+  .fc .fc-sky .fc-quick svg, .fc .fc-sky .fc-weather svg:last-child { display: none; }
+}

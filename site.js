@@ -123,6 +123,8 @@ const weather = byId('weather'), skyButtons = [...weather.children];
 const skyNames = { sun: ['晴天', 'Sun'], cloud: ['多云', 'Cloud'], rain: ['下雨', 'Rain'], wind: ['起风', 'Wind'], snow: ['飘雪', 'Snow'] };
 const params = new URLSearchParams(location.search);
 let paper = params.get('style') === 'paper';
+// Soft clay is a full-world option. Keep it when moving between portraits.
+let soft = params.get('style') === 'soft';
 let selectedSky = Object.hasOwn(skyNames, params.get('weather')) ? params.get('weather') : null;
 let strength = Math.max(.16, Math.min(1, Number(params.get('strength')) || 1));
 let drawnAngle = null;
@@ -150,7 +152,10 @@ function supports3D() {
     return false;
   }
 }
-const use3D = supports3D();
+// A visitor returning to the portraits can pick another island without first
+// loading the WebGL demo above it. Reuse the existing visibility observer.
+let deferDemo = location.hash === '#people';
+let use3D;
 
 const tr = (zh, en) => language === 'en' ? en : zh;
 function label(element, text) {
@@ -170,26 +175,28 @@ function updateLink() {
   url.searchParams.set('world', worlds[current].key);
   url.searchParams.set('lang', language);
   if (paper) url.searchParams.set('style', 'paper');
+  else if (soft) url.searchParams.set('style', 'soft');
   else url.searchParams.delete('style');
   setSkyParams(url.searchParams);
   history.replaceState(null, '', url);
 }
 
-function address(visit) {
-  const key = worlds[current].key;
-  const q = new URLSearchParams({world: key, lang: language, v: 'people1'});
+function address(visit, islander) {
+  const key = islander ?? worlds[current].key;
+  const q = new URLSearchParams({world: key, lang: language, v: 'islanders1'});
   if (paper) q.set('style', 'paper');
+  else if (islander && soft) q.set('style', 'soft');
   setSkyParams(q);
-  if (visit) q.set('visit', visit);
+  if (islander) q.set('from', 'people');
+  else if (visit) q.set('visit', visit);
   else if (angle) q.set('az', Math.round(angle) % 360);
   return 'worlds/' + key + '.html?' + q;
 }
 
 function syncDestinations() {
-  const start = new URLSearchParams({ world: worlds[current].key, lang: language, draw: '1' });
-  if (paper) start.set('style', 'paper');
-  setSkyParams(start);
-  for (const link of document.querySelectorAll('.start-island')) link.href = 'worlds/first.html?' + start;
+  for (const link of document.querySelectorAll('#people a[data-world]')) {
+    link.href = address(null, link.dataset.world);
+  }
   openWorld.href = address();
   below.href = address('below');
   note.href = address('study');
@@ -255,9 +262,10 @@ function showStyle() {
   syncDestinations();
 }
 function switchStyle(on) {
-  if (!renderer || on === paper) return;
+  if (!renderer || (on === paper && !soft)) return;
   renderer.setPaper(on);
   paper = on;
+  soft = false;
   showStyle();
   updateLink();
 }
@@ -458,6 +466,8 @@ function loadScene(world) {
   translate();
   syncPlayback();
 
+  if (deferDemo) return;
+  use3D ??= supports3D();
   if (!use3D) return showVideo();
   const frame = document.createElement('iframe');
   frame.tabIndex = -1;
@@ -501,7 +511,7 @@ function loadScene(world) {
 }
 
 function select(index) {
-  if (current === index && !viewer.classList.contains('fallback')) return rotate(0);
+  if (!deferDemo && current === index && !viewer.classList.contains('fallback')) return rotate(0);
   const initial = current < 0;
   current = (index + worlds.length) % worlds.length;
   const world = worlds[current];
@@ -518,6 +528,7 @@ function select(index) {
     });
   }
   if (!initial) {
+    deferDemo = false;
     updateLink();
     if (stage.getBoundingClientRect().top < -stage.clientHeight * .2) {
       stage.scrollIntoView({block: 'center', behavior: motion.matches ? 'instant' : 'smooth'});
@@ -606,6 +617,10 @@ motion.addEventListener('change', () => {
 document.addEventListener('visibilitychange', syncPlayback);
 new IntersectionObserver(([entry]) => {
   visible = entry.isIntersecting;
+  if (visible && deferDemo) {
+    deferDemo = false;
+    loadScene(worlds[current]);
+  }
   syncPlayback();
 }).observe(stage);
 
@@ -630,6 +645,8 @@ async function copyText(button, prompt) {
 
 const ambient = window.OpenWorldAmbient?.create();
 select(Math.max(0, worlds.findIndex(world => world.key === params.get('world'))));
+// Resolve the anchor before the browser reports the initial, unscrolled hero as visible.
+if (deferDemo) byId('people').scrollIntoView({ behavior: 'instant' });
 if (ambient) {
   sound.hidden = false;
   ambient.onChange(on => sound.setAttribute('aria-pressed', on));

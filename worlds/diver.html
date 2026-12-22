@@ -7,22 +7,14 @@
   <title>方寸 · OpenWorld</title>
   <link rel="modulepreload" href="openworld.js?v=first1">
   <link rel="preload" as="fetch" crossorigin href="examples.json?v=070">
-  <style>
-    html, body { margin: 0; height: 100%; background: #efe9e1; color: #225c50; font: 15px/1.5 system-ui, sans-serif }
-    body { display: grid; place-items: center; overflow: hidden }
-    body:not(.fc) > canvas { width: auto; height: auto; max-width: 100vw; max-height: 100vh }
-    #loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px }
-    #loading img { max-width: min(92vw,640px); max-height: 60vh; object-fit: contain }
-    a { color: inherit }
-    .fc-brand a { display: flex; align-items: center; gap: 8px; text-decoration: none; min-height: 36px }
-    .fc-brand a::before { content: ''; width: 8px; height: 8px; border-left: 2px solid; border-bottom: 2px solid; transform: rotate(45deg); margin: 0 2px 0 5px }
-    @media (max-width: 739px) { .fc-brand a { gap: 1px } }
-    @media (max-width: 374px) { .fc .fc-brand a .fc-logo { display: none } }
-  </style>
+  <link rel="stylesheet" href="viewer.css?v=islanders1">
 </head>
 <body>
+  <a id="project" href="https://github.com/chaos-xxl/protocol-chaos" target="_blank" rel="noopener noreferrer" aria-label="Star on GitHub">
+    <span><span>Star on </span>GitHub</span>
+  </a>
   <div id="loading"><a href="../?world=diver">方寸 · OpenWorld</a></div>
   <script id="fangcun-data" type="application/json"></script>
-  <script type="module" src="viewer.js?v=people1"></script>
+  <script type="module" src="viewer.js?v=islanders1"></script>
 </body>
 </html>

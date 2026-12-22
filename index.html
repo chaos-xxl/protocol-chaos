@@ -20,7 +20,7 @@
   <meta name="twitter:description" content="OpenWorld turns memories from your AI conversations into an interactive 3D world. Try the demo in your browser using fictional records.">
   <meta name="twitter:image:alt" content="A clay island with waterfalls and a hand-drawn forest with a tiny study beneath the trees.">
   <meta name="twitter:image" content="https://chaos-xxl.github.io/protocol-chaos/og.jpg?v=070">
-  <link rel="stylesheet" href="site.css?v=people1">
+  <link rel="stylesheet" href="site.css?v=islanders1">
   <script>
     const lang = new URLSearchParams(location.search).get('lang');
     if (lang === 'en' || (lang !== 'zh' && !navigator.language.startsWith('zh'))) document.documentElement.lang = 'en';
@@ -29,7 +29,7 @@
     <style>.tools button, .collection, #grow, .viewer-tools, #copy-prompt, #preview { display: none; }</style>
   </noscript>
   <script defer src="ambient.js?v=070"></script>
-  <script defer src="site.js?v=people1"></script>
+  <script defer src="site.js?v=islanders1"></script>
 </head>
 <body id="top">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -68,6 +68,7 @@
     </a>
     <nav>
       <a href="#worlds"><span data-zh>在线演示</span><span data-en>Demo</span></a>
+      <a href="#people"><span data-zh>八位岛主</span><span data-en>Islanders</span></a>
       <a href="#make"><span data-zh>生成指南</span><span data-en>Make yours</span></a>
       <a href="#join"><span data-zh>一起共创</span><span data-en>Contribute</span></a>
     </nav>
@@ -79,8 +80,8 @@
         </svg>
       </button>
       <button id="lang" type="button"><span data-zh lang="en">English</span><span data-en lang="zh-CN">中文</span></button>
-      <a class="button dark" href="https://github.com/chaos-xxl/protocol-chaos" target="_blank" rel="noopener" aria-label="Star on GitHub">
-        <svg aria-hidden="true"><use href="#github"/></svg><span>Star<span class="wide"> on GitHub</span></span><span id="stars" hidden></span>
+      <a id="project" class="button dark" href="https://github.com/chaos-xxl/protocol-chaos" target="_blank" rel="noopener noreferrer" aria-label="Star on GitHub">
+        <svg aria-hidden="true"><use href="#github"/></svg><span><span class="wide">Star on </span>GitHub</span><span id="stars" hidden></span>
       </a>
     </div>
   </header>
@@ -102,7 +103,7 @@
             <span data-en>OpenWorld turns memories from your AI conversations into a world you can explore. Click a marked object to read the records linked to it.</span>
           </p>
           <div class="actions">
-            <a class="button primary start-island" href="worlds/first.html?world=cafe&amp;lang=zh&amp;draw=1"><span data-zh>抽一位岛主</span><span data-en>Meet an islander</span><svg aria-hidden="true"><use href="#next"/></svg></a>
+            <a class="button primary" href="#people"><span data-zh>认识八位岛主</span><span data-en>Meet the islanders</span><svg aria-hidden="true"><use href="#next"/></svg></a>
             <button id="grow" type="button" disabled>
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4Z" fill="currentColor" stroke="none"/></svg>
               <span data-zh>看它拼起来</span><span data-en>Watch it build</span>
@@ -170,19 +171,88 @@
       </div>
     </section>
 
+    <section class="wrap islanders" id="people" aria-labelledby="people-title">
+      <div class="people-heading">
+        <h2 id="people-title"><span data-zh>今天，去谁的岛？</span><span data-en>Whose island will you visit?</span></h2>
+        <p><span data-zh>八位虚构岛主。点一幅画像，就能走进这个人的世界。</span><span data-en>Eight fictional islanders. Pick a portrait to explore their world.</span></p>
+      </div>
+      <div class="portraits">
+        <a data-world="diver" href="worlds/diver.html?world=diver&amp;from=people">
+          <img src="media/portrait-diver.webp" width="552" height="552" loading="lazy" decoding="async" alt="">
+          <h3><span data-zh>谭溪</span><span data-en>Tan Xi</span>
+            <small><span data-zh>潜水教练</span><span data-en>Diving instructor</span></small>
+            <svg aria-hidden="true"><use href="#next"/></svg>
+          </h3>
+          <p><span data-zh>正攒钱买下每天出海的那艘船。</span><span data-en>Saving up for her own dive boat.</span></p>
+        </a>
+        <a data-world="ranger" href="worlds/ranger.html?world=ranger&amp;from=people">
+          <img src="media/portrait-ranger.webp" width="552" height="552" loading="lazy" decoding="async" alt="">
+          <h3><span data-zh>阿栎</span><span data-en>A Li</span>
+            <small><span data-zh>森林巡护员</span><span data-en>Forest ranger</span></small>
+            <svg aria-hidden="true"><use href="#next"/></svg>
+          </h3>
+          <p><span data-zh>想把四季的鸟鸣做成一本童书。</span><span data-en>Making a book of birdsong for kids.</span></p>
+        </a>
+        <a data-world="skier" href="worlds/skier.html?world=skier&amp;from=people">
+          <img src="media/portrait-skier.webp" width="552" height="552" loading="lazy" decoding="async" alt="">
+          <h3><span data-zh>隋峰</span><span data-en>Sui Feng</span>
+            <small><span data-zh>后端工程师</span><span data-en>Software engineer</span></small>
+            <svg aria-hidden="true"><use href="#next"/></svg>
+          </h3>
+          <p><span data-zh>周五一下班，就赶去崇礼教单板。</span><span data-en>Teaches snowboarding on weekends.</span></p>
+        </a>
+        <a data-world="cafe" href="worlds/cafe.html?world=cafe&amp;from=people">
+          <img src="media/portrait-cafe.webp" width="552" height="552" loading="lazy" decoding="async" alt="">
+          <h3><span data-zh>郑屿</span><span data-en>Zheng Yu</span>
+            <small><span data-zh>咖啡馆老板</span><span data-en>Café owner</span></small>
+            <svg aria-hidden="true"><use href="#next"/></svg>
+          </h3>
+          <p><span data-zh>九点才开店，早晨留给冲浪。</span><span data-en>Opens at nine so he can surf.</span></p>
+        </a>
+        <a data-world="gardener" href="worlds/gardener.html?world=gardener&amp;from=people">
+          <img src="media/portrait-gardener.webp" width="552" height="552" loading="lazy" decoding="async" alt="">
+          <h3><span data-zh>何玉兰</span><span data-en>He Yulan</span>
+            <small><span data-zh>退休语文老师</span><span data-en>Retired teacher</span></small>
+            <svg aria-hidden="true"><use href="#next"/></svg>
+          </h3>
+          <p><span data-zh>院子里光是月季就种了四十多棵。</span><span data-en>Tends over forty rose bushes.</span></p>
+        </a>
+        <a data-world="runner" href="worlds/runner.html?world=runner&amp;from=people">
+          <img src="media/portrait-runner.webp" width="552" height="552" loading="lazy" decoding="async" alt="">
+          <h3><span data-zh>俞晓雯</span><span data-en>Yu Xiaowen</span>
+            <small><span data-zh>急诊药师</span><span data-en>Pharmacist</span></small>
+            <svg aria-hidden="true"><use href="#next"/></svg>
+          </h3>
+          <p><span data-zh>每周六早上六点，带队绕西湖跑。</span><span data-en>Leads a sunrise run by West Lake.</span></p>
+        </a>
+        <a data-world="illustrator" href="worlds/illustrator.html?world=illustrator&amp;from=people">
+          <img src="media/portrait-illustrator.webp" width="552" height="552" loading="lazy" decoding="async" alt="">
+          <h3><span data-zh>莫芷晴</span><span data-en>Mo Zhiqing</span>
+            <small><span data-zh>自由插画师</span><span data-en>Illustrator</span></small>
+            <svg aria-hidden="true"><use href="#next"/></svg>
+          </h3>
+          <p><span data-zh>家里的两只猫，都是漫画主角。</span><span data-en>Her cats star in her weekly comic.</span></p>
+        </a>
+        <a data-world="newmom" href="worlds/newmom.html?world=newmom&amp;from=people">
+          <img src="media/portrait-newmom.webp" width="552" height="552" loading="lazy" decoding="async" alt="">
+          <h3><span data-zh>罗佳宁</span><span data-en>Luo Jianing</span>
+            <small><span data-zh>产品设计师</span><span data-en>Product designer</span></small>
+            <svg aria-hidden="true"><use href="#next"/></svg>
+          </h3>
+          <p><span data-zh>每月三号，给女儿汤圆拍张照。</span><span data-en>Photographs her baby every month.</span></p>
+        </a>
+      </div>
+    </section>
+
     <section class="guide" id="make" aria-labelledby="make-title">
       <div class="wrap split">
         <div>
           <p class="eyebrow"><span data-zh>生成指南</span><span data-en>Make your own</span></p>
-          <h2 id="make-title"><span data-zh>今天，去谁的岛？</span><span data-en>Whose island today?</span></h2>
-          <p data-zh>从八位虚构岛主里挑一位，点一下生成小岛。沿着红点找一找，看看工作、爱好和家人在岛上留下了什么。</p>
-          <p data-en>Pick one of eight fictional islanders and build their world in one click. Follow the red dots to see how work, hobbies and family shaped the island.</p>
-          <div class="actions">
-            <a class="button primary start-island" href="worlds/first.html?world=cafe&amp;lang=zh&amp;draw=1"><span data-zh>抽一位岛主</span><span data-en>Meet an islander</span><svg aria-hidden="true"><use href="#next"/></svg></a>
-            <span class="local-only"><span data-zh>不用登录，不用填资料</span><span data-en>No account or forms</span></span>
-          </div>
-          <p data-zh>想看另一种生活？点左上角的「换人」，就能回到人物卡。</p>
-          <p data-en>To meet someone else, choose “Switch” in the top left of their island.</p>
+          <h2 id="make-title"><span data-zh>你的岛会是什么样？</span><span data-en>What would your island look like?</span></h2>
+          <p data-zh>一件一直惦记的事，可能变成岛上的一栋小屋。点开它，还能读到自己当时的打算，还有后来走到了哪一步。</p>
+          <p data-en>Something you keep coming back to might become a small house on your island. Open it to rediscover your original plan and see how far you’ve come.</p>
+          <p data-zh>用自己的记录造岛，在电脑上就能完成。你来选哪些事可以放进岛里。想把风景分享给朋友，还能单独保存一份不带文字记录的网页。</p>
+          <p data-en>Choose which memories to include and build your island on your computer. To share the scenery with friends, save a separate page without your notes.</p>
           <details>
             <summary class="row"><span data-zh>打开以前保存的小清单</span><span data-en>Open previously saved notes</span></summary>
             <p data-zh>在装有 Node.js 20 或更新版本的电脑上运行下面的命令。打开「带一件事上岛」，选择「导入小清单」。文件含明文，请自己保管。</p>

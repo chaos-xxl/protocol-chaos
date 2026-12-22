@@ -5,27 +5,40 @@ const en = params.get('lang') === 'en';
 const loading = document.getElementById('loading');
 const home = loading.querySelector('a');
 const embedded = params.get('ui') === '0';
-const fromFirst = !embedded && params.get('from') === 'first';
+const fromPeople = !embedded && ['people', 'first'].includes(params.get('from'));
+const project = document.getElementById('project');
+// The homepage already has its own GitHub button above the embedded scene.
+if (embedded && window.self !== window.top) project.remove();
+const names = {
+  diver: ['谭溪', 'Tan Xi'],
+  ranger: ['阿栎', 'A Li'],
+  skier: ['隋峰', 'Sui Feng'],
+  cafe: ['郑屿', 'Zheng Yu'],
+  gardener: ['何玉兰', 'He Yulan'],
+  runner: ['俞晓雯', 'Yu Xiaowen'],
+  illustrator: ['莫芷晴', 'Mo Zhiqing'],
+  newmom: ['罗佳宁', 'Luo Jianing'],
+};
 let key = document.documentElement.dataset.world;
 document.documentElement.lang = en ? 'en' : 'zh-CN';
 if (embedded) loading.style.visibility = 'hidden';
-if (fromFirst) {
+if (fromPeople) {
   loading.setAttribute('role', 'status');
-  home.href = 'first.html?world=' + key + '&lang=' + (en ? 'en' : 'zh');
-  home.textContent = en ? 'Building the island…' : '正在搭起小岛…';
+  home.href = '../?world=' + key + '&lang=' + (en ? 'en' : 'zh') + '#people';
+  home.textContent = en ? 'Entering the island…' : '正在上岛…';
 }
 
 // Carry the guest’s choices back to the gallery. Never copy unrelated query data.
 let weather = params.get('weather'), power = params.get('strength');
 function back(ink, soft = false) {
-  const q = new URLSearchParams({ world: key, lang: en ? 'en' : 'zh', v: 'people1' });
+  const q = new URLSearchParams({ world: key, lang: en ? 'en' : 'zh', v: 'islanders1' });
   if (ink) q.set('style', 'paper');
-  else if (fromFirst && soft) q.set('style', 'soft');
+  else if (fromPeople && soft) q.set('style', 'soft');
   if (['sun', 'cloud', 'rain', 'wind', 'snow'].includes(weather)) {
     q.set('weather', weather);
     if (+power >= .16 && +power < 1) q.set('strength', power);
   }
-  home.href = (fromFirst ? 'first.html?' : '../?') + q;
+  home.href = '../?' + q + (fromPeople ? '#people' : '');
 }
 async function json(file) {
   const res = await fetch(file);
@@ -33,19 +46,18 @@ async function json(file) {
   return res.json();
 }
 try {
-  const [worlds, words, cards] = await Promise.all([
+  const [worlds, words] = await Promise.all([
     json('examples.json?v=070'), en && !embedded ? json('en.json?v=070') : null,
-    fromFirst ? import('./people.js?v=people1') : null,
   ]);
   const id = params.get('world');
   if (id && Object.hasOwn(worlds, id)) key = id;
   const data = worlds[key];
   if (!data || data.example !== key) throw Error('Unknown sample');
   back(params.get('style') === 'paper', params.get('style') === 'soft');
-  if (fromFirst) {
-    const name = cards.people[key][en ? 'en' : 'zh'][0];
+  if (fromPeople) {
+    const name = names[key][en ? 1 : 0];
     document.title = en ? name + '’s island' : name + '的岛';
-    home.textContent = en ? 'Building ' + document.title + '…' : '正在生成' + document.title + '…';
+    home.textContent = en ? 'Entering ' + document.title + '…' : '正在走进' + document.title + '…';
   }
   if (embedded) {
     delete data.stories;
@@ -67,19 +79,23 @@ try {
   await import('./openworld.js?v=first1');
   const brand = document.querySelector('.fc-brand');
   if (brand) {
-    if (fromFirst) {
-      // 生成后保留人物身份。回到明信片时，仍是刚才的岛主，画风和天气也跟着走。
+    if (fromPeople) {
+      const avatar = new Image();
+      avatar.className = 'host';
+      avatar.alt = '';
+      avatar.src = '../media/portrait-' + key + '.webp';
       brand.querySelector('.fc-samples')?.remove();
-      brand.querySelector('.fc-logo').remove();
+      brand.querySelector('.fc-logo').replaceWith(avatar);
       brand.querySelector('strong').textContent = document.title;
-      home.textContent = en ? 'Switch' : '换人';
-      home.title = en ? 'Switch islander' : '换人，回到岛主明信片';
+      home.textContent = en ? 'Islanders' : '全部岛主';
+      home.title = en ? 'Back to all islanders' : '回到首页看全部岛主';
     } else {
       home.title = en ? 'Back to the gallery' : '返回八个世界';
       home.replaceChildren(brand.querySelector('.fc-logo'), brand.querySelector('strong'));
     }
     home.setAttribute('aria-label', home.title);
     brand.prepend(home);
+    document.querySelector('.fc-top').append(project);
     const refresh = () => back(document.body.classList.contains('fc-paper'), document.body.classList.contains('fc-soft'));
     document.querySelector('.fc-modes')?.addEventListener('click', refresh);
     function remember() {
@@ -102,9 +118,9 @@ try {
   const image = new Image();
   image.alt = '';
   image.src = '../media/' + key + '.jpg?v=070';
-  home.textContent = fromFirst ? (en ? '← Switch islander' : '← 换位岛主') :
+  home.textContent = fromPeople ? (en ? '← All islanders' : '← 全部岛主') :
     (en ? 'Watch the video preview →' : '返回画廊看视频预览 →');
-  if (fromFirst) {
+  if (fromPeople) {
     back(params.get('style') === 'paper', params.get('style') === 'soft');
     const note = document.createElement('span');
     note.textContent = en ? '3D unavailable · Still preview' : '暂时无法打开 3D，先看预览图';
