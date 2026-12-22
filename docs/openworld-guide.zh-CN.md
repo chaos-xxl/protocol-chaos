@@ -4,11 +4,13 @@
 
 ## 八个人，八个世界
 
-方寸会把相关记录归在一起，再根据每组记录的内容和数量生成场景。[示例目录](../fangcun/user/examples/README.md)包含八组虚构记录。下表选了其中三组，对照每组记录和画面，说明地形、建筑及物件的生成依据。点击图片可打开对应的场景。
+[在线参观八位虚构岛主的世界](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=zh#people)。点画像进入场景，再点有标记的物件，就能看到它关联的记录。
+
+方寸根据每组记录的内容和数量生成场景。下面从[八组示例数据](../fangcun/user/examples/README.md)里选了三组，对照记录和画面，说明地形、建筑及物件的生成依据。点击图片可打开对应的场景。
 
 <table>
 <tr>
-<td width="40%" valign="top"><a href="https://chaos-xxl.github.io/protocol-chaos/worlds/newmom.html?world=newmom&amp;lang=zh"><img src="media/worlds/newmom.jpg" width="100%" alt="一栋带院子的大屋，正面剖开，看得见六间屋。"></a></td>
+<td width="40%" valign="top"><a href="https://chaos-xxl.github.io/protocol-chaos/worlds/newmom.html?world=newmom&amp;lang=zh&amp;from=people"><img src="media/worlds/newmom.jpg" width="100%" alt="一栋带院子的大屋，正面剖开，看得见六间屋。"></a></td>
 <td valign="top">
 
 **罗佳宁 · 大屋。** 产品设计师，女儿九个月大。
@@ -21,7 +23,7 @@
 </td>
 </tr>
 <tr>
-<td width="40%" valign="top"><a href="https://chaos-xxl.github.io/protocol-chaos/worlds/cafe.html?world=cafe&amp;lang=zh"><img src="media/worlds/cafe.jpg" width="100%" alt="一座港口小镇：三栋楼沿石砌码头站成一排，前面的海里一块礁石上有座神庙。"></a></td>
+<td width="40%" valign="top"><a href="https://chaos-xxl.github.io/protocol-chaos/worlds/cafe.html?world=cafe&amp;lang=zh&amp;from=people"><img src="media/worlds/cafe.jpg" width="100%" alt="一座港口小镇：三栋楼沿石砌码头站成一排，前面的海里一块礁石上有座神庙。"></a></td>
 <td valign="top">
 
 **郑屿 · 港口小镇。** 开咖啡馆、自己烘豆，天亮先下海冲浪再开门。
@@ -34,7 +36,7 @@
 </td>
 </tr>
 <tr>
-<td width="40%" valign="top"><a href="https://chaos-xxl.github.io/protocol-chaos/worlds/skier.html?world=skier&amp;lang=zh"><img src="media/worlds/skier.jpg" width="100%" alt="一座大雪山，山上是松林和缆车，山脚有一片湖。"></a></td>
+<td width="40%" valign="top"><a href="https://chaos-xxl.github.io/protocol-chaos/worlds/skier.html?world=skier&amp;lang=zh&amp;from=people"><img src="media/worlds/skier.jpg" width="100%" alt="一座大雪山，山上是松林和缆车，山脚有一片湖。"></a></td>
 <td valign="top">
 
 **隋峰 · 大雪山。** 在北京写结算系统，雪季的周末都在崇礼教人滑单板。
@@ -50,7 +52,7 @@
 
 <p align="center"><img src="media/turn-family-house.jpg" width="100%" alt="大屋从正面、右面、背面、左面看。"></p>
 
-<p align="center"><sub>大屋从正面、右面、背面、左面看。在<a href="https://chaos-xxl.github.io/protocol-chaos/?lang=zh">实时的页面</a>里拖动可以转，还能开环境声。</sub></p>
+<p align="center"><sub>大屋从正面、右面、背面、左面看。在<a href="https://chaos-xxl.github.io/protocol-chaos/?world=newmom&amp;lang=zh">实时的页面</a>里拖动可以转，还能开环境声。</sub></p>
 
 ## 怎么运作
 

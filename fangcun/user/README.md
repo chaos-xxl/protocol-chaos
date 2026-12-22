@@ -4,21 +4,15 @@
 
 OpenWorld (方寸) turns the things you tell your assistant into a tiny 3D world you can explore offline.
 
-[在线演示](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=zh) · [生成自己的世界](https://github.com/chaos-xxl/protocol-chaos/blob/main/docs/README.zh-CN.md#你自己的世界) · [English demo](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=en) · [Source](https://github.com/chaos-xxl/protocol-chaos/tree/main/fangcun)
+[在线体验](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=zh#people) · [生成自己的世界](https://github.com/chaos-xxl/protocol-chaos/blob/main/docs/README.zh-CN.md#你自己的世界) · [Live demo](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=en#people) · [Build your world](https://github.com/chaos-xxl/protocol-chaos#your-own-world)
 
-## 先放一件事上岛 · Start with one note
+## 在线体验 · Live demo
 
-在电脑上准备好 Node.js 20 或更新版本。下方命令使用 npm 已发布的 0.8.0，无需先接入助手、导入记忆或克隆仓库。
+从八位虚构岛主中选一位，点画像进入对应的世界。点开有标记的建筑或物件，查看关联的记录。点「全部岛主」可以换一个人。无需安装、登录或提供个人记录。
 
-~~~sh
-npx protocol-chaos-fangcun@0.8.0 --first --open
-~~~
+Choose one of eight fictional islanders. Click their portrait to explore the scene, then select a marked object to read its records. You don’t need to install anything, sign in or share your own records.
 
-点「带一件事上岛」，写一句话，挑一件物品，点「放上岛」。离开前点「保存小清单」，下次在起步岛导入它。文件含明文，请留在自己的设备上。
-
-Use Node.js 20 or later. The command opens a preset bay without reading your previous records. Append `?lang=en` to the local page address. Choose **Bring a story**, write a note, choose an object and click **Bring it here**. Choose **Save notes** before closing, then **Import notes** next time. Keep that plain-text file private.
-
-The [online demo](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=en) uses eight sets of fictional records. Select an object to see the records linked to it.
+## Build from your memories
 
 From the source checkout, ask your assistant to follow [the guide](JUDGE.md). With your permission, `node fangcun/user/fangcun.mjs --private` makes a private page with readable titles and a separate scenery page. Add `--summaries` only if you want to include existing progress notes. Keep `*.private.html` and `*.local.json` private. They contain unencrypted text. The eight sample tours are scripted. For English controls, append `?lang=en` to the page URL. Your own notes stay in their original language.
 
@@ -47,22 +41,7 @@ node fangcun/user/examples/preview.mjs /tmp/fangcun-examples.html
 
 切到「森林邮站」，点「岛下往事」。跟着林间的录音到地下书房，在桌上找一张没拼完的地图。顺着图注再走几步，到最深的石室时，岩层会再展开一层。
 
-### 从一句话开始 · 源码版
-
-手里只有一句话也可以试。用 Node.js 20 或更新版本，在上一步装好绘图依赖后运行任意一行。这里使用仓库源码。用 npm 时可直接运行上方的起步命令。
-
-```sh
-node fangcun/user/fangcun.mjs --first --open
-node fangcun/user/fangcun.mjs --first --theme forest --open
-```
-
-上面两条命令分别打开预置海湾和林谷。点「带一件事上岛」，写下记录，选一个物件，点「放上岛」。也可以选择信箱。打开记录后，可以更换物件或撤回。
-
-- 关掉网页前，点「保存小清单」。它只保存风景选择、标题和物件。下次在起步岛里「导入小清单」就能接上。别把这份明文文件发给别人。
-- 已有几句愿意带来的话，可以[让助手存成一份小清单](JUDGE.md#先从一件事开始)，运行 `node fangcun/user/fangcun.mjs --input notes.json --private --open`。这条命令不需要连接事情库。
-- 切到「手捏」，再和「黏土」「手绘」对照。想放在电脑一角，导出 `.island`。它只带风景与物件，个人文字需另选文件。[桌面、手机组件和助手预览](../desktop/README.md)有各自的构建步骤。
-
-**From source** · Run either command above, choose **Bring a story**, write a line and pick an object. **Save notes** before you leave. You can also give `--input` a small JSON file. The scenery opens offline. Use `--private` to keep the titles in a separate page for yourself.
+想把风景放在电脑或手机上，可以导出 `.island`。它只带风景与物件，个人文字需另选文件。[桌面、手机组件和助手预览](../desktop/README.md)有各自的构建步骤。
 
 ## 用事情库生成完整世界
 
@@ -86,7 +65,7 @@ node fangcun/user/fangcun.mjs --private --open
 
 - **自己看。** 私人版首屏有一条可以点开的记录。实心红点有自己的来由，浅色红圈表示几个物件共用一件大事。读个人记录时，只有能对上记录的地点可以点开。纯风景仍在画面里。点「走近看看」能搜标题、图注和近况。房间里的相机和海边的相机可以记着不同的事。
 - **找回往事。** 岛下最多有三件与地上相连的往事。进洞后能看到来由，也能回到原来的物件。私人版有几件能核对的往事，就开几间洞室。没有往事时，岩壁保持完整。示例里的狐狸窝不会自动出现在个人世界里。
-- **带上近况。** 默认只带标题和物件名。本人希望读到已有近况时，给 `--private` 或 `--explore` 加 `--summaries`。生成后会报告有记录的地上地点、地下往事和近况各有多少。没有记录的起步岛可以先写一句话。
+- **带上近况。** 默认只带标题和物件名。本人希望读到已有近况时，给 `--private` 或 `--explore` 加 `--summaries`。生成后会报告有记录的地上地点、地下往事和近况各有多少。
 - **保留事情细节。** 只在想保留的那条记录上写 `caption`，用 `--captions` 带入本机图注。例如旅行没有近况，但你想记住当时选这次旅行的缘由。也可以请助手从你指定的记录里选取。图注与近况分开选择，默认都不带。生成时会提示有多少处点进去只有标题。
 - **分开保管。** 用下面的命令得到风景网页和配套记录。在网页点「载入记录」，选同一次生成的 `fangcun.local.json`，就能从第一条记录读起。菱形标记表示这里有记录待载入。移除或关闭页面后，下次打开要重新选文件。
 
@@ -120,7 +99,7 @@ npx protocol-chaos-fangcun item <地标物件.js>
 | `fangcun.html` | 离线风景版，不含记录 |
 | `fangcun.private.html` | 选用 `--private` 时另存的私人版，含明文标题、获准的近况和图注 |
 | `fangcun.local.json` | 仅选用 `--explore` 时写出，可能含私密信息 |
-| `fangcun.bay.html`、`fangcun.forest.html` | 两座起步岛，分别保存 |
+| `fangcun.bay.html`、`fangcun.forest.html` | 本地海湾与林谷示例文件 |
 | `fangcun.first.html` | 源码版通过 `--input` 生成的个人小岛，私人版为 `fangcun.first.private.html`，配对版记录为 `fangcun.first.local.json` |
 | `*.island` | 源码版通过 `--desktop` 另存的风景，网页中也可以手动导出 |
 | `user/items/` | 地标物件（助手照 `ITEMS.md` 写） |

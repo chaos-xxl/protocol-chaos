@@ -127,7 +127,7 @@ The [changelog](../CHANGELOG.md) lists every release.
 
 ## FAQ
 
-**Does OpenWorld send my matters anywhere?** The starter island and the renderer run locally. If you build a world from saved memories, your assistant may send the titles and content it reads to its model provider.
+**Does OpenWorld send my records anywhere?** The [online demo](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=en#people) uses fictional records. OpenWorld renders your own world locally. An assistant you authorise may send the titles and content it reads to its model provider.
 
 **Do I need Blender, a GPU service or API keys?** No. The world is computed in JavaScript and drawn by three.js in your browser.
 

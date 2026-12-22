@@ -1,10 +1,10 @@
 <h1 align="center">方寸</h1>
 
-<p align="center"><strong>把你和 AI 助手聊过的事，变成一个 3D 小世界。</strong></p>
+<p align="center"><strong>方寸是一款开源工具，能把你和 AI 助手聊过的事变成一个 3D 小世界。</strong></p>
 
-<p align="center">你选中的记忆决定地形、建筑和物件。<br>点开场景里的物件，就能回看相关记录。</p>
+<p align="center">计划和决定常常散在不同的对话里。<br>点开场景里的建筑或物件，就能回看相关记录，不必翻遍过去的对话。</p>
 
-<p align="center"><strong><a href="https://chaos-xxl.github.io/protocol-chaos/?world=diver&amp;lang=zh">在线体验</a></strong> · <a href="#你自己的世界">本地生成</a> · <a href="#protocol-chaos-详解">协议</a> · <a href="../README.md">English</a></p>
+<p align="center"><strong><a href="https://chaos-xxl.github.io/protocol-chaos/?world=diver&amp;lang=zh#people">在线体验</a></strong> · <a href="#你自己的世界">生成指南</a> · <a href="#protocol-chaos-详解">混沌协议</a> · <a href="../README.md">English</a></p>
 
 <a name="八个人八个世界"></a>
 
@@ -12,28 +12,30 @@
   <a href="https://chaos-xxl.github.io/protocol-chaos/?world=diver&amp;lang=zh">
     <picture>
       <source media="(prefers-reduced-motion: no-preference)" type="image/avif" srcset="media/openworld/overview.avif">
-      <img src="media/openworld/overview.jpg" width="100%" alt="方寸根据三组不同的记录生成的林谷、海岛和雪山。点击打开在线演示。">
+      <img src="media/openworld/overview.jpg" width="100%" alt="三组不同的记录生成了林谷、海岛和雪山。点图打开可旋转的 3D 演示。">
     </picture>
   </a>
 </p>
 
-<p align="center">三组虚构记录生成的<a href="https://chaos-xxl.github.io/protocol-chaos/worlds/ranger.html?world=ranger&amp;lang=zh">林谷</a>、<a href="https://chaos-xxl.github.io/protocol-chaos/worlds/diver.html?world=diver&amp;lang=zh">海岛</a>和<a href="https://chaos-xxl.github.io/protocol-chaos/worlds/skier.html?world=skier&amp;lang=zh">雪山</a><br><sub>在线演示无需安装、登录或提供个人记录。</sub></p>
+<p align="center">三组记录生成了<a href="https://chaos-xxl.github.io/protocol-chaos/worlds/ranger.html?world=ranger&amp;lang=zh&amp;from=people">林谷</a>、<a href="https://chaos-xxl.github.io/protocol-chaos/worlds/diver.html?world=diver&amp;lang=zh&amp;from=people">海岛</a>和<a href="https://chaos-xxl.github.io/protocol-chaos/worlds/skier.html?world=skier&amp;lang=zh&amp;from=people">雪山</a>。<br><a href="https://chaos-xxl.github.io/protocol-chaos/?world=diver&amp;lang=zh#people">从八位虚构岛主中选一位</a>，点画像进入场景，再点有标记的物件查看记录。<br><sub>无需安装、登录或提供个人记录。</sub></p>
+
+## 方寸和混沌协议
+
+**方寸（OpenWorld）让你凭印象找回记忆。** 你选中的记录决定地形、建筑和物件。即使想不起当时用过的关键词，也可以从熟悉的地点找到相关的事，再顺着它们之间的联系回看往事。
+
+**[混沌协议（Protocol Chaos）](#protocol-chaos-详解)让不同的 AI 助手共用一份记忆。** 助手把记录按事情整理，保存在你的电脑或服务器上。换个助手时，你可以授权它查看目标和最新进展，省去从头交代背景的麻烦。
 
 <a name="你自己的世界"></a>
+<a name="当一件事变成很多件事"></a>
+<a name="用已有的记忆生成"></a>
 
 ## 如何生成自己的世界
 
-方寸在你的电脑上生成一个可以离线打开的网页。你可以用已有的记忆生成完整场景，也可以[先写一句话试用](#先写一句话试用)。
+你决定哪些记录可以用。方寸在你的电脑上生成一个可以离线打开的网页。
 
-<a name="当一件事变成很多件事"></a>
-
-### 用已有的记忆生成
-
-[Protocol Chaos](#protocol-chaos-详解) 是本项目提供的开源记忆协议。它让不同的 AI 助手在你授权后共用同一份记录。方寸从中读取你同意用于生成场景的内容。
-
-1. 在 macOS 或 Linux 上准备好 Node.js 20 或更新版本。把下方指令发给能在电脑上运行命令的 AI 助手。
-2. 首次接入时，先确认[安装和导入范围](../integrations/skills/openworld/SKILL.md)。选好要用的记录后，助手给它们归类，方寸据此生成场景。
-3. 打开私人网页，点开有标记的物件查看相关记录。默认显示记录标题。你也可以把文字[另存为配套文件](../fangcun/user/README.md#在本机看物件和事情的联系)，需要时再载入。
+1. 在 macOS 或 Linux 上准备好 [Node.js 20 或更新版本](https://nodejs.org/)。把下方指令发给能在电脑上运行命令的 AI 助手。
+2. 首次接入时，先确认[安装和导入范围](../integrations/skills/openworld/SKILL.md)。选择要用的记录，助手给它们归类，方寸据此生成场景。
+3. 打开私人网页，点开有标记的物件。默认能看到记录标题，你也可以选择带上已有的近况，或把文字[另存为配套文件](../fangcun/user/README.md#在本机看物件和事情的联系)，需要时再载入。
 
 <details>
 <summary>复制给 AI 助手的指令</summary>
@@ -41,39 +43,14 @@
 ~~~text
 请先阅读 https://github.com/chaos-xxl/protocol-chaos/blob/main/integrations/skills/openworld/SKILL.md
 检查我是否已接入 Protocol Chaos。如需安装或导入，先给我看预演结果，等我确认。
-只用我选中的记录生成方寸。请先问我想把记录放进私人网页，还是另存为配套文件。
+运行 npx protocol-chaos-fangcun@latest guide，按当前版本的说明操作。
+只用我选中的记录。先问我想把记录放进私人网页，还是另存为配套文件。
 生成后告诉我如何打开，以及哪些文件含有个人信息。
 ~~~
 
 </details>
 
 私人网页和配套文件含有明文。助手可能把读到的文字交给模型服务商处理。[了解数据和授权](#你的数据)
-
-### 先写一句话试用
-
-在预置的海湾里放一条记录，无需接入 AI 助手或导入历史记录。电脑上安装 [Node.js 20 或更新版本](https://nodejs.org/) 后，在终端运行这条命令。
-
-~~~sh
-npx protocol-chaos-fangcun@0.8.0 --first --open
-~~~
-
-1. 点「带一件事上岛」，写下想记住的事，选一个物件，点「放上岛」。
-2. 在场景里点开这个物件，查看刚写下的内容。
-3. **关闭网页前点「保存小清单」。** 下次打开后，点「带一件事上岛 → 导入小清单」，选择之前保存的文件。清单含明文，请自己保管。
-
-<details>
-<summary>查看操作演示（使用虚构记录）</summary>
-
-<p align="center">
-  <a href="../fangcun/user/README.md">
-    <picture>
-      <source media="(prefers-reduced-motion: no-preference)" type="image/avif" srcset="media/openworld/camera-zh.avif">
-      <img src="media/openworld/camera-zh.jpg" width="100%" alt="在预置场景中添加一条记录，选定物件，再点开物件读回内容。">
-    </picture>
-  </a>
-</p>
-
-</details>
 
 ## 浏览和回看
 
@@ -113,20 +90,20 @@ npx protocol-chaos-fangcun@0.8.0 --first --open
 
 <a name="上层方寸把它们画出来"></a>
 
-助手先把相关记录分组，识别其中的地点和物件。方寸用记录最多的一组决定主要地形，再用另外两组补充细节。三维画面由 three.js 在本机绘制。单条记录试用采用预置场景。在线演示里的导览单独编写。
+助手先把相关记录分组，识别其中的地点和物件。方寸用记录最多的一组决定主要地形，再用另外两组补充细节。三维画面由 three.js 在本机绘制。在线演示里的导览单独编写。
 
 [生成规则与数据对照](openworld-guide.zh-CN.md) · [场景构成](../fangcun/user/COMPOSE.md) · [方寸源码](../fangcun/README.md)
 
 <a name="跑起来"></a>
 <a name="在自己电脑上看这八个世界"></a>
 
-可以直接浏览[八个在线场景](https://chaos-xxl.github.io/protocol-chaos/?lang=zh)，也可以[从源码运行](../fangcun/README.md#中文)。
+[在线探索八个世界](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=zh#people) · [从源码运行示例](../fangcun/README.md#中文)
 
 ## Protocol Chaos 详解
 
 <a name="下层protocol-chaos-保管事情"></a>
 
-**Protocol Chaos（混沌协议）是一份开放的 AI 记忆协议。** 这个仓库还提供了可以独立使用的 MCP 服务端。你可以在自己的电脑或服务器上保存记录，让多个得到授权的 AI 助手在不同对话中接着使用。
+**Protocol Chaos 是一套开放的 AI 记忆协议。** 这个仓库提供了可以独立使用的 MCP 服务端。即使不生成 3D 世界，你也可以用它在多个助手之间共用记录。
 
 每件事保留原话、修改历史和相关事项。你可以查看助手读过哪些记录，也可以撤销它的授权。方寸是使用这份记忆生成 3D 场景的应用。
 
@@ -146,7 +123,7 @@ npx protocol-chaos init --dry-run
 
 ### 你的数据
 
-- 小清单、`*.private.html` 和 `*.local.json` 都含有**未加密的文字**，请留在自己的设备上。分享风景图前，先检查里面的地标和物件。
+- `*.private.html` 和 `*.local.json` 都含有**未加密的文字**，请留在自己的设备上。分享风景图前，先检查里面的地标和物件。
 - 离线绘制不会把你的记录上传。接入的助手可能把它读到的文字交给模型服务商处理。[接入前了解授权、导入和后台整理](protocol-guide.zh-CN.md#你的数据)。
 
 <a name="协议接下来"></a>

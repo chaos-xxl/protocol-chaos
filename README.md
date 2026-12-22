@@ -1,10 +1,10 @@
 <h1 align="center">OpenWorld</h1>
 
-<p align="center"><strong>Turn memories from your AI conversations into a 3D world you can explore.</strong></p>
+<p align="center"><strong>OpenWorld is an open-source tool that turns memories from your AI chats into a 3D world.</strong></p>
 
-<p align="center">The records you choose shape the landscape, buildings and objects.<br>Rotate the scene, zoom in and click an object to read the memories linked to it.</p>
+<p align="center">Plans and decisions get scattered across chats.<br>Click a building or object to see related records together without searching through old chats.</p>
 
-<p align="center"><strong><a href="https://chaos-xxl.github.io/protocol-chaos/?world=diver&amp;lang=en">Live demo</a></strong> · <a href="#your-own-world">Setup</a> · <a href="#protocol-chaos-in-detail">Protocol</a> · <a href="docs/README.zh-CN.md">简体中文</a></p>
+<p align="center"><strong><a href="https://chaos-xxl.github.io/protocol-chaos/?world=diver&amp;lang=en#people">Live demo</a></strong> · <a href="#your-own-world">Setup</a> · <a href="#protocol-chaos-in-detail">Protocol</a> · <a href="docs/README.zh-CN.md">简体中文</a></p>
 
 <a name="eight-people-eight-worlds"></a>
 
@@ -12,26 +12,29 @@
   <a href="https://chaos-xxl.github.io/protocol-chaos/?world=diver&amp;lang=en">
     <picture>
       <source media="(prefers-reduced-motion: no-preference)" type="image/avif" srcset="docs/media/openworld/overview.avif">
-      <img src="docs/media/openworld/overview.jpg" width="100%" alt="Three sets of records produced a forest, an island and a snowy mountain. Click to open the live demo.">
+      <img src="docs/media/openworld/overview.jpg" width="100%" alt="Three sets of records produced a forest, an island and a snowy mountain. Click to rotate and explore a 3D scene.">
     </picture>
   </a>
 </p>
 
-<p align="center">Explore a <a href="https://chaos-xxl.github.io/protocol-chaos/worlds/ranger.html?world=ranger&amp;lang=en">forest</a>, <a href="https://chaos-xxl.github.io/protocol-chaos/worlds/diver.html?world=diver&amp;lang=en">island</a> and <a href="https://chaos-xxl.github.io/protocol-chaos/worlds/skier.html?world=skier&amp;lang=en">snowy mountain</a> built from different memories.<br><sub>The demo uses fictional records. No installation or sign-in required.</sub></p>
+<p align="center">Different memories shaped this <a href="https://chaos-xxl.github.io/protocol-chaos/worlds/ranger.html?world=ranger&amp;lang=en&amp;from=people">forest</a>, <a href="https://chaos-xxl.github.io/protocol-chaos/worlds/diver.html?world=diver&amp;lang=en&amp;from=people">island</a> and <a href="https://chaos-xxl.github.io/protocol-chaos/worlds/skier.html?world=skier&amp;lang=en&amp;from=people">snowy mountain</a>.<br><a href="https://chaos-xxl.github.io/protocol-chaos/?world=diver&amp;lang=en#people">Pick one of eight fictional islanders</a> and click a marked object to read the records behind it.<br><sub>No setup, sign-in or personal records required.</sub></p>
+
+## OpenWorld and Protocol Chaos
+
+**OpenWorld helps you find memories without remembering the right keywords.** Your chosen records shape the landscape, buildings and objects. Start with a familiar place and follow connections to earlier events.
+
+**[Protocol Chaos](#protocol-chaos-in-detail) lets different AI assistants share the same memory.** Your assistants organise records by topic on your computer or server. When you switch assistants, you can grant the next one access to your goals and latest progress so you don’t have to start from scratch.
+
+<a name="when-one-story-becomes-many"></a>
+<a name="build-from-saved-memories"></a>
 
 ## Your own world
 
-OpenWorld generates a web page on your computer that you can open offline. Use your saved memories to build a world, or [try it with one note](#try-it-with-one-note).
+OpenWorld builds an offline web page on your computer from the records you select in Protocol Chaos.
 
-<a name="when-one-story-becomes-many"></a>
-
-### Build from saved memories
-
-OpenWorld reads the records you choose from [Protocol Chaos](#protocol-chaos-in-detail), the open memory protocol in this repository. It lets authorised AI assistants share the same records.
-
-1. On macOS or Linux with Node.js 20 or later, send the instructions below to an assistant that can run commands on your computer.
+1. On macOS or Linux with [Node.js 20 or later](https://nodejs.org/), send the instructions below to an AI assistant that can run commands on your computer.
 2. Review the [setup and import options](integrations/skills/openworld/SKILL.md) on first use. Choose the records to include. Your assistant groups them by subject, and OpenWorld builds the scene.
-3. Open the private page and click a marked object to see its records. By default, you see the titles. You can also [keep the text in a separate file](fangcun/user/README.md#在本机看物件和事情的联系) and load it when needed.
+3. Open the private page and click a marked object. By default, you see record titles. You can include saved progress updates or [keep the text in a separate file](fangcun/user/README.md#在本机看物件和事情的联系) and load it when needed.
 
 <details>
 <summary>Copy these instructions for your AI assistant</summary>
@@ -39,41 +42,14 @@ OpenWorld reads the records you choose from [Protocol Chaos](#protocol-chaos-in-
 ~~~text
 Read https://github.com/chaos-xxl/protocol-chaos/blob/main/integrations/skills/openworld/SKILL.md
 Check whether Protocol Chaos is connected. Show me a dry run and wait for my approval before installing or importing anything.
+Run npx protocol-chaos-fangcun@latest guide and follow the instructions for that version.
 Use only the records I choose. Ask whether to put them in a private page or in a separate file.
 Show me how to open my world and which files contain personal information.
 ~~~
 
 </details>
 
-Private pages and notes files contain plain text. Your assistant may send what it reads to its model provider. [Review data and permissions](#your-data).
-
-### Try it with one note
-
-Place one note in a preset bay without connecting an assistant or importing any history. With [Node.js 20 or later](https://nodejs.org/) on your computer, run this in a terminal.
-
-~~~sh
-npx protocol-chaos-fangcun@0.8.0 --first --open
-~~~
-
-For English controls, append `?lang=en` to the local page address.
-
-1. Choose **Bring a story**, write a note, pick an object and select **Bring it here**.
-2. Click the object in the scene to read your note.
-3. **Choose Save notes before you close the page.** Next time, choose **Bring a story → Import notes** and select the file. Keep it private. It contains plain text.
-
-<details>
-<summary>Watch how to add and read a note using fictional data</summary>
-
-<p align="center">
-  <a href="fangcun/user/README.md">
-    <picture>
-      <source media="(prefers-reduced-motion: no-preference)" type="image/avif" srcset="docs/media/openworld/camera-en.avif">
-      <img src="docs/media/openworld/camera-en.jpg" width="100%" alt="Add one note to a preset scene, choose an object and click it to read the note.">
-    </picture>
-  </a>
-</p>
-
-</details>
+Private pages and companion files contain plain text. Your assistant may send what it reads to its model provider. [Review data and permissions](#your-data).
 
 ## Explore your world
 
@@ -113,20 +89,20 @@ For English controls, append `?lang=en` to the local page address.
 
 <a name="on-top-openworld-draws-them"></a>
 
-Your assistant groups related records and identifies places and objects. The largest group determines the terrain. Two other groups add details. OpenWorld renders the scene locally with three.js. The one-note trial uses a preset scene. The online demos include hand-written tours.
+Your assistant groups related records and identifies places and objects. The largest group determines the terrain. Two other groups add details. OpenWorld renders the scene locally with three.js. The online demos include hand-written tours.
 
 [How records shape a scene](docs/openworld-guide.md) · [Composition rules](fangcun/user/COMPOSE.md) · [Source code](fangcun/README.md)
 
 <a name="run-it"></a>
 <a name="the-eight-worlds-on-your-computer"></a>
 
-[Explore eight scenes in your browser](https://chaos-xxl.github.io/protocol-chaos/?lang=en) or [run them from source](fangcun/README.md#run-it).
+[Explore eight worlds online](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=en#people) · [Run the examples from source](fangcun/README.md#run-it)
 
 ## Protocol Chaos in detail
 
 <a name="underneath-protocol-chaos-keeps-the-matters"></a>
 
-**Protocol Chaos is an open memory protocol for AI assistants.** This repository includes a standalone MCP server. Keep your records on your own computer or server and let authorised assistants use them across conversations.
+**Protocol Chaos is an open memory protocol for AI assistants.** This repository includes a standalone MCP server. You can use it to share records across assistants without generating a 3D world.
 
 Each record preserves the original words, its revision history and links to related records. You can review what each assistant has read and revoke its access. OpenWorld uses these records to build a 3D scene.
 
@@ -146,7 +122,7 @@ npx protocol-chaos init --dry-run
 
 ### Your data
 
-- Save the starter’s notes file, `*.private.html` and `*.local.json` on your device. They contain **unencrypted text**. Share a scenery image only after checking what the scene reveals.
+- Keep `*.private.html` and `*.local.json` on your device. They contain **unencrypted text**. Share a scenery image only after checking what the scene reveals.
 - The offline renderer does not upload your records. A connected assistant may send the content it reads to its model provider. Review permissions, imports and background processing [before connecting](docs/protocol-guide.md#your-data).
 
 <a name="next-for-the-protocol"></a>

@@ -4,11 +4,13 @@
 
 ## Eight people, eight worlds
 
-OpenWorld groups related records and builds a landscape from the content and size of each group. The [sample directory](../fangcun/user/examples/README.md) includes eight fictional datasets. The table below compares three of them with their generated terrain, buildings and objects. Click a picture to explore the scene.
+[Explore the worlds of eight fictional islanders](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=en#people). Pick a portrait, then click a marked object to see the records behind it.
+
+OpenWorld groups related records and builds a landscape from the content and size of each group. The table compares three of the [eight sample datasets](../fangcun/user/examples/README.md) with the terrain, buildings and objects they produced. Click a picture to explore the scene.
 
 <table>
 <tr>
-<td width="40%" valign="top"><a href="https://chaos-xxl.github.io/protocol-chaos/worlds/newmom.html?world=newmom&amp;lang=en"><img src="media/worlds/newmom.jpg" width="100%" alt="A family house with a yard. Its front is cut open, showing six rooms."></a></td>
+<td width="40%" valign="top"><a href="https://chaos-xxl.github.io/protocol-chaos/worlds/newmom.html?world=newmom&amp;lang=en&amp;from=people"><img src="media/worlds/newmom.jpg" width="100%" alt="A family house with a yard. Its front is cut open, showing six rooms."></a></td>
 <td valign="top">
 
 **A family house.** A product designer with a nine-month-old daughter.
@@ -21,7 +23,7 @@ OpenWorld groups related records and builds a landscape from the content and siz
 </td>
 </tr>
 <tr>
-<td width="40%" valign="top"><a href="https://chaos-xxl.github.io/protocol-chaos/worlds/cafe.html?world=cafe&amp;lang=en"><img src="media/worlds/cafe.jpg" width="100%" alt="A harbour town: three buildings along a stone quay, and the sea in front with a temple on a rock."></a></td>
+<td width="40%" valign="top"><a href="https://chaos-xxl.github.io/protocol-chaos/worlds/cafe.html?world=cafe&amp;lang=en&amp;from=people"><img src="media/worlds/cafe.jpg" width="100%" alt="A harbour town: three buildings along a stone quay, and the sea in front with a temple on a rock."></a></td>
 <td valign="top">
 
 **A harbour town.** He runs a café, roasts his own beans and surfs before opening.
@@ -34,7 +36,7 @@ OpenWorld groups related records and builds a landscape from the content and siz
 </td>
 </tr>
 <tr>
-<td width="40%" valign="top"><a href="https://chaos-xxl.github.io/protocol-chaos/worlds/skier.html?world=skier&amp;lang=en"><img src="media/worlds/skier.jpg" width="100%" alt="A snowy mountain with pine forest, a chairlift and a lake at its foot."></a></td>
+<td width="40%" valign="top"><a href="https://chaos-xxl.github.io/protocol-chaos/worlds/skier.html?world=skier&amp;lang=en&amp;from=people"><img src="media/worlds/skier.jpg" width="100%" alt="A snowy mountain with pine forest, a chairlift and a lake at its foot."></a></td>
 <td valign="top">
 
 **A snowy mountain.** A software engineer who spends every winter weekend teaching snowboarding.
@@ -50,7 +52,7 @@ OpenWorld groups related records and builds a landscape from the content and siz
 
 <p align="center"><img src="media/turn-family-house.jpg" width="100%" alt="The family house seen from the front, the right, the back and the left."></p>
 
-<p align="center"><sub>The family house from the front, the right, the back and the left. On the <a href="https://chaos-xxl.github.io/protocol-chaos/">live page</a>, drag to turn a world and switch on its sound.</sub></p>
+<p align="center"><sub>The family house from the front, the right, the back and the left. On the <a href="https://chaos-xxl.github.io/protocol-chaos/?world=newmom&amp;lang=en">live page</a>, drag to turn a world and switch on its sound.</sub></p>
 
 ## How it works
 
