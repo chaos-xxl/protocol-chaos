@@ -179,6 +179,15 @@ function updateLink() {
   else url.searchParams.delete('style');
   setSkyParams(url.searchParams);
   history.replaceState(null, '', url);
+  // Only pass known public display settings to the independent gallery.
+  for (const link of document.querySelectorAll('[data-new-gallery]')) {
+    const target = new URL(link.href);
+    for (const key of ['world', 'lang', 'style', 'weather', 'strength']) {
+      if (url.searchParams.has(key)) target.searchParams.set(key, url.searchParams.get(key));
+      else target.searchParams.delete(key);
+    }
+    link.href = target.href;
+  }
 }
 
 function address(visit, islander) {
@@ -657,7 +666,7 @@ if (ambient) {
   window.__ambient = ambient;
 }
 
-fetch('https://api.github.com/repos/chaos-xxl/protocol-chaos')
+fetch('https://api.github.com/repos/chaos-xxl/openworld')
   .then(response => response.ok ? response.json() : null)
   .then(data => {
     const n = data?.stargazers_count;

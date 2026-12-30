@@ -578,3 +578,7 @@ footer svg { width: 16px; transform: rotate(-90deg); }
   .story h2 { font-size: 17px; }
   html[lang="en"] .story h2 { white-space: normal; line-height: 1.25; padding-block: 6px; text-wrap: balance; }
 }
+
+/* Keyboard and touch targets for the protocol and source links. */
+.eyebrow a, .make a[href*="protocol-chaos"], .credits a { text-decoration: underline; text-underline-offset: .2em }
+.eyebrow a:hover, .credits a:hover { text-decoration-thickness: 2px }
