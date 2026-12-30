@@ -2,6 +2,11 @@
 
 The specification and the `protocol-chaos` package, which holds the reference server and the conformance tests, are listed together. A package version follows the draft it implements: 0.2.x implements draft 0.2 and 0.3.x implements draft 0.3.
 
+## Unreleased
+
+- OpenWorld (方寸) moves to [its own repository](https://github.com/chaos-xxl/openworld). Both npm package names, the protocol, the data directory and the installer stay unchanged. [Old links and CLI](fangcun/README.md).
+- Added [a two-client replay](examples/reschedule.mjs) and [reproducible measurements for the Open Memory Protocol discussion](docs/omp.md).
+
 ## protocol-chaos 0.3.3 (2026-12-17)
 
 - **`hook session-start` takes a budget of at least 1,200.** It accepted 500, but its fixed text (the marking, how to read and how to record) is about 900 code points: below about 1,050 it listed no matter, and at 500 it printed about 940, more than its budget. A smaller budget is now a usage error (exit 2). The default, 3,000, is unchanged, and the plugin passes none.

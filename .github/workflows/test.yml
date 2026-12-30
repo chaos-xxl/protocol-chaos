@@ -26,6 +26,11 @@ jobs:
       # The reference server's storage tests, every conformance test against it, and the
       # Hermes plugin against it over HTTP.
       - run: npm test
+      - run: node examples/reschedule.mjs
+      - run: node examples/prime-budget.mjs
+      - name: Python implementation, native protocol
+        if: matrix.node == 22
+        run: node conformance/run.mjs --stdio "python3 implementations/python/server.py --data {tmp}" --levels core,entities,authorization,trace,tasks,search,sync,undo
   hermes:
     name: Hermes plugin, Python ${{ matrix.python }}
     runs-on: ubuntu-latest

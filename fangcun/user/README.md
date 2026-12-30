@@ -1,114 +1,19 @@
-# 方寸 · OpenWorld
+# OpenWorld · 方寸
 
-方寸把你和 AI 助手聊过的事变成一个可以离线探索的 3D 小世界。点开有标记的物件，回看相关记录。
+**[Open the current user guide](https://github.com/chaos-xxl/openworld/blob/main/fangcun/user/README.md)** · [最新方寸仓库](https://github.com/chaos-xxl/openworld/blob/main/docs/README.zh-CN.md) · [Demo](https://chaos-xxl.github.io/openworld/?world=diver&lang=en#people)
 
-OpenWorld (方寸) turns the things you tell your assistant into a tiny 3D world you can explore offline.
+OpenWorld now develops and releases independently. Keep using `protocol-chaos-fangcun` on npm. Your personal repository stays in place. [Original document](https://github.com/chaos-xxl/protocol-chaos/blob/9ba7500e44ecec4ac452e24b7eb4096ec088b556/fangcun/user/README.md).
 
-[在线体验](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=zh#people) · [生成自己的世界](https://github.com/chaos-xxl/protocol-chaos/blob/main/docs/README.zh-CN.md#你自己的世界) · [Live demo](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=en#people) · [Build your world](https://github.com/chaos-xxl/protocol-chaos#your-own-world)
+方寸已经独立维护。软件包名和本机数据目录保持不变，已有用户无需迁移事情库。[在线体验](https://chaos-xxl.github.io/openworld/?world=diver&lang=zh#people) · [生成自己的世界](https://github.com/chaos-xxl/openworld/blob/main/docs/README.zh-CN.md#你自己的世界)
 
-## 在线体验 · Live demo
+<a name="方寸--openworld"></a>
+<a name="在线体验--live-demo"></a>
+<a name="build-from-your-memories"></a>
+<a name="它是什么"></a>
+<a name="在源码仓库里试用"></a>
+<a name="用事情库生成完整世界"></a>
+<a name="在本机看物件和事情的联系"></a>
+<a name="数据放在哪"></a>
+<a name="许可"></a>
 
-从八位虚构岛主中选一位，点画像进入对应的世界。点开有标记的建筑或物件，查看关联的记录。点「全部岛主」可以换一个人。无需安装、登录或提供个人记录。
-
-Choose one of eight fictional islanders. Click their portrait to explore the scene, then select a marked object to read its records. You don’t need to install anything, sign in or share your own records.
-
-## Build from your memories
-
-From the source checkout, ask your assistant to follow [the guide](JUDGE.md). With your permission, `node fangcun/user/fangcun.mjs --private` makes a private page with readable titles and a separate scenery page. Add `--summaries` only if you want to include existing progress notes. Keep `*.private.html` and `*.local.json` private. They contain unencrypted text. The eight sample tours are scripted. For English controls, append `?lang=en` to the page URL. Your own notes stay in their original language.
-
-## 它是什么
-
-你跟助手说过的长期的事（工作、家、孩子、旅行、爱好……）存在 Protocol Chaos 的事情库里。方寸把件数最多的三件大事变成一个地方：
-
-- 最大的那件定这是一个什么样的地方：山城、港口小镇、海岛、大雪山、田园、大屋、城里的一套、环湖、林谷。
-- 另外两件改这个地方的一部分：一排楼、一间剖开的小屋、后面的一座雪山、一片海湾……
-- 楼几层、房子几间、山多高，都按事情的件数算。同一份事情库每次长出来都一样。
-
-你可以在同一个镜头里切换黏土与手绘，走到屋里看猫，也可以从一件事找回画面里的物件。风、水和鸟每 18 秒回到原处。事情的文字只出现在画面旁边，世界不会因为时间过去就变样。
-
-## 在源码仓库里试用
-
-也可以从 [GitHub](https://github.com/chaos-xxl/protocol-chaos) 下载源码，在仓库根目录运行下面的命令，用浏览器打开生成的网页。使用 npm 生成自己的世界可以跳过这一步。
-
-```sh
-npm install --prefix fangcun/viewer
-node fangcun/user/examples/preview.mjs /tmp/fangcun-examples.html
-```
-
-八个场景分别由八组虚构记录生成。打开任意场景，放大建筑或物件可以看到标记。点开标记查看相关记录，也可以点「走近看看」按关键词查找。
-
-切到「潜水小岛」，点「下场雨」，再点「吹阵风」。雨丝被吹斜，浪花涌上沙滩。天气菜单里可以调强度，也可以按住看晴天。按 1 到 5 依次选晴、云、雨、风、雪，G 吹一阵风。天气只影响这次观看，重新打开就恢复初始设置。
-
-切到「森林邮站」，点「岛下往事」。跟着林间的录音到地下书房，在桌上找一张没拼完的地图。顺着图注再走几步，到最深的石室时，岩层会再展开一层。
-
-想把风景放在电脑或手机上，可以导出 `.island`。它只带风景与物件，个人文字需另选文件。[桌面、手机组件和助手预览](../desktop/README.md)有各自的构建步骤。
-
-## 用事情库生成完整世界
-
-这条路径需要 Node.js 20 或更新的版本，并且你的助手（Codex、Claude、Hermes、Kiro 等）连着 Protocol Chaos 的 MCP 服务。
-
-可以直接跟助手说「看看我的小世界。把我选的事情标题留在本机，生成私人版和风景版。」让它先读[这份说明](JUDGE.md)，导出只读快照，选地形和物件。它不用往事情库写任何东西。
-
-在仓库根目录运行以下命令，打开私人版。只想先生成文件时去掉 `--open`。
-
-```sh
-node fangcun/user/fangcun.mjs --private --open
-```
-
-`fangcun.private.html` 打开就能读到自己的事。标题保存在本机文件里，重新打开也在。把 `fangcun.html` 留给只看风景的人。两份画面相同。文件默认在 `~/.protocol-chaos/fangcun/`。如果用的是 npm 版，先看 `npx protocol-chaos-fangcun@latest guide` 是否提到 `--private`。旧版 0.7.0 请用下方的分开保管方式。
-
-拖动旋转，滚轮或双指缩放，双击回到正面。全景里只标出几处能走近的地方。点建筑或对它放大，屋里的物件才会露出圆点。鼠标停在圆点上看提示，点开读图注。没有圆点的地方也可以直接点，或用「走近看看」查找。
-
-右上角可以切换黏土和手绘。点「沉浸」会隐藏圆点、图注和其他操作，仍能旋转、缩放。点「退出沉浸」或按 Esc 回到刚才的位置。「存图」保存当前画风的完整正面，两倍、三倍各一张，不带文字和圆点。
-
-### 在本机看物件和事情的联系
-
-- **自己看。** 私人版首屏有一条可以点开的记录。实心红点有自己的来由，浅色红圈表示几个物件共用一件大事。读个人记录时，只有能对上记录的地点可以点开。纯风景仍在画面里。点「走近看看」能搜标题、图注和近况。房间里的相机和海边的相机可以记着不同的事。
-- **找回往事。** 岛下最多有三件与地上相连的往事。进洞后能看到来由，也能回到原来的物件。私人版有几件能核对的往事，就开几间洞室。没有往事时，岩壁保持完整。示例里的狐狸窝不会自动出现在个人世界里。
-- **带上近况。** 默认只带标题和物件名。本人希望读到已有近况时，给 `--private` 或 `--explore` 加 `--summaries`。生成后会报告有记录的地上地点、地下往事和近况各有多少。
-- **保留事情细节。** 只在想保留的那条记录上写 `caption`，用 `--captions` 带入本机图注。例如旅行没有近况，但你想记住当时选这次旅行的缘由。也可以请助手从你指定的记录里选取。图注与近况分开选择，默认都不带。生成时会提示有多少处点进去只有标题。
-- **分开保管。** 用下面的命令得到风景网页和配套记录。在网页点「载入记录」，选同一次生成的 `fangcun.local.json`，就能从第一条记录读起。菱形标记表示这里有记录待载入。移除或关闭页面后，下次打开要重新选文件。
-
-```sh
-npx protocol-chaos-fangcun@latest --explore --open
-```
-
-旧版 0.7.0 没有同名保护。如果同一目录已经有一份岛，给上面的命令加 `--out`，指定本机私人目录下未用过的网页路径。
-
-**`*.private.html` 和 `*.local.json` 都含未加密的文字，请勿转发。** 需要两种本人查看方式时，源码版可同时用 `--private --explore`。使用新版源码同名更新时，请沿用上次选择的 `--private`、`--explore` 或两者。若漏选，程序会保留原文件并提示，单独传 `--open` 也不会删掉私人版。另存风景可用 `--out` 指定一个新网页路径。只有确定要移除这次未选的配套副本时，才加 `--remove-unselected`。
-
-其他用法：
-
-```
-npx protocol-chaos-fangcun --world <world.json>
-npx protocol-chaos-fangcun --out <文件>
-npx protocol-chaos-fangcun item <地标物件.js>
-```
-
-第一行直接用一份写好的 world.json，第二行把网页写到别处，第三行检查一个照 `ITEMS.md` 写的地标物件。
-
-## 数据放在哪
-
-都在你自己的电脑上，目录是 `~/.protocol-chaos/fangcun/`（可以用环境变量 `FANGCUN_DATA` 改）：
-
-| 文件 | 是什么 |
-|---|---|
-| `snapshot.json` | 事情库的目录快照，默认只有 id、标题、状态、上级，近况和图注可选 |
-| `judgement.json` | 助手的判断：调性、分法、物件 |
-| `world.auto.json` | 长出来的世界 |
-| `fangcun.html` | 离线风景版，不含记录 |
-| `fangcun.private.html` | 选用 `--private` 时另存的私人版，含明文标题、获准的近况和图注 |
-| `fangcun.local.json` | 仅选用 `--explore` 时写出，可能含私密信息 |
-| `fangcun.bay.html`、`fangcun.forest.html` | 本地海湾与林谷示例文件 |
-| `fangcun.first.html` | 源码版通过 `--input` 生成的个人小岛，私人版为 `fangcun.first.private.html`，配对版记录为 `fangcun.first.local.json` |
-| `*.island` | 源码版通过 `--desktop` 另存的风景，网页中也可以手动导出 |
-| `user/items/` | 地标物件（助手照 `ITEMS.md` 写） |
-| `assets/logos/` | 公司标志（可选） |
-
-生成和浏览都可在本机完成。风景版网页不带事情标题或来源编号，但自建地标的代码、标志和物件本身仍可能辨认出身份。分享时建议先检查「存图」得到的图片，只发愿意公开的画面。
-
-## 许可
-
-方寸使用 Apache-2.0。手绘模式把 [Derek Yao](https://github.com/yaoderek) 和贡献者在 [Little City](https://littlecity.io/) 中的[描边、排线、水面笔触和纸纹代码](https://github.com/yaoderek/littlecity.io/tree/687cfec8f49414cb1d8a67d303015a98129e5aed/src/render)移植到方寸的场景中。感谢他们开放源码。
-
-网页打包了 three.js，像素画法借鉴了 Pixel Plays 的着色规则。三者均使用 MIT 许可，版权和许可全文见 [NOTICE](https://github.com/chaos-xxl/protocol-chaos/blob/main/fangcun/user/NOTICE)。
+[Current instructions · 继续查看对应说明](https://github.com/chaos-xxl/openworld/blob/main/fangcun/user/README.md)

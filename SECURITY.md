@@ -14,11 +14,14 @@ You will get an answer within seven days. Once a fix is ready, it is released an
 - The reference server in [server/](server/README.md) and the `protocol-chaos` package on npm.
 - The conformance tests in [conformance/](conformance/README.md).
 
+For the 3D application, see [OpenWorld security](https://github.com/chaos-xxl/openworld/blob/main/SECURITY.md).
+
 Other implementations are maintained by their authors; report their problems to them.
 
 ## Supported versions
 
 | | Supported |
 |---|---|
+| Draft 0.3 and `protocol-chaos` 0.3.x | Current |
 | Draft 0.2 and `protocol-chaos` 0.2.x | Yes |
 | Draft 0.1 and `protocol-chaos` 0.1.0-alpha versions | No |

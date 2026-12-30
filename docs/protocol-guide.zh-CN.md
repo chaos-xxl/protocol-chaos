@@ -1,6 +1,6 @@
 # Protocol Chaos 接入与实现
 
-[回到方寸](README.zh-CN.md)
+[回到混沌协议](README.zh-CN.md) · [OMP 贡献](omp.zh-CN.md)
 
 ## Protocol Chaos 详解
 
@@ -73,7 +73,7 @@ npx protocol-chaos init
 
 Personal Agent 要先持续掌握用户正在推进的事情，才能决定首页呈现什么、回答引用什么。一个长期目标、它下面的具体计划、刚发生的一次变化，含义各不相同，即使都能装进一张卡片。Protocol Chaos 为这些内容提供可以持续维护的结构：每件事有身份、当前状态、目标和约束、所属的更大事情，以及原话与修订记录。
 
-方寸就是从这些记录长出来的一种视图。计划页、每日摘要、按最新约束回答某一件事，也可以从同一份记录长出来。展示什么、怎样排序、如何解释出现的理由，由你的产品决定。
+[方寸](https://github.com/chaos-xxl/openworld/blob/main/docs/README.zh-CN.md)就是从这些记录长出来的一种视图。计划页、每日摘要、按最新约束回答某一件事，也可以从同一份记录长出来。展示什么、怎样排序、如何解释出现的理由，由你的产品决定。
 
 从 <code>context_pack</code> 返回的目录开始，用 <code>event_get_protocol</code> 读取所需事情，用 <code>event_note</code> 记下新的原话。[接入指引](agent-guide.md)说明怎样维护。
 
@@ -127,7 +127,7 @@ Personal Agent 要先持续掌握用户正在推进的事情，才能决定首�
 
 ## 常见问题
 
-**方寸会把我的事发到别处吗？** [在线演示](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=zh#people)只使用虚构记录。生成自己的世界时，方寸在本机绘制场景。你授权的助手可能把它读到的标题和内容交给模型服务商处理。
+**方寸会把我的事发到别处吗？** [在线演示](https://chaos-xxl.github.io/openworld/?world=diver&lang=zh#people)只使用虚构记录。生成自己的世界时，方寸在本机绘制场景。你授权的助手可能把它读到的标题和内容交给模型服务商处理。
 
 **要装 Blender、要 GPU 服务或者 API 吗？** 不用。世界由 JavaScript 算出来，在浏览器里用 three.js 画。
 
@@ -145,7 +145,7 @@ Personal Agent 要先持续掌握用户正在推进的事情，才能决定首�
 
 | 路径 | |
 |---|---|
-| [fangcun/](../fangcun/README.md) | 方寸（OpenWorld）：从库里长出一个小小的三维世界，打成一个离线就能打开的网页。给助手的说明是 [JUDGE.md](../fangcun/user/JUDGE.md)，规则在 [COMPOSE.md](../fangcun/user/COMPOSE.md)。 |
+| [示例](../examples/) | [改期演示](../examples/reschedule.mjs)、[会话启动测量](omp.zh-CN.md)。[方寸](openworld-guide.zh-CN.md)独立维护。 |
 | [PROTOCOL.md](../PROTOCOL.md) | 规范，有约束力。 |
 | [conformance/](../conformance/README.md) | 兼容性测试，通过 MCP 检查任何服务端。 |
 | [server/](../server/README.md) | 参考服务端，从 Core 到远程全部级别都支持：一台电脑上用 stdio，几台电脑共用时用 HTTP。 |

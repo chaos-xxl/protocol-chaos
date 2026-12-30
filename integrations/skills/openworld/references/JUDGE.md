@@ -33,7 +33,7 @@
 在本人要求使用事情库、助手能调用 `context_pack` 时，按下面四步做。方寸的命令有两种拿法。
 
 - npm 上有的时候：`npx protocol-chaos-fangcun`，下面写的 `npx protocol-chaos-fangcun …` 直接用。
-- 从 GitHub 拿：`git clone https://github.com/chaos-xxl/protocol-chaos`，再 `npm install --prefix protocol-chaos/fangcun/viewer`（只为第一次把画法打包，装 three.js 和 esbuild），以后把 `npx protocol-chaos-fangcun` 换成 `node protocol-chaos/fangcun/user/fangcun.mjs`。
+- 从 GitHub 拿：`git clone https://github.com/chaos-xxl/openworld`，再 `npm ci --prefix openworld/fangcun/viewer`（只为第一次把画法打包，装 three.js 和 esbuild），以后把 `npx protocol-chaos-fangcun` 换成 `node openworld/fangcun/user/fangcun.mjs`。
 
 ## 一、导出快照（只读）
 

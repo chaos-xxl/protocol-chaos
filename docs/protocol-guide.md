@@ -1,6 +1,6 @@
 # Connect to and implement Protocol Chaos
 
-[Back to OpenWorld](../README.md)
+[Protocol Chaos](../README.md) · [Open Memory Protocol contributions](omp.md)
 
 ## Protocol Chaos in detail
 
@@ -73,7 +73,7 @@ Manual setups should include the [standing instructions](agent-guide.md#server-i
 
 A personal agent needs to keep track of the user's ongoing plans before it can decide what belongs on a home screen or in an answer. A broad goal, a plan within it and a recent change carry different meaning, even when all three could become cards. Protocol Chaos gives them a structure you can maintain over time: each matter has an identity, a current state, goals and constraints, links to larger matters, and the words and revisions behind it.
 
-OpenWorld is one view built from these records. A planning page, a daily summary, or an answer about one matter with the user's current constraints can be built from the same records. Your app decides what to show, how to rank it and how to explain the choice.
+[OpenWorld](https://github.com/chaos-xxl/openworld) is one view built from these records. A planning page, a daily summary, or an answer about one matter with the user's current constraints can be built from the same records. Your app decides what to show, how to rank it and how to explain the choice.
 
 Start with the directory returned by <code>context_pack</code>, read selected matters with <code>event_get_protocol</code>, and record new words with <code>event_note</code>. The [agent guide](agent-guide.md) explains how to maintain them.
 
@@ -127,7 +127,7 @@ The [changelog](../CHANGELOG.md) lists every release.
 
 ## FAQ
 
-**Does OpenWorld send my records anywhere?** The [online demo](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=en#people) uses fictional records. OpenWorld renders your own world locally. An assistant you authorise may send the titles and content it reads to its model provider.
+**Does OpenWorld send my records anywhere?** The [online demo](https://chaos-xxl.github.io/openworld/?world=diver&lang=en#people) uses fictional records. OpenWorld renders your own world locally. An assistant you authorise may send the titles and content it reads to its model provider.
 
 **Do I need Blender, a GPU service or API keys?** No. The world is computed in JavaScript and drawn by three.js in your browser.
 
@@ -145,7 +145,7 @@ The [changelog](../CHANGELOG.md) lists every release.
 
 | Path | |
 |---|---|
-| [fangcun/](../fangcun/README.md) | OpenWorld (方寸 in Chinese): grows a small 3D world from a repository and packs it into one offline page. The guide for assistants is [JUDGE.md](../fangcun/user/JUDGE.md), and the rules are in [COMPOSE.md](../fangcun/user/COMPOSE.md). |
+| [Examples](../examples/) | [Rescheduling](../examples/reschedule.mjs) and [session-start measurements](omp.md). [OpenWorld](openworld-guide.md) is a separate application. |
 | [PROTOCOL.md](../PROTOCOL.md) | The specification. Normative. |
 | [conformance/](../conformance/README.md) | Conformance tests that check any server over MCP. |
 | [server/](../server/README.md) | The reference server, at every level from Core to Remote: over stdio on one computer, or over HTTP for several. |

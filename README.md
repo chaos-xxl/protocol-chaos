@@ -1,143 +1,93 @@
-<h1 align="center">OpenWorld</h1>
+# Protocol Chaos
 
-<p align="center"><strong>OpenWorld is an open-source tool that turns memories from your AI chats into a 3D world.</strong></p>
+**An open memory protocol and MCP server that lets AI assistants pick up a plan where you left it.** Keep the current plan, its history and the words behind each change in one repository you control. One assistant can resume in a fresh chat. Several can work on the same record.
 
-<p align="center">Plans and decisions get scattered across chats.<br>Click a building or object to see related records together without searching through old chats.</p>
+**[Run the example](#try-a-change-of-plan)** · [Read the spec](PROTOCOL.md) · [Connect an assistant](#connect-an-assistant) · [Open Memory Protocol contributions](#open-memory-protocol) · [中文](docs/README.zh-CN.md)
 
-<p align="center"><strong><a href="https://chaos-xxl.github.io/protocol-chaos/?world=diver&amp;lang=en#people" title="Live demo">Demo</a></strong> · <a href="#your-own-world">Setup</a> · <a href="#protocol-chaos-in-detail">Protocol</a> · <a href="docs/README.zh-CN.md" title="简体中文">中文</a></p>
+<a name="openworld"></a>
 
-<a name="eight-people-eight-worlds"></a>
+> Looking for the 3D islands? **[OpenWorld now has its own repository](https://github.com/chaos-xxl/openworld)** · [Explore eight worlds](https://chaos-xxl.github.io/openworld/?world=diver&lang=en#people)
 
-<p align="center">
-  <a href="https://chaos-xxl.github.io/protocol-chaos/?world=diver&amp;lang=en">
-    <picture>
-      <source media="(prefers-reduced-motion: no-preference)" type="image/avif" srcset="docs/media/openworld/overview.avif">
-      <img src="docs/media/openworld/overview.jpg" width="100%" alt="Three sets of records produced a forest, an island and a snowy mountain. Click to rotate and explore a 3D scene.">
-    </picture>
-  </a>
-</p>
+## Try a change of plan
 
-<p align="center">Different memories shaped this <a href="https://chaos-xxl.github.io/protocol-chaos/worlds/ranger.html?world=ranger&amp;lang=en&amp;from=people">forest</a>, <a href="https://chaos-xxl.github.io/protocol-chaos/worlds/diver.html?world=diver&amp;lang=en&amp;from=people">island</a> and <a href="https://chaos-xxl.github.io/protocol-chaos/worlds/skier.html?world=skier&amp;lang=en&amp;from=people">snowy mountain</a>.<br><a href="https://chaos-xxl.github.io/protocol-chaos/?world=diver&amp;lang=en#people">Pick one of eight fictional islanders</a> and click a marked object to read the records behind it.<br><sub>No setup, sign-in or personal records required.</sub></p>
+You want a family photo at the beach on Saturday. Bring Dad’s old camera. In another chat, you move the trip to Sunday. What should the next assistant see?
 
-## OpenWorld and Protocol Chaos
+| What happens | What the next reader gets |
+| --- | --- |
+| The first assistant records the plan and a constraint. | Saturday · Dad’s camera |
+| The second changes only the day. | **Sunday** · Dad’s camera |
+| The first tries to write from its old copy. | `VERSION_CONFLICT` · still **Sunday** · Dad’s camera |
 
-**OpenWorld helps you find memories without remembering the right keywords.** Your chosen records shape the landscape, buildings and objects. Start with a familiar place and follow connections to earlier events.
+Run two MCP clients against an empty temporary repository with Node.js 20+. The [example](examples/reschedule.mjs) reopens the record in a third session and checks both original messages. It removes its temporary files on exit. No model or assistant setup required.
 
-**[Protocol Chaos](#protocol-chaos-in-detail) lets different AI assistants share the same memory.** Your assistants organise records by topic on your computer or server. When you switch assistants, you can grant the next one access to your goals and latest progress so you don’t have to start from scratch.
-
-<a name="when-one-story-becomes-many"></a>
-<a name="build-from-saved-memories"></a>
-
-## Your own world
-
-OpenWorld builds an offline web page on your computer from the records you select in Protocol Chaos.
-
-1. On macOS or Linux with [Node.js 20 or later](https://nodejs.org/), send the instructions below to an AI assistant that can run commands on your computer.
-2. Review the [setup and import options](integrations/skills/openworld/SKILL.md) on first use. Choose the records to include. Your assistant groups them by subject, and OpenWorld builds the scene.
-3. Open the private page and click a marked object. By default, you see record titles. You can include saved progress updates or [keep the text in a separate file](fangcun/user/README.md#在本机看物件和事情的联系) and load it when needed.
-
-<details>
-<summary>Copy these instructions for your AI assistant</summary>
-
-~~~text
-Read https://github.com/chaos-xxl/protocol-chaos/blob/main/integrations/skills/openworld/SKILL.md
-Check whether Protocol Chaos is connected. Show me a dry run and wait for my approval before installing or importing anything.
-Run npx protocol-chaos-fangcun@latest guide and follow the instructions for that version.
-Use only the records I choose. Ask whether to put them in a private page or in a separate file.
-Show me how to open my world and which files contain personal information.
+~~~sh
+git clone https://github.com/chaos-xxl/protocol-chaos.git
+cd protocol-chaos
+npm ci --ignore-scripts
+node examples/reschedule.mjs
 ~~~
 
-</details>
+This exercises the storage contract. Whether an assistant notices a change or recalls the right record is a [separate evaluation](eval/matters/README.md).
 
-Private pages and companion files contain plain text. Your assistant may send what it reads to its model provider. [Review data and permissions](#your-data).
-
-## Explore your world
-
-- **Find a memory.** On your private page, use **Explore** to search for a record and locate its object. Follow links to older records when available.
-- **Change the view.** Switch the weather and art style, hide markers or save a picture of the scene.
-- **Keep it on your desktop.** The desktop app can fold into a small floating window. [Supported platforms and build instructions](fangcun/desktop/README.md).
-
-<details>
-<summary>Watch the weather and art style change</summary>
-
-<p align="center">
-  <a href="https://chaos-xxl.github.io/protocol-chaos/worlds/diver.html?world=diver&amp;lang=en&amp;weather=rain">
-    <picture>
-      <source media="(prefers-reduced-motion: no-preference)" type="image/avif" srcset="docs/media/openworld/weather.avif">
-      <img src="docs/media/openworld/weather.jpg" width="100%" alt="Rain falls on the same island before it changes from clay to ink.">
-    </picture>
-  </a>
-</p>
-
-</details>
-
-<details>
-<summary>See the desktop window expand and fold</summary>
-
-<p align="center">
-  <a href="fangcun/desktop/README.md">
-    <picture>
-      <source media="(prefers-reduced-motion: no-preference)" type="image/avif" srcset="docs/media/openworld/desktop-en.avif">
-      <img src="docs/media/openworld/desktop-en.jpg" width="100%" alt="The full bay and its compact desktop view with weather controls.">
-    </picture>
-  </a>
-</p>
-
-</details>
-
-## How it works
-
-<a name="on-top-openworld-draws-them"></a>
-
-Your assistant groups related records and identifies places and objects. The largest group determines the terrain. Two other groups add details. OpenWorld renders the scene locally with three.js. The online demos include hand-written tours.
-
-[How records shape a scene](docs/openworld-guide.md) · [Composition rules](fangcun/user/COMPOSE.md) · [Source code](fangcun/README.md)
-
-<a name="run-it"></a>
-<a name="the-eight-worlds-on-your-computer"></a>
-
-[Explore eight worlds online](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=en#people) · [Run the examples from source](fangcun/README.md#run-it)
-
-## Protocol Chaos in detail
-
+<a name="protocol-chaos-in-detail"></a>
 <a name="underneath-protocol-chaos-keeps-the-matters"></a>
-
-**Protocol Chaos is an open memory protocol for AI assistants.** This repository includes a standalone MCP server. You can use it to share records across assistants without generating a 3D world.
-
-Each record preserves the original words, its revision history and links to related records. You can review what each assistant has read and revoke its access. OpenWorld uses these records to build a 3D scene.
-
 <a name="for-personal-agent-builders"></a>
 <a name="what-the-protocol-defines"></a>
-<a name="implementing-the-protocol"></a>
 
-### Use the memory on its own
+## What an assistant can rely on
 
-On macOS or Linux with Node.js 20+, preview setup first. If you agree with the proposed changes, run it again without `--dry-run`.
+A long-running matter is an **Event** with a stable ID. A user’s words are stored as **Accounts**. A **Revision** records who changed which fields and the evidence they used. You can follow a project into its parts, correct one detail and trace it back to the original statement.
+
+| Need | Protocol rule | Working code |
+| --- | --- | --- |
+| Resume a conversation | [Read a directory, then open the relevant records](PROTOCOL.md#81-core) | [Session map](server/overview.mjs) |
+| Keep a correction intact | [Check the version on a structured edit](PROTOCOL.md#52-versions) | [Conflict tests](conformance/tests/core.mjs) |
+| Limit and review access | [Grants](PROTOCOL.md#87-authorization) and [Trace](PROTOCOL.md#88-trace) | [Server](server/README.md#tool-groups) |
+| Move to another implementation | [Export and import](PROTOCOL.md#86-export-and-import) | [Node → Python → Node](server/test/portability.test.mjs) |
+
+<a name="use-the-memory-on-its-own"></a>
+
+## Connect an assistant
+
+On macOS or Linux with Node.js 20+, preview which settings would change. Review the proposed assistants, imports and background work before running the command without `--dry-run`.
 
 ~~~sh
 npx protocol-chaos init --dry-run
 ~~~
 
-[Installer and background organiser](server/README.md#installer) · [Agent plugin](integrations/agent-plugin/README.md) · [Manual MCP setup](docs/protocol-guide.md#use-the-memory-on-its-own) · [For agent builders](docs/protocol-guide.md#for-personal-agent-builders) · [Data model](docs/protocol-guide.md#what-the-protocol-defines)
+For a narrower setup, try `npx protocol-chaos init --only codex --organizer none --no-import --dry-run`. Replace `codex` with the assistant you use. [Installer and uninstall](server/README.md#installer) · [Agent plugin](integrations/agent-plugin/README.md) · [Manual setup](docs/protocol-guide.md#use-the-memory-on-its-own) · [Remote access](server/README.md#remote)
 
 ### Your data
 
-- Keep `*.private.html` and `*.local.json` on your device. They contain **unencrypted text**. Share a scenery image only after checking what the scene reveals.
-- The offline renderer does not upload your records. A connected assistant may send the content it reads to its model provider. Review permissions, imports and background processing [before connecting](docs/protocol-guide.md#your-data).
+Connected assistants decide what to record. A configured [organizer](server/README.md#organizing-in-the-background) can process new notes after a turn and on a schedule. A model provider may receive the text an assistant or organizer reads. `npx protocol-chaos uninstall --dry-run` previews disconnection. Uninstalling keeps the [data](server/README.md#storage).
 
+## Open Memory Protocol
+
+How much memory fits at the start of a session? In [24 simulated and fictional stores](https://github.com/The-AI-Disclosures-Project/Open-Memory-Protocol/pull/117#issuecomment-7793602182), a budget of 4,000 Unicode code points held all listed titles and one-line updates in **23 of 24**. Most titles were Chinese. [R-9 in the merged runtime draft](https://github.com/The-AI-Disclosures-Project/Open-Memory-Protocol/blob/f9c5fa398ee09077eda6db138146623133e68a32/core-protocol/RUNTIME.md#L657) cites the measurement and leaves the budget to implementations.
+
+Siva Ragavan authored [#117](https://github.com/The-AI-Disclosures-Project/Open-Memory-Protocol/pull/117). [Our review](https://github.com/The-AI-Disclosures-Project/Open-Memory-Protocol/pull/117#pullrequestreview-6343279275) helped clarify what counts against the budget and when an assistant can request memory again. [Reproduce the eight public cases and see the open proposals](docs/omp.md).
+
+<a name="eight-people-eight-worlds"></a>
+<a name="openworld-and-protocol-chaos"></a>
+<a name="when-one-story-becomes-many"></a>
+<a name="build-from-saved-memories"></a>
+<a name="your-own-world"></a>
+<a name="explore-your-world"></a>
+<a name="how-it-works"></a>
+<a name="on-top-openworld-draws-them"></a>
+<a name="run-it"></a>
+<a name="the-eight-worlds-on-your-computer"></a>
+
+## Built with Protocol Chaos
+
+[OpenWorld (方寸)](https://github.com/chaos-xxl/openworld) turns records you select into an explorable 3D scene. In the example above, the camera on the island can tell you about **Sunday’s photo**. Try the [four-field handoff](docs/openworld-guide.md) or [make your own world](https://github.com/chaos-xxl/openworld#your-own-world).
+
+<a name="implementing-the-protocol"></a>
 <a name="next-for-the-protocol"></a>
 <a name="faq"></a>
 <a name="repository-contents"></a>
 
 ## Where it stands
-
-<p align="center">
-  <a href="https://www.npmjs.com/package/protocol-chaos"><img alt="npm: protocol-chaos" src="https://img.shields.io/npm/v/protocol-chaos?label=protocol-chaos"></a>
-  <a href="https://www.npmjs.com/package/protocol-chaos-fangcun"><img alt="npm: protocol-chaos-fangcun" src="https://img.shields.io/npm/v/protocol-chaos-fangcun?label=openworld"></a>
-  <a href="PROTOCOL.md"><img alt="Specification: draft 0.3" src="https://img.shields.io/badge/specification-draft%200.3-informational"></a>
-  <a href="https://github.com/chaos-xxl/protocol-chaos/actions/workflows/test.yml"><img alt="Tests" src="https://github.com/chaos-xxl/protocol-chaos/actions/workflows/test.yml/badge.svg"></a>
-  <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache_2.0-blue"></a>
-</p>
 
 The protocol is at **draft 0.3**. The [Node](server/README.md) and [Python](implementations/python/README.md) implementations pass the [89 conformance checks](conformance/README.md). A [round-trip test](server/test/portability.test.mjs) moves records from Node to Python and back. Eleven assistants have setup adapters. [Real-session evidence](docs/status.md) covers a smaller set.
 
@@ -145,12 +95,8 @@ The protocol is at **draft 0.3**. The [Node](server/README.md) and [Python](impl
 
 ## Build it with us
 
-[Report a mobile issue](https://github.com/chaos-xxl/protocol-chaos/issues/6), [work on a scene](docs/openworld-guide.md#build-it-with-us) or contribute to the protocol and server. If you find the project useful, you can **star the repository**.
-
-[Discussions](https://github.com/chaos-xxl/protocol-chaos/discussions) · [Issues](https://github.com/chaos-xxl/protocol-chaos/issues) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+Bring a small, fictional case where a memory was lost, used out of context or changed incorrectly. [Propose a test](CONTRIBUTING.md) · [Issues](https://github.com/chaos-xxl/protocol-chaos/issues) · [Report security concerns privately](SECURITY.md)
 
 ## About
 
-OpenWorld and Protocol Chaos were created by Xue Xinglong ([@chaos-xxl](https://github.com/chaos-xxl)), and are part of the Chaos family, alongside Doctor Chaos. They are licensed under the [Apache License 2.0](LICENSE). OpenWorld draws with [three.js](https://threejs.org) (MIT).
-
-The ink outlines, hatching, water strokes and paper texture in OpenWorld’s hand-drawn mode are adapted from [Little City’s rendering code](https://github.com/yaoderek/littlecity.io/tree/687cfec8f49414cb1d8a67d303015a98129e5aed/src/render). Thanks to [Derek Yao](https://github.com/yaoderek) and the contributors to [Little City](https://littlecity.io/) for sharing their work under the [MIT license](fangcun/user/NOTICE#L49-L75).
+Created by [Xue Xinglong](https://github.com/chaos-xxl). [Apache 2.0](LICENSE). [npm](https://www.npmjs.com/package/protocol-chaos) · [Evaluation methods and results](eval/README.md) · [Test workflow](.github/workflows/test.yml)

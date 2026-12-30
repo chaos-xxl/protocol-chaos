@@ -1,93 +1,23 @@
-# OpenWorld
+# OpenWorld · 方寸
 
-OpenWorld is an open-source tool that turns memories from your AI conversations into a 3D world. Your records shape the terrain, buildings and objects. Click a marked object to read its linked records.
+**[Open the current fangcun guide](https://github.com/chaos-xxl/openworld/blob/main/fangcun/README.md)** · [最新方寸仓库](https://github.com/chaos-xxl/openworld/blob/main/docs/README.zh-CN.md) · [Demo](https://chaos-xxl.github.io/openworld/?world=diver&lang=en#people)
 
-**[Explore eight worlds](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=en#people)** · [Build your own](../README.md#your-own-world) · [中文](#中文)
+OpenWorld now develops and releases independently. Keep using `protocol-chaos-fangcun` on npm. Your personal repository stays in place. [Original document](https://github.com/chaos-xxl/protocol-chaos/blob/9ba7500e44ecec4ac452e24b7eb4096ec088b556/fangcun/README.md).
 
-In the demo, pick a portrait and click a marked building or object to see the records behind it. All eight people are fictional. You can also run the [sample datasets](user/examples/README.md) locally.
+方寸已经独立维护。软件包名和本机数据目录保持不变，已有用户无需迁移事情库。[在线体验](https://chaos-xxl.github.io/openworld/?world=diver&lang=zh#people) · [生成自己的世界](https://github.com/chaos-xxl/openworld/blob/main/docs/README.zh-CN.md#你自己的世界)
 
-[Protocol Chaos](../README.md#protocol-chaos-in-detail) keeps records from different conversations together on your computer or server. You decide which records OpenWorld can use. It renders the scene with three.js and saves it as an offline web page.
+<a name="openworld"></a>
+<a name="run-it"></a>
+<a name="use-your-own-records"></a>
+<a name="hand-drawn-mode"></a>
+<a name="where-things-are"></a>
+<a name="where-help-is-wanted"></a>
+<a name="中文"></a>
 
-### Run it
+[Current instructions · 继续查看对应说明](https://github.com/chaos-xxl/openworld/blob/main/fangcun/README.md)
 
-The examples require Node.js 20 or later. No account or API key is needed.
+## Older checkouts and commands · 旧入口
 
-```sh
-git clone https://github.com/chaos-xxl/protocol-chaos
-cd protocol-chaos
-npm install --prefix fangcun/viewer
-node fangcun/user/serve.mjs
-```
+The last joint tree remains in history. To work on scenes, clone [OpenWorld](https://github.com/chaos-xxl/openworld) and run the familiar `fangcun/` commands there. For the old two-step command printed by the published guide, `npm ci --prefix fangcun/viewer` installs only the previously published CLI under that directory. `node fangcun/user/fangcun.mjs` then forwards arguments to it. The protocol package does not install it.
 
-Then open `http://127.0.0.1:5176/b/?world=runner&lang=en` and try `cafe`, `skier`, `gardener`, `diver`, `newmom`, `illustrator` or `ranger`. Drag to turn the world, double-click to come back to the front, and switch on the ambient sound in the corner. `?az=180` starts from behind, `?still=1` stops the motion.
-
-Open `http://127.0.0.1:5176/b/?world=diver&style=paper&lang=en` for the hand-drawn view. Select a marked object to see its records. **Hide UI** hides annotations, and **Clay** changes the art style while keeping the same camera angle.
-
-Try `http://127.0.0.1:5176/b/?world=diver&lang=en`. Click **Make it rain**, then **Send a gust**. Watch the boat lean into the waves while the rain slants sideways. Open the weather menu and press **Hold for sun** to compare the same view.
-
-In `?world=ranger&lang=en` choose **Past stories**. Follow the ranger’s recordings into a study under the forest, then down to the crystal cave and the deepest chamber. These tours use fictional records. The local sample text is in Chinese. The [online tours](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=en#people) include English captions.
-
-### Use your own records
-
-Follow the [setup instructions](../README.md#your-own-world) and have your assistant prepare the records you choose using [the generation guide](user/JUDGE.md). From the repository root, run `node fangcun/user/fangcun.mjs --private` to make a private page with record titles and a separate scenery page. Use `--explore` if you prefer to load the text from a companion file. Keep `*.private.html` and `*.local.json` private. They contain unencrypted text.
-
-[Desktop, mobile and in-chat previews](desktop/README.md)
-
-### Hand-drawn mode
-
-Thanks to [Derek Yao](https://github.com/yaoderek), [Nano-AI](https://github.com/Nano-AI) and the contributors to [Little City](https://littlecity.io/) for sharing [their renderer](https://github.com/yaoderek/littlecity.io/tree/687cfec8f49414cb1d8a67d303015a98129e5aed/src/render). We [adapted the code](user/b/littleCity.js) for outlines, hatching, water strokes and paper grain to OpenWorld’s own geometry, camera and 18-second loop. The [MIT notice](user/NOTICE#L49-L75) travels with the code in the offline page.
-
-### Where things are
-
-| Path | What it does |
-|---|---|
-| [`user/COMPOSE.md`](user/COMPOSE.md) | The rules: one place, stacked vertically; the biggest matter picks the land; what every change must pass |
-| `user/core/land/` | One file per landform (`island.js`, `lake.js`, `mountain.js`, `farm.js`, `house.js`, `flat.js`, `harbor.js`, `forest.js`) and the shared parts (`kit.js`, `dress.js`) |
-| `user/core/place/` | The hill town, for people whose biggest matter is work |
-| `user/core/library.js`, `geom.js` | Sixty-odd procedural props, and the builder they are made with |
-| `user/core/materials.js`, `patterns.js` | The palette and the surface patterns (bricks, planks, tiles), computed, not painted |
-| `user/b/edges.js`, `user/b/below.js`, `user/core/memories.js` | Waterfalls, rooms under the island and links to older stories |
-| `user/b/weather.js`, `user/b/forecast.js` | Rain, snow, clouds and gusts on the same clock as the sea |
-| `user/b/` | The renderer (three.js r187), the motion loops (`life.js`) and the ambient sound (`sound.js`) |
-| `user/derive.mjs`, `grow.mjs`, `fangcun.mjs` | From matters to `world.json`; from a user's repository; to one offline page |
-| [`user/ITEMS.md`](user/ITEMS.md) | How an assistant writes a landmark as code |
-
-### Where help is wanted
-
-- Terrain and water: more natural hills, slopes, creeks and waterfalls, the cut-away sea
-- Light, materials and style: softer light on clay and steadier ink lines in motion
-- Animation: wind, water, birds and the camera, as fixed loops that never show progress
-- The prop library: more buildings, trees, furniture and landmarks, and finer ones
-- Performance on phones, picking small objects by touch and a photo mode
-
-[Try the mobile tour](https://github.com/chaos-xxl/protocol-chaos/issues/6), or open an issue or a pull request. Before a pull request, look at the eight people from four directions (`?az=0`, `90`, `180`, `270`) and check that the motion stays at 60 frames. Use fictional data only: no real names, companies or brands. Working with a coding agent? Point it to [AGENTS.md](AGENTS.md): the rules, how to check its work, and what it must not read.
-
-`viewer/` supplies three.js and esbuild to the code above. Its own page is left from an earlier experiment that showed a Blender-baked scene; the files it needs are not in the repository.
-
----
-
-## 中文
-
-方寸（OpenWorld）把你和 AI 助手聊过的事变成一个可以探索的 3D 小世界。记录的内容和数量决定地形、建筑和物件。点击有标记的物件，可以查看相关记录。
-
-**[在线探索八个世界](https://chaos-xxl.github.io/protocol-chaos/?world=diver&lang=zh#people)** · [生成自己的世界](../docs/README.zh-CN.md#你自己的世界)
-
-点一幅画像，进入这位虚构人物的世界。点开有标记的建筑或物件，就能看到相关记录。你也可以在本机运行这[八组虚构数据](user/examples/README.md)。
-
-[混沌协议](../docs/README.zh-CN.md#protocol-chaos-详解)把不同对话中与同一件事有关的记录保存在你的电脑或服务器上。你来决定哪些记录可以用于生成场景。方寸用 three.js 在本机绘制，生成一个可离线打开的网页。
-
-**从源码跑起来。** 准备好 Node.js 20 或更新版本，运行[上面的四行命令](#run-it)，然后打开 `http://127.0.0.1:5176/b/?world=runner`，换成 `cafe`、`skier`、`gardener`、`diver`、`newmom`、`illustrator`、`ranger` 就是另外几个人。拖动可以转，双击回正面，右上角能开环境声。
-
-打开 `http://127.0.0.1:5176/b/?world=diver&style=paper&lang=zh` 查看手绘画面。点开有标记的物件可以查看关联记录。点「沉浸」收起标注，切到「黏土」可以在同一个视角对比两种画风。
-
-在 `?world=diver` 里点「下场雨」，再点「吹阵风」。看雨丝被吹斜，船跟着浪起伏，水顺着岩阶流进雾里。天气菜单里有「按住看晴天」，松手就回到刚才的雨里。
-
-在 `?world=ranger` 里点「岛下往事」。沿着巡护员最近在录的林间声音，走进地下书房，找到他没拼完的声音地图。再往下走，岛底还会展开一层。虚构样例含预设导览。
-
-**用自己的记录生成。** 按[接入步骤](../docs/README.zh-CN.md#你自己的世界)让助手读[生成说明](user/JUDGE.md)，整理你选中的记录。在仓库根目录运行 `node fangcun/user/fangcun.mjs --private`，打开 `fangcun.private.html` 就能查看标题。另存的 `fangcun.html` 不含记录。想把文字单独保管时用 `--explore`。私人页和配套记录含明文，请勿转发。
-
-[桌面、手机组件和助手预览](desktop/README.md)
-
-**手绘画法**　感谢 [Derek Yao](https://github.com/yaoderek)、[Nano-AI](https://github.com/Nano-AI) 和 [Little City](https://littlecity.io/) 的贡献者公开[渲染代码](https://github.com/yaoderek/littlecity.io/tree/687cfec8f49414cb1d8a67d303015a98129e5aed/src/render)。我们把描边、排线、水面笔触和纸纹[移植到方寸](user/b/littleCity.js)，沿用方寸的几何体、相机和 18 秒循环。[MIT 许可全文](user/NOTICE#L49-L75)随代码保留在离线网页里。
-
-**最需要帮忙的：** 地形和水、光和材质、动画、物件库、手机上的性能和交互。规则在 [`user/COMPOSE.md`](user/COMPOSE.md)，开发说明在 [`user/DEVELOP.md`](user/DEVELOP.md)。可以先[试试手机上的方寸](https://github.com/chaos-xxl/protocol-chaos/issues/6)，提 issue、发 PR 都欢迎；提 PR 前请把八个人从四个方向看一遍，保持 60 帧，只用虚构的数据。
+旧版助手说明里的命令可以继续用。新项目请从方寸仓库运行开发服务器和构建脚本。这里的兼容命令只转交已安装的 CLI，不会自动下载或导入记忆。授权和文件说明见 [Skill](../integrations/skills/openworld/SKILL.md)。

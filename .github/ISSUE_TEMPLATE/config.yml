@@ -6,3 +6,6 @@ contact_links:
   - name: Report a security problem privately
     url: https://github.com/chaos-xxl/protocol-chaos/security/advisories/new
     about: Never in a public issue.
+  - name: OpenWorld · 方寸
+    url: https://github.com/chaos-xxl/openworld/issues
+    about: 3D scenes, desktop clients and the fangcun CLI.

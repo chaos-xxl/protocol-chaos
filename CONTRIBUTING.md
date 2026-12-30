@@ -6,7 +6,7 @@ Thank you for helping. This repository holds OpenWorld, a small 3D world grown f
 
 | You have | Where it goes |
 |---|---|
-| A change to the worlds: terrain, water, light, materials, motion, props or a new landform | A pull request that passes the checks in [Working on OpenWorld](#working-on-openworld). Open an issue first if you would like to talk it over. |
+| A change to the 3D worlds | [Contribute in OpenWorld](https://github.com/chaos-xxl/openworld/blob/main/CONTRIBUTING.md). |
 | A question, or an idea not yet worked out | [Discussions](https://github.com/chaos-xxl/protocol-chaos/discussions) |
 | A case from real use the protocol handles badly | A [specification proposal](https://github.com/chaos-xxl/protocol-chaos/issues/new?template=spec_proposal.yml) |
 | A bug in the reference server or the conformance tests | A [bug report](https://github.com/chaos-xxl/protocol-chaos/issues/new?template=bug_report.yml) |
@@ -51,15 +51,7 @@ npm test        # the reference server's storage tests, then every conformance t
 
 ## Working on OpenWorld
 
-```sh
-npm install --prefix fangcun/viewer
-node fangcun/user/serve.mjs
-```
-
-- The code is in [fangcun/user/](fangcun/user/), and [fangcun/README.md](fangcun/README.md) maps it. Plain JavaScript modules; three.js r187 and esbuild come from `fangcun/viewer/`, and the published package bundles three.js and has no dependencies.
-- The rules a change must keep are in [COMPOSE.md](fangcun/user/COMPOSE.md): one place stacked vertically, the largest matter picks the landform, sizes follow the counts, and the world shows no text, progress or states.
-- Before a pull request, look at the seven people in `fangcun/user/examples/` from four directions (`?az=0`, `90`, `180`, `270`) and check that the motion stays at 60 frames. A screenshot before and after helps the review.
-- Use fictional data only: no real people, companies or brands.
+Visit the [OpenWorld repository](https://github.com/chaos-xxl/openworld). The [legacy guide](docs/openworld-guide.md) explains the data boundary and old links. Please report rendering issues in OpenWorld and memory or MCP issues here.
 
 ## Pull requests
 
