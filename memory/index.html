@@ -1,104 +1,328 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="nojs">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Protocol Chaos · Open memory for AI assistants</title>
-  <meta name="description" content="An open memory protocol and MCP server for AI assistants. Reproduce a version conflict, compare implementations and inspect the evidence behind a change.">
-  <meta name="theme-color" content="#f8f8f4">
+  <meta name="description" content="An open memory protocol and MCP server. Share a record across AI assistants, organize it by project or plan, and trace edits back to the original words.">
+  <meta name="theme-color" content="#faf9f5">
   <link rel="canonical" href="https://chaos-xxl.github.io/protocol-chaos/memory/">
   <link rel="stylesheet" href="memory.css">
   <script>
-    const lang = new URLSearchParams(location.search).get('lang');
-    if (lang === 'zh' || (lang !== 'en' && navigator.language.startsWith('zh'))) {
+    const preferred = new URLSearchParams(location.search).get('lang');
+    if (preferred === 'zh' || (preferred !== 'en' && navigator.language.startsWith('zh'))) {
       document.documentElement.lang = 'zh-CN';
       document.title = 'Protocol Chaos · 给 AI 助手的开放记忆协议';
     }
   </script>
   <script src="memory.js" defer></script>
 </head>
-<body>
-  <header>
-    <nav class="wrap" aria-label="Protocol Chaos">
-      <a class="wordmark" href="#top">
-        <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
-          <path d="M7 9h7c12 0 5 22 17 22h3M7 31h7c12 0 5-22 17-22h3" stroke="currentColor" stroke-width="3.6"/>
-          <circle cx="6" cy="9" r="5" fill="#246952"/><circle cx="34" cy="9" r="5" fill="#246952"/>
-          <circle cx="6" cy="31" r="5" fill="#246952"/><circle cx="34" cy="31" r="5" fill="#d9693b"/>
-        </svg>
-        Protocol Chaos
-      </a>
-      <a class="anchor" href="#verify"><span data-en>Run locally</span><span data-zh>本地复现</span></a>
-      <a class="anchor" href="#omp">OMP</a>
-      <a id="language" href="?lang=zh"><span data-en lang="zh-CN">中文</span><span data-zh lang="en">English</span></a>
-      <a id="project" class="filled" href="https://github.com/chaos-xxl/protocol-chaos">GitHub <span aria-hidden="true">↗</span></a>
+<body id="top">
+  <a class="skip enhanced" id="skip-demo" href="#demo"><span data-en>Skip to the example</span><span data-zh>跳到互动示例</span></a>
+  <header class="wrap">
+    <nav aria-label="Protocol Chaos">
+      <a class="brand" href="#top"><svg width="40" height="40" viewBox="0 0 40 40" fill="currentColor" aria-hidden="true"><path d="M7 9h6c12 0 6 22 18 22h3M7 31h6c12 0 6-22 18-22h3" stroke="currentColor" stroke-width="4.1" fill="none"/><circle cx="6" cy="9" r="5.2"/><circle cx="34" cy="9" r="5.2"/><circle cx="6" cy="31" r="5.2"/><circle cx="34" cy="31" r="5.2" fill="#fa572f"/></svg>Protocol Chaos</a>
+      <div class="menu" id="menu">
+        <a href="#inside"><span data-en>How it works</span><span data-zh>工作原理</span></a>
+        <a href="#verify"><span data-en>Quickstart</span><span data-zh>快速开始</span></a>
+        <a href="#omp"><span data-en>OMP data</span><span data-zh>OMP 实测</span></a>
+        <a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/PROTOCOL.md"><span data-en>Spec</span><span data-zh>协议规范</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      </div>
+      <div class="tools">
+        <a id="language" href="?lang=zh"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><ellipse cx="12" cy="12" rx="4.1" ry="9.2"/><path d="M3 12h18"/></svg><span data-en lang="zh-CN">中文</span><span data-zh lang="en">EN</span></a>
+        <a class="github" id="project" href="https://github.com/chaos-xxl/protocol-chaos">GitHub <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        <button id="toggle-menu" class="enhanced" aria-expanded="false" aria-controls="menu">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18M3 17h18"/></svg><span class="visually-hidden"><span data-en>Menu</span><span data-zh>导航</span></span>
+        </button>
+      </div>
     </nav>
   </header>
-  <main class="wrap" id="top">
-    <section class="hero">
-      <div class="opening">
-        <div class="eyebrow"><i></i> Protocol Chaos &nbsp; / &nbsp; Draft 0.3</div>
-        <h1><span data-en>Change one plan.<br>Keep the <em>context.</em></span><span data-zh>计划变了，<br><em>来龙去脉还在。</em></span></h1>
-        <p><span data-en>An open memory protocol and MCP server for AI assistants. Pick up a project in a new chat, see what changed and trace a decision to the words behind it.</span><span data-zh>给 AI 助手用的开放记忆协议和 MCP 服务。换个对话也能接着做，找得到最新安排，查得清哪次修改依据了哪句原话。</span></p>
+  <main>
+    <section class="hero wrap" id="demo" aria-label="Protocol Chaos">
+      <div class="intro" id="overview">
+        <p class="kicker"><i></i> <span data-en>Open-source memory protocol</span><span data-zh>开源 AI 记忆协议</span><b> / </b><span data-en>MCP server</span><span data-zh>MCP 服务</span></p>
+        <h1 id="lead">
+          <span data-zh>换个助手，<br><em>不用<u>从头再说<svg aria-hidden="true" viewBox="0 0 260 20" preserveAspectRatio="none"><path fill="#ff602e" d="M1 16Q105 -6 246 5L259 10C186 6 94 10 6 20Z"/></svg></u>。</em></span>
+          <span data-en>New assistant.<br><em>Same <u>context<svg aria-hidden="true" viewBox="0 0 260 20" preserveAspectRatio="none"><path fill="#ff602e" d="M1 16Q105 -6 246 5L259 10C186 6 94 10 6 20Z"/></svg></u>.</em></span>
+        </h1>
+        <dl class="principles">
+          <div>
+            <dt><span data-en>Across assistants</span><span data-zh>跨助手协作</span></dt>
+            <dd><span data-en>With access to the same store, <span class="client-name">Claude Code</span> can pick up where Codex left off.</span><span data-zh>授权两个助手访问同一个库，<span class="sentence"><span class="client-name">Claude Code</span> 就能读到 Codex 记下的进展。</span></span></dd>
+          </div>
+          <div>
+            <dt><span data-en>By project or plan</span><span data-zh>按事情组织</span></dt>
+            <dd><span data-en>One trip, ten chats. The budget and itinerary stay in a single record.</span><span data-zh>每件事都有自己的编号。<span class="sentence">同一趟旅行的预算和行程，分开聊也记在一起。</span></span></dd>
+          </div>
+          <div>
+            <dt><span data-en>Your own words</span><span data-zh>记录原话</span></dt>
+            <dd><span data-en>Trace edits to your exact words. Assistants label their own inferences.</span><span data-zh>逐字保留原话，单独标注助手的推断。<span class="sentence">每次修改都能追溯到当时的那句话。</span></span></dd>
+          </div>
+        </dl>
         <div class="actions">
-          <a class="filled" href="#verify"><span data-en>Run the example</span><span data-zh>跑一次示例</span> ↓</a>
-          <a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/PROTOCOL.md"><span data-en>Read the spec</span><span data-zh>阅读协议规范</span> ↗</a>
+          <button id="start" class="primary enhanced" aria-controls="walkthrough"><span><span data-en>Try the handoff</span><span data-zh>体验一次交接</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></span></button>
+          <a href="#verify"><span data-en>Quickstart</span><span data-zh>快速开始</span> <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></a>
         </div>
       </div>
-      <figure>
-        <figcaption><span><span data-en>One record · Two assistants</span><span data-zh>一件事 · 两个助手</span></span><span class="mono">MCP</span></figcaption>
-        <h2><span data-en>A family photo at the beach</span><span data-zh>给爸妈拍一张海边合影</span></h2>
-        <div class="steps" role="group" aria-label="Replay · 回放">
-          <button data-step="0" aria-pressed="false"><b>01</b><span data-en>Plan</span><span data-zh>记下计划</span></button>
-          <button data-step="1" aria-pressed="false"><b>02</b><span data-en>Reschedule</span><span data-zh>只改时间</span></button>
-          <button data-step="2" aria-pressed="true"><b>03</b><span data-en>Stale edit</span><span data-zh>旧版写入</span></button>
+
+      <div class="stage" id="walkthrough">
+        <div class="story-top">
+          <button class="enhanced" id="exit-demo"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12H4m7-7-7 7 7 7"/></svg><span data-en>Overview</span><span data-zh>回到介绍</span></button>
+          <span class="label"><span data-en>Simulated handoff</span><span data-zh>模拟交接</span></span>
         </div>
-        <div class="record" aria-live="polite" aria-atomic="true">
-          <p class="actor"><span id="actor">planner</span> <span aria-hidden="true">→</span> <code id="result">VERSION_CONFLICT</code></p>
-          <p id="explain"><span data-en>The first assistant still has Saturday. Its outdated edit is rejected.</span><span data-zh>第一个助手还拿着周六的旧版本。这次写入被拒绝。</span></p>
-          <dl>
-            <dt>plan</dt><dd id="day"><span data-en>Sunday at the beach</span><span data-zh>周日去海边</span></dd>
-            <dt>constraint</dt><dd><span data-en>Bring Dad’s old camera</span><span data-zh>带上爸爸的老相机</span></dd>
-          </dl>
+        <p class="topic"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19V5h6l3 3h9v11zM4 11h16"/></svg><span data-en>One shared record</span><span data-zh>同一件事</span></p>
+        <h2 id="demo-title" tabindex="-1"><span data-en>A family photo at the beach</span><span data-zh>给爸妈拍一张海边合影</span></h2>
+        <div class="progress enhanced" role="group" aria-label="Replay · 示例回放">
+          <button data-step="0" aria-pressed="true"><b>01</b><span data-en>Codex</span><span data-zh>Codex</span></button><button data-step="1" aria-pressed="false"><b>02</b><span data-en><span class="client-name">Claude Code</span></span><span data-zh><span class="client-name">Claude Code</span></span></button><button data-step="2" aria-pressed="false"><b>03</b><span data-en>Read back</span><span data-zh>再读取</span></button>
         </div>
-        <p class="hint"><span data-en>Choose a step to replay the fictional example.</span><span data-zh>点选上方任一步，回看这次虚构的改期。</span></p>
+        <div id="story" aria-live="polite" aria-atomic="true">
+          <div data-scene="0">
+            <p class="speaker"><span data-en>You tell Codex</span><span data-zh>你对 Codex 说</span></p>
+            <p class="quote"><span data-en>“Let’s take a beach photo of my parents on <mark>Saturday</mark>. Bring <strong>Dad’s old camera</strong>.”</span><span data-zh>「<mark>周六</mark>去海边给爸妈拍张合影，<br class="wide-only">记得带上<strong>爸爸的老相机</strong>。」</span></p>
+            <p class="aside"><span data-en>Codex records the date and the camera with your original message.</span><span data-zh>Codex 把日期和相机记在这件事里，同时保留了你的原话。</span></p>
+          </div>
+          <div data-scene="1">
+            <p class="speaker"><span data-en>Later, you tell <span class="client-name">Claude Code</span></span><span data-zh>后来，你对 <span class="client-name">Claude Code</span> 说</span></p>
+            <p class="quote"><span data-en>“Rain on Saturday. Move it to <mark>Sunday</mark>.”</span><span data-zh>「周六要下雨，改到<mark>周日</mark>。」</span></p>
+            <p class="aside"><span data-en><span class="client-name">Claude Code</span> reads the same record. It changes the date without touching the camera.</span><span data-zh><span class="client-name">Claude Code</span> 读到同一件事，只更新了日期。你没有再提相机。</span></p>
+          </div>
+          <div data-scene="2">
+            <p class="speaker"><span data-en>A new session reads the current plan</span><span data-zh>在新对话里，助手读到了最新安排</span></p>
+            <p class="quote"><span data-en>Beach on <mark>Sunday</mark>. Bring <strong>Dad’s old camera</strong>.</span><span data-zh><mark>周日</mark>去海边，<strong>带上爸爸的老相机</strong>。</span></p>
+            <p class="aside"><span data-en>Both messages are still here. Select the calendar and the camera to see which words each came from.</span><span data-zh>两句原话都还在。点日历和相机上的加号，就能分别看到。</span></p>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="advance" class="primary enhanced">
+            <span data-action="0"><span data-en>Move it to Sunday</span><span data-zh>改到周日</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></span>
+            <span data-action="1" hidden><span data-en>Open a new chat</span><span data-zh>换个对话看看</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></span>
+            <span data-action="2" hidden><span data-en>Compare the records</span><span data-zh>对照修改前后</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></span>
+          </button>
+          <button id="replay" hidden><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg><span data-en>Replay</span><span data-zh>再看一遍</span></button>
+          <a id="run-shortcut" href="#verify"><span data-en>Run locally</span><span data-zh>本地复现</span> <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></a>
+        </div>
+      </div>
+
+      <figure class="art">
+        <div class="stack" id="stack">
+          <img class="artwork" width="720" height="556" src="archive.svg" alt="">
+          <svg class="calendar" viewBox="0 0 720 556" aria-hidden="true">
+            <g transform="translate(447 273) rotate(9 98 94)">
+              <text x="99" y="135" text-anchor="middle" id="page-day"><tspan data-en>SAT</tspan><tspan data-zh>周六</tspan></text>
+            </g>
+          </svg>
+          <button class="pin camera enhanced" data-source="camera" aria-controls="source" aria-expanded="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m-7-7h14"/></svg><span class="visually-hidden"><span data-en>Camera · view source</span><span data-zh>相机 · 追溯原话</span></span></button>
+          <button class="pin date enhanced" data-source="date" aria-controls="source" aria-expanded="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m-7-7h14"/></svg><span class="visually-hidden"><span data-en>Date · view source</span><span data-zh>日期 · 追溯原话</span></span></button>
+        </div>
+        <aside id="source" hidden>
+            <button id="close-source"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M6 18 18 6"/></svg><span class="visually-hidden"><span data-en>Close source</span><span data-zh>关闭原话</span></span></button>
+            <div role="status" aria-atomic="true">
+              <p class="source-label"></p>
+              <p class="original" lang="zh-CN"></p>
+              <p class="translation" data-en></p>
+              <p class="source-note"></p>
+            </div>
+        </aside>
+        <figcaption class="enhanced"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m3 3 6 17 2.5-7L18 10 3 3ZM12 13l7 7m-1-15 2-2m-8 1V1m8 7h3"/></svg><span data-en>Select a plus to see the original message.</span><span data-zh>点相机或日历上的加号，查看原话。</span></figcaption>
       </figure>
     </section>
-    <section id="verify" class="row">
-      <div><div class="eyebrow">01 &nbsp; / &nbsp; MCP</div>
-        <h2><span data-en>Run it against a real server.</span><span data-zh>用真实服务端跑一遍。</span></h2>
-        <p><span data-en>Two clients write to a temporary store. A third session checks that Sunday, the camera and both original messages survived. Node.js 20+. No model or personal account needed.</span><span data-zh>两个客户端写入临时空库，第三次连接核对周日、老相机和两条原话。需要 Node.js 20 或更新版本。无需接入个人助手或调用模型。</span></p>
-        <a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/examples/reschedule.mjs"><span data-en>Read the assertions</span><span data-zh>查看验证代码</span> ↗</a>
+
+    <section class="under" id="inside" aria-labelledby="how">
+      <div class="wrap">
+        <div class="tag">01 &nbsp; / &nbsp; <span data-en>Under the hood</span><span data-zh>工作原理</span></div>
+        <h2 id="how"><span data-en>How two assistants share one plan</span><span data-zh>两个助手，怎样接着做同一件事？</span></h2>
+        <div class="ledger">
+          <div>
+            <div class="kind"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19V5h6l3 3h9v11zM4 11h16"/></svg>Event</div>
+            <h3><span data-en>One shared record</span><span data-zh>同一件事</span></h3>
+            <p><span data-en>Codex creates one record for the family photo. <span class="client-name">Claude Code</span> can find it by the same ID.</span><span data-zh>Codex 记下「给爸妈拍合影」。<span class="client-name">Claude Code</span> 用同一个编号找到它，接着更新这件事。</span></p>
+          </div>
+          <div>
+            <div class="kind"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v12H9l-5 4v-4H3zM7 9h10M7 13h5"/></svg>Account</div>
+            <h3><span data-en>The original words</span><span data-zh>两句原话</span></h3>
+            <p><span data-en>The camera comes from your first message. Sunday comes from the second. You can check either against your exact words.</span><span data-zh>第一句提到爸爸的相机，第二句说改到周日。两句原话各自保留，改期后也能回看。</span></p>
+          </div>
+          <div>
+            <div class="kind"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg>Revision</div>
+            <h3><span data-en>A traceable edit</span><span data-zh>一次有据可查的修改</span></h3>
+            <p><span data-en><span class="client-name">Claude Code</span> changes the date. The edit records who made it and points back to the second message.</span><span data-zh><span class="client-name">Claude Code</span> 只改了日期。修改记录说明是谁改的、改了哪一项，还能追溯到第二句话。</span></p>
+          </div>
+        </div>
+        <details id="compare">
+          <summary><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m-7-7h14"/></svg><span><span data-en>Compare the two fields before and after the change</span><span data-zh>对照改期前后的两个字段</span></span></summary>
+          <div class="answer">
+            <table class="fields">
+              <thead><tr>
+                <th scope="col"><span data-en>Record field</span><span data-zh>记录字段</span></th>
+                <th scope="col"><span data-en>Before</span><span data-zh>改期前</span></th>
+                <th scope="col"><span data-en>After</span><span data-zh>改期后</span></th>
+              </tr></thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span data-en>Plan</span><span data-zh>计划</span><code>facts.plan</code></th>
+                  <td><span data-en>Beach on <del>Saturday</del></span><span data-zh><del>周六</del>去海边</span></td>
+                  <td><span data-en>Beach on <ins>Sunday</ins></span><span data-zh><ins>周日</ins>去海边</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span data-en>Constraint</span><span data-zh>要求</span><code>facts.<wbr>constraint</code></th>
+                  <td><span data-en>Bring Dad’s old camera</span><span data-zh>带上爸爸的老相机</span></td>
+                  <td><span data-en>Bring Dad’s old camera</span><span data-zh>带上爸爸的老相机</span></td>
+                </tr>
+              </tbody>
+            </table>
+            <p><span data-en><span class="client-name">Claude Code</span> sent just the new plan. The server kept the other field. The English text here is translated from the Chinese example.</span><span data-zh><span class="client-name">Claude Code</span> 只更新了计划。带相机是单独保存的要求，服务端会保留它。</span></p>
+            <div class="links"><a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/examples/reschedule.mjs"><span data-en>Read the two writes</span><span data-zh>查看两次写入的代码</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="#verify"><span data-en>Run it locally</span><span data-zh>在本地复现</span> ↓</a></div>
+          </div>
+        </details>
+        <details id="stale">
+          <summary><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m-7-7h14"/></svg><span><span data-en>Could Codex overwrite Sunday with its old copy?</span><span data-zh>如果 Codex 还拿着旧版本，能把时间改回周六吗？</span></span></summary>
+          <div class="answer">
+            <p><span data-en>The server checks the version before applying this edit. It rejects the stale write, adds no duplicate message and keeps Sunday. The assistant can reread the record before trying again.</span><span data-zh>服务端在写入前核对版本。这次修改用的是改期前的版本，服务端拒绝写入，没多记一条原话，日期也保留在周日。助手可以重新读取，再决定怎么改。</span></p>
+            <div class="event-line"><code>VERSION_CONFLICT</code> <a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/examples/reschedule.mjs"><span data-en>Read the assertions</span><span data-zh>看验证代码</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
+          </div>
+        </details>
       </div>
+    </section>
+
+    <section class="wrap bench" id="verify" aria-labelledby="try">
       <div>
+        <div class="tag">02 &nbsp; / &nbsp; <span data-en>Quickstart</span><span data-zh>快速开始</span></div>
+        <h2 id="try"><span data-en>Try it for yourself.</span><span data-zh>自己跑一次。</span></h2>
+        <div class="choices enhanced" role="group" aria-label="Quickstart · 快速开始">
+          <button data-mode="run" aria-pressed="true"><span data-en>Replay locally</span><span data-zh>复现改期</span></button>
+          <button data-mode="setup" aria-pressed="false"><span data-en>Connect an assistant</span><span data-zh>接入助手</span></button>
+        </div>
+        <div data-pane="run">
+          <p><span data-en>Two MCP clients simulate the handoff in a temporary store. A third session checks the date, camera and both messages. You need Git and Node.js 20+. The script runs without Codex, <span class="client-name">Claude Code</span> or a model.</span><span data-zh>用两个 MCP 客户端模拟交接，再开一个会话核对日期、相机和两条原话。需要 Git 和 Node.js 20+。脚本只在临时库中运行，无需启动 Codex、<span class="client-name">Claude Code</span> 或调用模型。</span></p>
+          <p class="fine"><span data-en>This tests storage behavior. Finding the right memory is a separate test.</span><span data-zh>这个例子验证记录怎样保存和修改。助手能否找对事情，另有评测。</span></p>
+          <div class="links"><a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/examples/reschedule.mjs"><span data-en>Example code</span><span data-zh>示例源码</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/eval/matters/README.md"><span data-en>Recall tests</span><span data-zh>检索评测</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
+        </div>
+        <div data-pane="setup">
+          <p><span data-en>On macOS or Linux with Node.js 20+, preview a Codex setup with no import or background organizer. Review the proposed settings before removing <code>--dry-run</code>.</span><span data-zh>在 macOS 或 Linux 上用 Node.js 20+ 预演接入 Codex。这条命令不导入旧记忆，也不开启后台整理。先核对设置，再决定是否去掉 <code>--dry-run</code>。</span></p>
+          <p class="fine"><span data-en>Connected assistants decide what to write. Their model providers may receive the records they read. Uninstalling keeps your data.</span><span data-zh>助手自行判断何时写入。助手读到的内容可能会发给模型服务商。卸载后仍保留数据。</span></p>
+          <div class="links"><a data-en href="https://github.com/chaos-xxl/protocol-chaos/blob/main/docs/protocol-guide.md">Setup guide <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a data-zh href="https://github.com/chaos-xxl/protocol-chaos/blob/main/docs/protocol-guide.zh-CN.md">接入指南 <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/server/README.md#installer"><span data-en>Uninstall</span><span data-zh>卸载说明</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
+        </div>
+      </div>
+      <div class="lab">
         <div class="terminal">
-          <div class="bar"><span>Terminal</span><button id="copy"><span data-en>Copy</span><span data-zh>复制命令</span></button></div>
-          <pre><code id="commands">git clone https://github.com/chaos-xxl/protocol-chaos.git
+          <div class="titlebar"><span><i></i> Terminal</span><button id="copy" class="enhanced"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H3V5q0-2 2-2h10v2"/></svg><span aria-live="polite"><span data-en>Copy</span><span data-zh>复制命令</span></span></button></div>
+          <pre data-pane="run"><code id="commands">git clone https://github.com/chaos-xxl/protocol-chaos.git
 cd protocol-chaos
 npm ci --ignore-scripts
 node examples/reschedule.mjs</code></pre>
+          <pre data-pane="setup"><code>npx protocol-chaos init --only codex \
+  --organizer none --no-import --dry-run</code></pre>
+          <div class="output" data-pane="run">
+            <span><span data-en>Expected last line</span><span data-zh>预期输出的最后一行</span></span>
+            <samp lang="zh-CN">周日去海边，带上爸爸的老相机。</samp>
+            <span data-en>Sunday at the beach. Bring Dad’s old camera.</span>
+          </div>
+          <div class="output" data-pane="setup">
+            <span><span data-en>Preview only</span><span data-zh>仅预演</span></span>
+            <samp><span data-en>Check the proposed changes before you connect.</span><span data-zh>先看会改动哪些设置，再决定是否接入。</span></samp>
+          </div>
         </div>
-        <p class="more"><a data-en href="https://github.com/chaos-xxl/protocol-chaos/blob/main/docs/protocol-guide.md">Connect an assistant ↗</a><a data-zh href="https://github.com/chaos-xxl/protocol-chaos/blob/main/docs/protocol-guide.zh-CN.md">接入自己的助手 ↗</a> <a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/docs/status.md"><span data-en>Adapter status</span><span data-zh>适配进度</span> ↗</a></p>
+        <div class="lab-foot"><a href="https://github.com/chaos-xxl/protocol-chaos/tree/main/conformance"><span data-en>89 native checks per implementation</span><span data-zh>两种实现各 89 项原生一致性测试</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/server/test/portability.test.mjs"><span data-en>Node → Python → Node</span><span data-zh>Node → Python → Node</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/docs/status.md"><span data-en>Adapter status</span><span data-zh>适配进度</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
       </div>
     </section>
-    <section class="row" id="omp">
-      <div><div class="eyebrow">02 &nbsp; / &nbsp; Evidence</div>
-        <h2><span data-en>What the tests cover.</span><span data-zh>哪些结论可以复验？</span></h2>
-        <p><span data-en>Each of the Node and Python implementations passes the <a href="https://github.com/chaos-xxl/protocol-chaos/tree/main/conformance">89 native checks</a>. A <a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/server/test/portability.test.mjs">round trip</a> moves records from Node to Python and back.</span><span data-zh>Node 和 Python 各自通过了 <a href="https://github.com/chaos-xxl/protocol-chaos/tree/main/conformance">89 项原生一致性测试</a>。另有<a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/server/test/portability.test.mjs">往返实验</a>验证记录从 Node 转到 Python 后能再转回来。</span></p>
-      </div>
-      <div class="evidence">
-        <h3>Open Memory Protocol</h3>
-        <p><span data-en>In <a href="https://github.com/The-AI-Disclosures-Project/Open-Memory-Protocol/pull/117#issuecomment-7793602182">our measurements</a>, 4,000 Unicode code points held the listed titles and a line of progress for 23 of 24 simulated and fictional stores. Most titles were Chinese. <a href="https://github.com/The-AI-Disclosures-Project/Open-Memory-Protocol/blob/f9c5fa398ee09077eda6db138146623133e68a32/core-protocol/RUNTIME.md#L657">R-9</a> cites this result and leaves the budget open.</span><span data-zh><a href="https://github.com/The-AI-Disclosures-Project/Open-Memory-Protocol/pull/117#issuecomment-7793602182">我们的实测</a>中，4,000 个 Unicode 码点可容纳 24 个模拟与虚构库中 23 个库的全部在列标题和一行近况。标题多数为中文。<a href="https://github.com/The-AI-Disclosures-Project/Open-Memory-Protocol/blob/f9c5fa398ee09077eda6db138146623133e68a32/core-protocol/RUNTIME.md#L657">运行时草案 R-9</a> 引用了结果，没有规定默认预算。</span></p>
-        <a data-en href="https://github.com/chaos-xxl/protocol-chaos/blob/main/docs/omp.md">Review, data and open proposals ↗</a>
-        <a data-zh href="https://github.com/chaos-xxl/protocol-chaos/blob/main/docs/omp.zh-CN.md">查看评审、样本与讨论中的提案 ↗</a>
+
+    <section id="omp" class="research" aria-labelledby="measurement">
+      <div class="wrap">
+        <div class="tag">03 &nbsp; / &nbsp; Open Memory Protocol</div>
+        <h2 id="measurement"><span data-en>How much fits at the start of a chat?</span><span data-zh>新对话开始时，能放下多少记忆？</span></h2>
+        <div class="experiment">
+          <div class="controls">
+            <p><span data-en>Each bar represents one of eight public, fictional stores. Count the listed titles and one line of progress for each. Adjust the budget to see how many complete lists fit.</span><span data-zh>每根横条代表一份公开的虚构事项清单。每件事取标题和一行近况。拖动预算，看看有几份清单能完整放下。</span></p>
+            <div class="result" role="status" aria-atomic="true">
+              <span id="fits">7</span><span class="denom"> / 8</span> <span data-en>complete lists fit</span><span data-zh>份清单能完整放下</span>
+            </div>
+            <div class="enhanced">
+              <div class="readout"><label for="budget"><span data-en>Budget in Unicode code points</span><span data-zh>预算 · Unicode 码点</span></label> <output id="limit" for="budget">4,000</output></div>
+              <input type="range" id="budget" min="500" max="4500" value="4000" step="1">
+              <div class="presets">
+                <button data-budget="3000">3,000</button><button data-budget="4000">4,000</button>
+                <button data-budget="4004"><span data-en>Try 4,004</span><span data-zh>试试 4,004</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+              </div>
+            </div>
+            <p class="fine"><span id="longest"><span data-en>The longest list takes 4,004 code points.</span><span data-zh>最长的一份需要 4,004 个码点。</span></span> <span data-en>This measures space. Recall quality and token use need separate tests.</span><span data-zh>这里只测文字占用的空间，不能据此推断召回质量或节省的 token。</span></p>
+          </div>
+          <div class="chart">
+            <div class="chart-caption"><div><i></i><span data-en>Titles</span><span data-zh>标题</span><i></i><span data-en>Progress</span><span data-zh>近况</span></div>
+              <label class="enhanced"><input type="checkbox" id="titles"><span data-en>Titles only</span><span data-zh>只算标题</span></label>
+            </div>
+            <ul id="samples" aria-label="Eight public samples · 八组公开样本">
+          <li data-sample="ranger" data-title="788" data-total="1577">
+            <span class="name"><span data-en>Ranger</span><span data-zh>护林员</span></span><div class="track" aria-hidden="true"><span style="width:17.511%"></span><i style="width:17.533%"></i></div>
+            <span class="amount">1,577</span><span class="delta"><span data-en>Fits</span><span data-zh>装得下</span></span>
+          </li>
+          <li data-sample="gardener" data-title="1455" data-total="2683">
+            <span class="name"><span data-en>Gardener</span><span data-zh>园丁</span></span><div class="track" aria-hidden="true"><span style="width:32.333%"></span><i style="width:27.289%"></i></div>
+            <span class="amount">2,683</span><span class="delta"><span data-en>Fits</span><span data-zh>装得下</span></span>
+          </li>
+          <li data-sample="runner" data-title="1459" data-total="2769">
+            <span class="name"><span data-en>Runner</span><span data-zh>跑者</span></span><div class="track" aria-hidden="true"><span style="width:32.422%"></span><i style="width:29.111%"></i></div>
+            <span class="amount">2,769</span><span class="delta"><span data-en>Fits</span><span data-zh>装得下</span></span>
+          </li>
+          <li data-sample="cafe" data-title="1607" data-total="3081">
+            <span class="name"><span data-en>Café</span><span data-zh>咖啡馆</span></span><div class="track" aria-hidden="true"><span style="width:35.711%"></span><i style="width:32.756%"></i></div>
+            <span class="amount">3,081</span><span class="delta"><span data-en>Fits</span><span data-zh>装得下</span></span>
+          </li>
+          <li data-sample="newmom" data-title="1724" data-total="3233">
+            <span class="name"><span data-en>New parent</span><span data-zh>新手妈妈</span></span><div class="track" aria-hidden="true"><span style="width:38.311%"></span><i style="width:33.533%"></i></div>
+            <span class="amount">3,233</span><span class="delta"><span data-en>Fits</span><span data-zh>装得下</span></span>
+          </li>
+          <li data-sample="illustrator" data-title="1981" data-total="3426">
+            <span class="name"><span data-en>Illustrator</span><span data-zh>插画师</span></span><div class="track" aria-hidden="true"><span style="width:44.022%"></span><i style="width:32.111%"></i></div>
+            <span class="amount">3,426</span><span class="delta"><span data-en>Fits</span><span data-zh>装得下</span></span>
+          </li>
+          <li data-sample="diver" data-title="1911" data-total="3490">
+            <span class="name"><span data-en>Diver</span><span data-zh>潜水员</span></span><div class="track" aria-hidden="true"><span style="width:42.467%"></span><i style="width:35.089%"></i></div>
+            <span class="amount">3,490</span><span class="delta"><span data-en>Fits</span><span data-zh>装得下</span></span>
+          </li>
+          <li data-sample="skier" data-title="2013" data-total="4004">
+            <span class="name"><span data-en>Skier</span><span data-zh>滑雪者</span></span><div class="track" aria-hidden="true"><span style="width:44.733%"></span><i style="width:44.244%"></i></div>
+            <span class="amount">4,004</span><span class="delta"><span data-en>4 over</span><span data-zh>差 4</span></span>
+          </li>
+            </ul>
+            <p class="chart-foot"><a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/examples/prime-budget.mjs"><span data-en>Reproduce the eight public cases</span><span data-zh>复算这 8 组样本</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a><span class="axis"><i></i><span data-en>Budget</span><span data-zh>预算线</span></span></p>
+          </div>
+        </div>
+        <div class="citation">
+          <div>
+            <h3><span data-en>Where the result appears</span><span data-zh>这项实测被引用在哪里？</span></h3>
+            <p><span data-en>In the <a href="https://github.com/The-AI-Disclosures-Project/Open-Memory-Protocol/pull/117#issuecomment-7793602182">full measurement</a> (16 simulated stores plus these 8), 4,000 code points held 23 of 24 lists. Most titles were Chinese. <a href="https://github.com/The-AI-Disclosures-Project/Open-Memory-Protocol/blob/f9c5fa398ee09077eda6db138146623133e68a32/core-protocol/RUNTIME.md#L657">R-9</a> in the merged OMP runtime draft cites the result and leaves the budget to implementers.</span><span data-zh><a href="https://github.com/The-AI-Disclosures-Project/Open-Memory-Protocol/pull/117#issuecomment-7793602182">完整测量</a>还包含另外 16 组模拟数据。4,000 个码点装下了 24 组中的 23 组，标题多数为中文。已合入的 OMP 运行时草案 <a href="https://github.com/The-AI-Disclosures-Project/Open-Memory-Protocol/blob/f9c5fa398ee09077eda6db138146623133e68a32/core-protocol/RUNTIME.md#L657">R-9</a> 引用这项结果，具体预算由各实现决定。</span></p>
+          </div>
+          <div>
+            <h3><span data-en>Our contribution</span><span data-zh>我们做了什么？</span></h3>
+            <p><span data-en>Siva Ragavan authored <a href="https://github.com/The-AI-Disclosures-Project/Open-Memory-Protocol/pull/117">#117</a>. We contributed measurements and a <a href="https://github.com/The-AI-Disclosures-Project/Open-Memory-Protocol/pull/117#pullrequestreview-6343279275">review</a> that helped clarify what counts toward the budget and when a client can ask again.</span><span data-zh>Siva Ragavan 撰写了 <a href="https://github.com/The-AI-Disclosures-Project/Open-Memory-Protocol/pull/117">#117</a>。Protocol Chaos 提供了测量数据，<a href="https://github.com/The-AI-Disclosures-Project/Open-Memory-Protocol/pull/117#pullrequestreview-6343279275">参与评审</a>，推动澄清预算计算方法，以及清空或压缩上下文后能否再次请求记忆。</span></p>
+            <a data-en href="https://github.com/chaos-xxl/protocol-chaos/blob/main/docs/omp.md">Data, review and proposals <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a data-zh href="https://github.com/chaos-xxl/protocol-chaos/blob/main/docs/omp.zh-CN.md">数据、评审与提案 <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+          </div>
+        </div>
       </div>
     </section>
   </main>
-  <footer><div class="wrap">
-    <div><strong>OpenWorld · 方寸</strong><p><span data-en>What if that camera could take you back to the plan? Explore a 3D world made from selected records.</span><span data-zh>如果点一下相机，就能找回那次拍照的计划呢？在方寸里，选出的记录可以长成一座小岛。</span></p></div>
-    <a data-en href="https://chaos-xxl.github.io/openworld/?world=diver&amp;lang=en#people">Visit eight fictional worlds ↗</a>
-    <a data-zh href="https://chaos-xxl.github.io/openworld/?world=diver&amp;lang=zh#people">参观八座虚构岛屿 ↗</a>
-    <a class="repo" href="https://github.com/chaos-xxl/openworld">OpenWorld GitHub ↗</a>
-  </div></footer>
+  <footer>
+    <div class="wrap">
+      <div class="application">
+        <div class="postcard" aria-hidden="true"></div>
+        <div>
+          <div class="tag"><span data-en>Built with Protocol Chaos</span><span data-zh>应用案例</span> &nbsp; / &nbsp; OpenWorld</div>
+          <h2><span data-en>A memory you can walk into.</span><span data-zh>在一座小岛上，找回这件事。</span></h2>
+          <p><span data-en>OpenWorld turns selected records into a 3D world. The photo plan can appear as a camera you can open.</span><span data-zh>方寸把你选出的记录画成 3D 世界。那次海边合影，可以变成岛上一台能点开的相机。</span></p>
+          <div class="links">
+            <a data-en href="https://chaos-xxl.github.io/openworld/?world=diver&amp;lang=en#people">Visit eight worlds <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a data-zh href="https://chaos-xxl.github.io/openworld/?world=diver&amp;lang=zh#people">参观八座虚构岛屿 <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+            <a data-en href="https://github.com/chaos-xxl/protocol-chaos/blob/main/docs/openworld-guide.md">Four-field example <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a data-zh href="https://github.com/chaos-xxl/protocol-chaos/blob/main/docs/openworld-guide.zh-CN.md">查看四字段示例 <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+            <a href="https://github.com/chaos-xxl/openworld">OpenWorld GitHub <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+          </div>
+        </div>
+      </div>
+      <div class="foot">
+        <a href="#top" class="brand"><svg width="40" height="40" viewBox="0 0 40 40" fill="currentColor" aria-hidden="true"><path d="M7 9h6c12 0 6 22 18 22h3M7 31h6c12 0 6-22 18-22h3" stroke="currentColor" stroke-width="4.1" fill="none"/><circle cx="6" cy="9" r="5.2"/><circle cx="34" cy="9" r="5.2"/><circle cx="6" cy="31" r="5.2"/><circle cx="34" cy="31" r="5.2" fill="#fa572f"/></svg>Protocol Chaos</a>
+        <a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/PROTOCOL.md">Draft 0.3</a><a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/LICENSE">Apache 2.0</a>
+        <a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/CONTRIBUTING.md"><span data-en>Contribute</span><span data-zh>参与贡献</span></a>
+        <a class="github" href="https://github.com/chaos-xxl/protocol-chaos"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 3.2 6.5 7 1-5.1 5 1.2 7-6.3-3.3-6.3 3.3 1.2-7-5.1-5 7-1L12 2z"/></svg> GitHub <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      </div>
+    </div>
+  </footer>
 </body>
 </html>
