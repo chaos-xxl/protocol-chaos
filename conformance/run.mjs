@@ -174,4 +174,5 @@ if (flag('--json')) {
     console.log(`  ${level.padEnd(9)} ${counts.passed} passed, ${counts.failed} failed${counts.skipped ? `, ${counts.skipped} skipped` : ''}`);
   }
 }
-process.exit(results.some((result) => result.outcome === 'fail') ? 1 : 0);
+// Let Node drain a piped JSON report before the runner exits.
+process.exitCode = results.some((result) => result.outcome === 'fail') ? 1 : 0;

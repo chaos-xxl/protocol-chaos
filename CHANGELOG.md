@@ -4,6 +4,8 @@ The specification and the `protocol-chaos` package, which holds the reference se
 
 ## Unreleased
 
+- Wait for piped conformance reports to finish before exiting. A truncated JSON report could fail the HTTP test on Node 20 even when the server had passed the checks.
+
 - OpenWorld (方寸) moves to [its own repository](https://github.com/chaos-xxl/openworld). Both npm package names, the protocol, the data directory and the installer stay unchanged. [Old links and CLI](fangcun/README.md).
 - Added [a two-client replay](examples/reschedule.mjs) and [reproducible measurements for the Open Memory Protocol discussion](docs/omp.md).
 

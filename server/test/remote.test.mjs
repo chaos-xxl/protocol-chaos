@@ -167,7 +167,8 @@ test('the conformance suite passes over HTTP, the Remote level included', { time
   let err = '';
   runner.stdout.on('data', (chunk) => { out += chunk; });
   runner.stderr.on('data', (chunk) => { err += chunk; });
-  const code = await new Promise((resolve) => runner.on('exit', resolve));
+  // The child can exit before the parent has read the last bytes of its report.
+  const code = await new Promise((resolve) => runner.on('close', resolve));
   assert.ok(out.trim().startsWith('{'), `the runner printed no results (exit ${code}): ${err}`);
   const report = JSON.parse(out);
   const failed = report.results.filter((result) => result.outcome === 'fail');
