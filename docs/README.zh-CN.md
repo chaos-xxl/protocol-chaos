@@ -94,9 +94,13 @@ npx protocol-chaos init --dry-run
 
 [实现说明](protocol-guide.zh-CN.md#实现这份协议) · [后续方向](protocol-guide.zh-CN.md#协议接下来) · [更新记录](../CHANGELOG.md) · [常见问题](protocol-guide.zh-CN.md#常见问题) · [仓库目录](protocol-guide.zh-CN.md#仓库里有什么)
 
+<a name="L215"></a>
+
 ## 一起来做
 
 遇到丢失、误用或错改记忆的情况，可以用虚构数据写一个最小例子。[贡献指南](../CONTRIBUTING.md) · [反馈问题](https://github.com/chaos-xxl/protocol-chaos/issues) · [私下报告安全问题](../SECURITY.md)
+
+想给小岛画草图、加物件或测试手机交互？[去方寸一起造岛](https://github.com/chaos-xxl/openworld/blob/main/docs/README.zh-CN.md#一起来造岛吧)。
 
 ## 关于
 
