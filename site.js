@@ -170,7 +170,7 @@ function setSkyParams(q) {
   else q.delete('strength');
 }
 
-function updateLink() {
+function updateLink({replaceAddress = true} = {}) {
   const url = new URL(location.href);
   url.searchParams.set('world', worlds[current].key);
   url.searchParams.set('lang', language);
@@ -178,7 +178,7 @@ function updateLink() {
   else if (soft) url.searchParams.set('style', 'soft');
   else url.searchParams.delete('style');
   setSkyParams(url.searchParams);
-  history.replaceState(null, '', url);
+  if (replaceAddress) history.replaceState(null, '', url);
   // Only pass known public display settings to the independent gallery.
   for (const link of document.querySelectorAll('[data-new-gallery]')) {
     const target = new URL(link.href);
@@ -536,9 +536,10 @@ function select(index) {
       behavior: initial || motion.matches ? 'instant' : 'smooth',
     });
   }
+  // Visitors landing on #people can follow the new site before the demo loads.
+  updateLink({replaceAddress: !initial});
   if (!initial) {
     deferDemo = false;
-    updateLink();
     if (stage.getBoundingClientRect().top < -stage.clientHeight * .2) {
       stage.scrollIntoView({block: 'center', behavior: motion.matches ? 'instant' : 'smooth'});
     }
