@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Protocol Chaos · Open memory for AI assistants</title>
+  <meta name="description" content="An open memory protocol and MCP server for AI assistants. Reproduce a version conflict, compare implementations and inspect the evidence behind a change.">
+  <meta name="theme-color" content="#f8f8f4">
+  <link rel="canonical" href="https://chaos-xxl.github.io/protocol-chaos/memory/">
+  <link rel="stylesheet" href="memory.css">
+  <script>
+    const lang = new URLSearchParams(location.search).get('lang');
+    if (lang === 'zh' || (lang !== 'en' && navigator.language.startsWith('zh'))) {
+      document.documentElement.lang = 'zh-CN';
+      document.title = 'Protocol Chaos · 给 AI 助手的开放记忆协议';
+    }
+  </script>
+  <script src="memory.js" defer></script>
+</head>
+<body>
+  <header>
+    <nav class="wrap" aria-label="Protocol Chaos">
+      <a class="wordmark" href="#top">
+        <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <path d="M7 9h7c12 0 5 22 17 22h3M7 31h7c12 0 5-22 17-22h3" stroke="currentColor" stroke-width="3.6"/>
+          <circle cx="6" cy="9" r="5" fill="#246952"/><circle cx="34" cy="9" r="5" fill="#246952"/>
+          <circle cx="6" cy="31" r="5" fill="#246952"/><circle cx="34" cy="31" r="5" fill="#d9693b"/>
+        </svg>
+        Protocol Chaos
+      </a>
+      <a class="anchor" href="#verify"><span data-en>Run locally</span><span data-zh>本地复现</span></a>
+      <a class="anchor" href="#omp">OMP</a>
+      <a id="language" href="?lang=zh"><span data-en lang="zh-CN">中文</span><span data-zh lang="en">English</span></a>
+      <a id="project" class="filled" href="https://github.com/chaos-xxl/protocol-chaos">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main class="wrap" id="top">
+    <section class="hero">
+      <div class="opening">
+        <div class="eyebrow"><i></i> Protocol Chaos &nbsp; / &nbsp; Draft 0.3</div>
+        <h1><span data-en>Change one plan.<br>Keep the <em>context.</em></span><span data-zh>计划变了，<br><em>来龙去脉还在。</em></span></h1>
+        <p><span data-en>An open memory protocol and MCP server for AI assistants. Pick up a project in a new chat, see what changed and trace a decision to the words behind it.</span><span data-zh>给 AI 助手用的开放记忆协议和 MCP 服务。换个对话也能接着做，找得到最新安排，查得清哪次修改依据了哪句原话。</span></p>
+        <div class="actions">
+          <a class="filled" href="#verify"><span data-en>Run the example</span><span data-zh>跑一次示例</span> ↓</a>
+          <a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/PROTOCOL.md"><span data-en>Read the spec</span><span data-zh>阅读协议规范</span> ↗</a>
+        </div>
+      </div>
+      <figure>
+        <figcaption><span><span data-en>One record · Two assistants</span><span data-zh>一件事 · 两个助手</span></span><span class="mono">MCP</span></figcaption>
+        <h2><span data-en>A family photo at the beach</span><span data-zh>给爸妈拍一张海边合影</span></h2>
+        <div class="steps" role="group" aria-label="Replay · 回放">
+          <button data-step="0" aria-pressed="false"><b>01</b><span data-en>Plan</span><span data-zh>记下计划</span></button>
+          <button data-step="1" aria-pressed="false"><b>02</b><span data-en>Reschedule</span><span data-zh>只改时间</span></button>
+          <button data-step="2" aria-pressed="true"><b>03</b><span data-en>Stale edit</span><span data-zh>旧版写入</span></button>
+        </div>
+        <div class="record" aria-live="polite" aria-atomic="true">
+          <p class="actor"><span id="actor">planner</span> <span aria-hidden="true">→</span> <code id="result">VERSION_CONFLICT</code></p>
+          <p id="explain"><span data-en>The first assistant still has Saturday. Its outdated edit is rejected.</span><span data-zh>第一个助手还拿着周六的旧版本。这次写入被拒绝。</span></p>
+          <dl>
+            <dt>plan</dt><dd id="day"><span data-en>Sunday at the beach</span><span data-zh>周日去海边</span></dd>
+            <dt>constraint</dt><dd><span data-en>Bring Dad’s old camera</span><span data-zh>带上爸爸的老相机</span></dd>
+          </dl>
+        </div>
+        <p class="hint"><span data-en>Choose a step to replay the fictional example.</span><span data-zh>点选上方任一步，回看这次虚构的改期。</span></p>
+      </figure>
+    </section>
+    <section id="verify" class="row">
+      <div><div class="eyebrow">01 &nbsp; / &nbsp; MCP</div>
+        <h2><span data-en>Run it against a real server.</span><span data-zh>用真实服务端跑一遍。</span></h2>
+        <p><span data-en>Two clients write to a temporary store. A third session checks that Sunday, the camera and both original messages survived. Node.js 20+. No model or personal account needed.</span><span data-zh>两个客户端写入临时空库，第三次连接核对周日、老相机和两条原话。需要 Node.js 20 或更新版本。无需接入个人助手或调用模型。</span></p>
+        <a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/examples/reschedule.mjs"><span data-en>Read the assertions</span><span data-zh>查看验证代码</span> ↗</a>
+      </div>
+      <div>
+        <div class="terminal">
+          <div class="bar"><span>Terminal</span><button id="copy"><span data-en>Copy</span><span data-zh>复制命令</span></button></div>
+          <pre><code id="commands">git clone https://github.com/chaos-xxl/protocol-chaos.git
+cd protocol-chaos
+npm ci --ignore-scripts
+node examples/reschedule.mjs</code></pre>
+        </div>
+        <p class="more"><a data-en href="https://github.com/chaos-xxl/protocol-chaos/blob/main/docs/protocol-guide.md">Connect an assistant ↗</a><a data-zh href="https://github.com/chaos-xxl/protocol-chaos/blob/main/docs/protocol-guide.zh-CN.md">接入自己的助手 ↗</a> <a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/docs/status.md"><span data-en>Adapter status</span><span data-zh>适配进度</span> ↗</a></p>
+      </div>
+    </section>
+    <section class="row" id="omp">
+      <div><div class="eyebrow">02 &nbsp; / &nbsp; Evidence</div>
+        <h2><span data-en>What the tests cover.</span><span data-zh>哪些结论可以复验？</span></h2>
+        <p><span data-en>Each of the Node and Python implementations passes the <a href="https://github.com/chaos-xxl/protocol-chaos/tree/main/conformance">89 native checks</a>. A <a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/server/test/portability.test.mjs">round trip</a> moves records from Node to Python and back.</span><span data-zh>Node 和 Python 各自通过了 <a href="https://github.com/chaos-xxl/protocol-chaos/tree/main/conformance">89 项原生一致性测试</a>。另有<a href="https://github.com/chaos-xxl/protocol-chaos/blob/main/server/test/portability.test.mjs">往返实验</a>验证记录从 Node 转到 Python 后能再转回来。</span></p>
+      </div>
+      <div class="evidence">
+        <h3>Open Memory Protocol</h3>
+        <p><span data-en>In <a href="https://github.com/The-AI-Disclosures-Project/Open-Memory-Protocol/pull/117#issuecomment-7793602182">our measurements</a>, 4,000 Unicode code points held the listed titles and a line of progress for 23 of 24 simulated and fictional stores. Most titles were Chinese. <a href="https://github.com/The-AI-Disclosures-Project/Open-Memory-Protocol/blob/f9c5fa398ee09077eda6db138146623133e68a32/core-protocol/RUNTIME.md#L657">R-9</a> cites this result and leaves the budget open.</span><span data-zh><a href="https://github.com/The-AI-Disclosures-Project/Open-Memory-Protocol/pull/117#issuecomment-7793602182">我们的实测</a>中，4,000 个 Unicode 码点可容纳 24 个模拟与虚构库中 23 个库的全部在列标题和一行近况。标题多数为中文。<a href="https://github.com/The-AI-Disclosures-Project/Open-Memory-Protocol/blob/f9c5fa398ee09077eda6db138146623133e68a32/core-protocol/RUNTIME.md#L657">运行时草案 R-9</a> 引用了结果，没有规定默认预算。</span></p>
+        <a data-en href="https://github.com/chaos-xxl/protocol-chaos/blob/main/docs/omp.md">Review, data and open proposals ↗</a>
+        <a data-zh href="https://github.com/chaos-xxl/protocol-chaos/blob/main/docs/omp.zh-CN.md">查看评审、样本与讨论中的提案 ↗</a>
+      </div>
+    </section>
+  </main>
+  <footer><div class="wrap">
+    <div><strong>OpenWorld · 方寸</strong><p><span data-en>What if that camera could take you back to the plan? Explore a 3D world made from selected records.</span><span data-zh>如果点一下相机，就能找回那次拍照的计划呢？在方寸里，选出的记录可以长成一座小岛。</span></p></div>
+    <a data-en href="https://chaos-xxl.github.io/openworld/?world=diver&amp;lang=en#people">Visit eight fictional worlds ↗</a>
+    <a data-zh href="https://chaos-xxl.github.io/openworld/?world=diver&amp;lang=zh#people">参观八座虚构岛屿 ↗</a>
+    <a class="repo" href="https://github.com/chaos-xxl/openworld">OpenWorld GitHub ↗</a>
+  </div></footer>
+</body>
+</html>
